@@ -50,7 +50,7 @@ function getTeacherId(req) {
   if (req.session && req.session.user && req.session.user.VaiTro === 'Giáo viên') {
     return req.session.user.MaNguoiDung;
   }
-  return req.body.maGiaoVien || req.headers['x-teacher-id'] || 2; // TS. Đặng Hùng Vĩ
+  return req.body.maGiaoVien || req.headers['x-teacher-id'] || 2; // ThS. Vũ Thị Trà
 }
 
 // =========================================================================
@@ -942,7 +942,7 @@ router.get('/submissions/:id', isLoggedIn, async (req, res) => {
 });
 
 // =========================================================================
-// 8. QUẢN LÝ LỚP HỌC CHO GIÁO VIÊN CHỦ NHIỆM (TS. ĐẶNG HÙNG VĨ - LỚP 10/1)
+// 8. QUẢN LÝ LỚP HỌC CHO GIÁO VIÊN CHỦ NHIỆM (THS. VŨ THỊ TRÀ - LỚP 10/1)
 // =========================================================================
 router.get('/teacher/class-roster', isTeacherOrAdmin, async (req, res) => {
   try {

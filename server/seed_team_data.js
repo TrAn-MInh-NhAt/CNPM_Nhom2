@@ -14,15 +14,17 @@ async function seed() {
   `);
   console.log('✓ Đã dọn dẹp các dự án và tài khoản test tạm thời.');
 
-  // 2. Chuẩn hóa tên và thông tin 5 thành viên nhóm
+  // 2. Chuẩn hóa tên và thông tin giáo viên & 6 thành viên nhóm CNPM
   await pool.request().query(`
+    UPDATE NguoiDung SET HoTen = N'ThS. Vũ Thị Trà', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'vuthitra@stem.edu.vn';
     UPDATE NguoiDung SET HoTen = N'Trần Minh Nhật', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.minhnhat@stemrobotic.edu.vn';
     UPDATE NguoiDung SET HoTen = N'Phạm Kỳ Hải', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.kyhai@stemrobotic.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Phạm Thị Hà Vy', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.havy@stemrobotic.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Trần Thế Quân', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.thequan@stemrobotic.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Nguyễn Thị Thanh Thảo', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.thanhthao@stemrobotic.edu.vn';
+    UPDATE NguoiDung SET HoTen = N'Hồ Khánh Quỳnh', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hokhanhquynh@stem.edu.vn';
+    UPDATE NguoiDung SET HoTen = N'Phạm Thị Mỹ Lệ', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'phamthimyle@stem.edu.vn';
+    UPDATE NguoiDung SET HoTen = N'Nguyễn Thu Huyền', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'nguyenthuhuyen@stem.edu.vn';
+    UPDATE NguoiDung SET HoTen = N'Nguyễn Phú Hưng', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'nguyenphuhung@stem.edu.vn';
   `);
-  console.log('✓ Đã chuẩn hóa danh sách 5 thành viên nhóm đồ án (Lớp 10/1).');
+  console.log('✓ Đã chuẩn hóa danh sách giáo viên & 6 thành viên nhóm CNPM (Lớp 10/1).');
 
   // 3. Chuẩn hóa 3 Lộ Trình Đào Tạo
   await pool.request().query(`
@@ -56,16 +58,17 @@ async function seed() {
   `);
   console.log('✓ Đã chuẩn hóa thứ tự 5 dự án thực hành.');
 
-  // 5. Seed bài nộp & điểm số cho 5 thành viên nhóm
+  // 5. Seed bài nộp & điểm số cho 6 thành viên nhóm CNPM
   // Lấy ID người dùng
   const uRes = await pool.request().query(`
     SELECT MaNguoiDung, Email, HoTen FROM NguoiDung 
     WHERE Email IN (
       'hs.minhnhat@stemrobotic.edu.vn',
       'hs.kyhai@stemrobotic.edu.vn',
-      'hs.havy@stemrobotic.edu.vn',
-      'hs.thequan@stemrobotic.edu.vn',
-      'hs.thanhthao@stemrobotic.edu.vn'
+      'hokhanhquynh@stem.edu.vn',
+      'phamthimyle@stem.edu.vn',
+      'nguyenthuhuyen@stem.edu.vn',
+      'nguyenphuhung@stem.edu.vn'
     )
   `);
   const userMap = {};
@@ -81,66 +84,62 @@ async function seed() {
       ketQuaCode: 'Đạt',
       tongDiem: 10.0,
       ketQuaVideo: 'Đạt',
-      nhanXet: 'Thuật toán truyền phát mã Morse SOS chuẩn miligiây, bo mạch lắp ráp rất thẩm mỹ và ổn định.',
-      vote: 95,
-      fameTitle: 'Robot Phát Tín Hiệu SOS Cứu Hộ Tự Động',
-      fameIntro: 'Giải pháp lập trình vi điều khiển tối ưu thời gian trễ không blocking, tích hợp còi buzzer và LED công suất cao.'
+      nhanXet: 'Thuật toán truyền phát mã Morse SOS chuẩn miligiây, bo mạch lắp ráp rất thẩm mỹ và ổn định.'
     },
     {
       email: 'hs.kyhai@stemrobotic.edu.vn',
-      maDuAn: 11,
-      source: 'uploads/submissions/kyhai_blink_sos.py',
+      maDuAn: 2,
+      source: 'uploads/submissions/kyhai_hcsr04.py',
       video: 'https://www.youtube.com/watch?v=ZejQOX69K5M',
       diemCode: 10.0,
       ketQuaCode: 'Đạt',
       tongDiem: 9.5,
       ketQuaVideo: 'Đạt',
-      nhanXet: 'Chương trình sạch đẹp, video thuyết minh rõ ràng các trường hợp kiểm thử đầu vào.',
-      vote: 82,
-      fameTitle: 'Hệ Thống Đèn Báo Hiệu Đa Tầng Cứu Hộ',
-      fameIntro: 'Ứng dụng thuật toán ngắt Timer1 trên Arduino để duy trì tần số chớp LED độc lập với chu trình chính.'
+      nhanXet: 'Chương trình sạch đẹp, video thuyết minh rõ ràng các trường hợp kiểm thử đầu vào.'
     },
     {
-      email: 'hs.havy@stemrobotic.edu.vn',
-      maDuAn: 13,
-      source: 'uploads/submissions/havy_blink_sos.py',
+      email: 'hokhanhquynh@stem.edu.vn',
+      maDuAn: 3,
+      source: 'uploads/submissions/khanhquynh_pid.py',
       video: 'https://www.youtube.com/watch?v=dyjo_9KaUEc',
       diemCode: 10.0,
       ketQuaCode: 'Đạt',
-      tongDiem: 9.0,
+      tongDiem: 9.2,
       ketQuaVideo: 'Đạt',
-      nhanXet: 'Điều chế xung PWM mượt mà, phân loại trạng thái logic chính xác.',
-      vote: 76,
-      fameTitle: 'Mạch Đèn Cảnh Báo An Toàn Xung PWM',
-      fameIntro: 'Tối ưu hóa năng lượng tiêu thụ cho robot cứu hộ hoạt động bằng pin Li-ion 18650.'
+      nhanXet: 'Điều chế xung PWM mượt mà, phân loại trạng thái logic chính xác.'
     },
     {
-      email: 'hs.thequan@stemrobotic.edu.vn',
-      maDuAn: 12,
-      source: 'uploads/submissions/thequan_blink_sos.py',
+      email: 'phamthimyle@stem.edu.vn',
+      maDuAn: 4,
+      source: 'uploads/submissions/myle_avoid_obstacle.py',
       video: 'https://www.youtube.com/watch?v=0v7M3b0u0sM',
+      diemCode: 9.5,
+      ketQuaCode: 'Đạt',
+      tongDiem: 9.0,
+      ketQuaVideo: 'Đạt',
+      nhanXet: 'Thiết kế phần cứng chuẩn mực, thời gian phản hồi máy chấm chỉ 28ms.'
+    },
+    {
+      email: 'nguyenthuhuyen@stem.edu.vn',
+      maDuAn: 1,
+      source: 'uploads/submissions/thuhuyen_blink_sos.py',
+      video: 'https://www.youtube.com/watch?v=kUHmYKWwuWs',
+      diemCode: 9.0,
+      ketQuaCode: 'Đạt',
+      tongDiem: 8.8,
+      ketQuaVideo: 'Đạt',
+      nhanXet: 'Hoàn thành tốt các tiêu chí kiểm thử, giao diện lắp ráp gọn gàng.'
+    },
+    {
+      email: 'nguyenphuhung@stem.edu.vn',
+      maDuAn: 2,
+      source: 'uploads/submissions/phuhung_hcsr04.py',
+      video: 'https://www.youtube.com/watch?v=4BoIE8YLSQE',
       diemCode: 9.0,
       ketQuaCode: 'Đạt',
       tongDiem: 8.5,
       ketQuaVideo: 'Đạt',
-      nhanXet: 'Thiết kế phần cứng chuẩn mực, thời gian phản hồi máy chấm chỉ 28ms.',
-      vote: 68,
-      fameTitle: 'Hệ Thống Đèn Báo Quán Tính Xe Tự Hành',
-      fameIntro: 'Tích hợp bảo vệ chống dòng ngược cho chân số GPIO của Arduino Uno R3.'
-    },
-    {
-      email: 'hs.thanhthao@stemrobotic.edu.vn',
-      maDuAn: 3,
-      source: 'uploads/submissions/thanhthao_blink_sos.py',
-      video: 'https://www.youtube.com/watch?v=kUHmYKWwuWs',
-      diemCode: 9.0,
-      ketQuaCode: 'Đạt',
-      tongDiem: 8.0,
-      ketQuaVideo: 'Đạt',
-      nhanXet: 'Hoàn thành tốt các tiêu chí kiểm thử, giao diện lắp ráp gọn gàng.',
-      vote: 54,
-      fameTitle: 'Module Cảnh Báo LED Thông Minh Cho Robot',
-      fameIntro: 'Chương trình nhận tín hiệu điều khiển qua cổng nối tiếp UART với tốc độ 9600 baud.'
+      nhanXet: 'Đo khoảng cách ổn định, lọc nhiễu tốt trên cảm biến siêu âm.'
     }
   ];
 

@@ -3,8 +3,7 @@
  * -------------------------------------------------------
  * Dữ liệu mẫu chuẩn cho bảng HoTroThongBao (ENT-11)
  * Phân hệ 1 & 6: QTHT.02-03, QLDA.02, HTTB.01-02, luồng DF-02, DF-07
- * Tác giả: Trần Thế Quân
- * Nhánh: feature/quan-csdl-hethong
+ * Nhóm 2 (23SPT) — Công nghệ phần mềm
  * -------------------------------------------------------
  */
 
@@ -68,8 +67,8 @@ async function seed() {
     IF NOT EXISTS (SELECT 1 FROM HoTroThongBao WHERE TieuDe LIKE N'%Lỗi máy chấm timeout%')
     BEGIN
       INSERT INTO HoTroThongBao (MaNguoiDung, LoaiThongTin, TieuDe, NoiDung, MucDoUuTien, TrangThai)
-      VALUES (6, N'Sự cố', N'[Ticket] Lỗi máy chấm phản hồi Time Limit Exceeded',
-              N'Học sinh Trần Thế Quân báo cáo: Bài tập số 2 nộp code Arduino báo TLE dù vòng lặp loop chạy đúng tiêu chuẩn. Đề xuất kiểm tra lại timeout máy chấm.',
+      VALUES (4, N'Sự cố', N'[Ticket] Lỗi máy chấm phản hồi Time Limit Exceeded',
+              N'Học sinh Phạm Kỳ Hải báo cáo: Bài tập số 2 nộp code Arduino báo TLE dù vòng lặp loop chạy đúng tiêu chuẩn. Đề xuất kiểm tra lại timeout máy chấm.',
               N'Cao', N'Chờ xử lý');
     END;
   `);

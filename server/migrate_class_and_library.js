@@ -47,8 +47,8 @@ async function migrate() {
   `);
   console.log('✓ Đã liên kết HocLieu trực tiếp với MaDuAn và hỗ trợ Video Youtube / Code mẫu.');
 
-  // 4. Seed Lớp 10/1 và gán Thầy Đặng Hùng Vĩ làm GVCN
-  const gvRes = await pool.request().query("SELECT MaNguoiDung FROM NguoiDung WHERE Email = 'gv.hungvi@stemrobotic.edu.vn'");
+  // 4. Seed Lớp 10/1 và gán Cô Vũ Thị Trà làm GVCN
+  const gvRes = await pool.request().query("SELECT MaNguoiDung FROM NguoiDung WHERE Email = 'vuthitra@stem.edu.vn'");
   const gvId = gvRes.recordset.length > 0 ? gvRes.recordset[0].MaNguoiDung : 2;
 
   await pool.request()
@@ -64,9 +64,9 @@ async function migrate() {
         UPDATE LopHoc SET MaGiaoVienCN = @gvId, MoTa = N'Lớp Chuyên Kỹ Thuật Robotics & Tự Động Hóa 10/1' WHERE TenLop = N'10/1';
       END
     `);
-  console.log('✓ Đã khởi tạo Lớp 10/1 và phân công TS. Đặng Hùng Vĩ làm Giáo viên chủ nhiệm.');
+  console.log('✓ Đã khởi tạo Lớp 10/1 và phân công ThS. Vũ Thị Trà làm Giáo viên chủ nhiệm.');
 
-  // 5. Cập nhật tất cả 5 học sinh về Lớp 10/1
+  // 5. Cập nhật tất cả 6 học sinh nhóm CNPM về Lớp 10/1
   await pool.request().query(`
     UPDATE NguoiDung SET 
       Lop = N'10/1',
@@ -89,26 +89,34 @@ async function migrate() {
       TruongHoc = N'THPT Chuyên STEM',
       TrangThaiXacThucThe = N'Đã xác thực',
       MaDinhDanhHS = 'HS10-01-003',
-      AnhTheHocSinh = '/images/cards/student_card_havy.png'
-    WHERE Email = 'hs.havy@stemrobotic.edu.vn';
+      AnhTheHocSinh = '/images/cards/student_card_khanhquynh.png'
+    WHERE Email = 'hokhanhquynh@stem.edu.vn';
 
     UPDATE NguoiDung SET 
       Lop = N'10/1',
       TruongHoc = N'THPT Chuyên STEM',
       TrangThaiXacThucThe = N'Đã xác thực',
       MaDinhDanhHS = 'HS10-01-004',
-      AnhTheHocSinh = '/images/cards/student_card_thequan.png'
-    WHERE Email = 'hs.thequan@stemrobotic.edu.vn';
+      AnhTheHocSinh = '/images/cards/student_card_myle.png'
+    WHERE Email = 'phamthimyle@stem.edu.vn';
 
     UPDATE NguoiDung SET 
       Lop = N'10/1',
       TruongHoc = N'THPT Chuyên STEM',
       TrangThaiXacThucThe = N'Đã xác thực',
       MaDinhDanhHS = 'HS10-01-005',
-      AnhTheHocSinh = '/images/cards/student_card_thanhthao.png'
-    WHERE Email = 'hs.thanhthao@stemrobotic.edu.vn';
+      AnhTheHocSinh = '/images/cards/student_card_thuhuyen.png'
+    WHERE Email = 'nguyenthuhuyen@stem.edu.vn';
+
+    UPDATE NguoiDung SET 
+      Lop = N'10/1',
+      TruongHoc = N'THPT Chuyên STEM',
+      TrangThaiXacThucThe = N'Đã xác thực',
+      MaDinhDanhHS = 'HS10-01-006',
+      AnhTheHocSinh = '/images/cards/student_card_phuhung.png'
+    WHERE Email = 'nguyenphuhung@stem.edu.vn';
   `);
-  console.log('✓ Đã cập nhật 5 học sinh vào danh sách Lớp 10/1.');
+  console.log('✓ Đã cập nhật 6 học sinh nhóm CNPM vào danh sách Lớp 10/1.');
 
   // 6. Gán MaDuAn chính xác cho từng học liệu để học sinh tra cứu đúng trọng tâm bài tập
   // Dự án 1: Blink SOS

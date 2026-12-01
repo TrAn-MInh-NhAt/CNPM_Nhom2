@@ -1,10 +1,10 @@
 'use strict';
 /**
  * seed_vy_hoclieu_morong.js
- * Phan he 2 — Pham Thi Ha Vy (Phamthihavy032@gmail.com)
+ * Phan he 2 — Quan ly Hoc lieu mo rong (Nhom 2 - CNPM)
  * Du lieu mau mo rong: HocLieu, KhoaHocLoTrinh, DuAnBaiTap, TestCase
  * Chuan hoa 100% theo database_schema.sql (STEM_RoboticDB)
- * Lop: 10/1 | GV phu trach: MaNguoiDung = 2 (TS. Dang Hung Vi)
+ * Lop: 10/1 | GV phu trach: MaNguoiDung = 2 (ThS. Vu Thi Tra)
  *
  * Chay: node server/seed_vy_hoclieu_morong.js
  * Idempotent: kiem tra TenHocLieu, TenLoTrinh, TenDuAn truoc khi chen.
@@ -445,7 +445,7 @@ async function seed() {
 
       const maLoTrinh = loTrinhMap[hl.ChuDeRef] || null;
       await pool.request()
-        .input('maNd',   sql.Int, 2) // GV: TS. Dang Hung Vi (MaNguoiDung = 2)
+        .input('maNd',   sql.Int, 2) // GV: ThS. Vu Thi Tra (MaNguoiDung = 2)
         .input('maLt',   sql.Int, maLoTrinh)
         .input('ten',    sql.NVarChar(200), hl.TenHocLieu)
         .input('loai',   sql.NVarChar(50),  hl.LoaiHocLieu)

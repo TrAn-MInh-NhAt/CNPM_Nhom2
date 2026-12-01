@@ -7,7 +7,7 @@ async function fixUnicode() {
     await connectDB();
     const pool = getPool();
 
-    console.log('🔄 Đang chuẩn hóa Unicode Tiếng Việt cho CSDL StemRoboticDB_V2...');
+    console.log('🔄 Đang chuẩn hóa Unicode Tiếng Việt cho CSDL STEM_RoboticDB...');
 
     // 1. Chuẩn hóa NguoiDung
     await pool.request().query(`
@@ -20,12 +20,12 @@ async function fixUnicode() {
       WHERE Email = 'admin@stemrobotic.edu.vn';
 
       UPDATE NguoiDung SET
-        HoTen = N'TS. Đặng Hùng Vĩ',
+        HoTen = N'ThS. Vũ Thị Trà',
         VaiTro = N'Giáo viên',
         TruongHoc = N'THPT Chuyên STEM',
         TrangThaiXacThucThe = N'Đã duyệt',
         TrangThai = N'Đang hoạt động'
-      WHERE Email = 'gv.hungvi@stemrobotic.edu.vn';
+      WHERE Email = 'vuthitra@stem.edu.vn';
 
       UPDATE NguoiDung SET
         VaiTro = N'Học sinh',
@@ -33,7 +33,7 @@ async function fixUnicode() {
         TruongHoc = N'THPT Chuyên STEM',
         TrangThaiXacThucThe = N'Đã duyệt',
         TrangThai = N'Đang hoạt động'
-      WHERE Email LIKE 'hs.%@stemrobotic.edu.vn';
+      WHERE VaiTro = N'Học sinh';
 
       UPDATE LopHoc SET
         MoTa = N'Lớp Chuyên Kỹ Thuật Robotics & Tự Động Hóa 10/1'

@@ -87,7 +87,7 @@ router.post('/register', async (req, res) => {
       return res.status(201).json({
         success: true,
         autoApproved: false,
-        message: 'Đăng ký thành công! Thẻ học sinh đã được gửi tới Thầy TS. Đặng Hùng Vĩ (GVCN 10/1) và Quản trị viên để xét duyệt.',
+        message: 'Đăng ký thành công! Thẻ học sinh đã được gửi tới Cô ThS. Vũ Thị Trà (GVCN 10/1) và Quản trị viên để xét duyệt.',
         user: ins.recordset[0]
       });
     }
@@ -151,7 +151,7 @@ router.post('/login', async (req, res) => {
     if (user.TrangThai && user.TrangThai !== 'Đang hoạt động') {
       let msg = `Tài khoản của bạn đã bị khóa bởi Quản trị viên (Trạng thái: ${user.TrangThai}). Vui lòng liên hệ Admin.`;
       if (user.TrangThai === 'Chờ duyệt') {
-        msg = `Tài khoản đang chờ duyệt thẻ học sinh từ Giáo viên chủ nhiệm TS. Đặng Hùng Vĩ (Lớp 10/1) hoặc Quản trị viên. Vui lòng quay lại sau!`;
+        msg = `Tài khoản đang chờ duyệt thẻ học sinh từ Giáo viên chủ nhiệm ThS. Vũ Thị Trà (Lớp 10/1) hoặc Quản trị viên. Vui lòng quay lại sau!`;
       }
       return res.status(403).json({
         success: false,

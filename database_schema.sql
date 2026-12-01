@@ -176,12 +176,13 @@ GO
 -- ==========================================================
 INSERT INTO NguoiDung (HoTen, Email, MatKhau, VaiTro, Lop) VALUES
 (N'Quản Trị Viên Hệ Thống', 'admin@stemrobotic.edu.vn', '123456', N'Admin', NULL),
-(N'TS. Đặng Hùng Vĩ', 'gv.hungvi@stemrobotic.edu.vn', '123456', N'Giáo viên', NULL),
+(N'ThS. Vũ Thị Trà', 'vuthitra@stem.edu.vn', '123456', N'Giáo viên', NULL),
 (N'Trần Minh Nhật', 'hs.minhnhat@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1'),
 (N'Phạm Kỳ Hải', 'hs.kyhai@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1'),
-(N'Phạm Thị Hà Vy', 'hs.havy@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1'),
-(N'Trần Thế Quân', 'hs.thequan@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1'),
-(N'Nguyễn Thị Thanh Thảo', 'hs.thanhthao@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1');
+(N'Hồ Khánh Quỳnh', 'hokhanhquynh@stem.edu.vn', '123456', N'Học sinh', N'10/1'),
+(N'Phạm Thị Mỹ Lệ', 'phamthimyle@stem.edu.vn', '123456', N'Học sinh', N'10/1'),
+(N'Nguyễn Thu Huyền', 'nguyenthuhuyen@stem.edu.vn', '123456', N'Học sinh', N'10/1'),
+(N'Nguyễn Phú Hưng', 'nguyenphuhung@stem.edu.vn', '123456', N'Học sinh', N'10/1');
 
 INSERT INTO LopHoc (TenLop, KhoiLop, NienKhoa, MaGiaoVienCN, MoTa) VALUES
 (N'10/1', 10, '2025-2026', 2, N'Lớp Chuyên Kỹ Thuật Robotics & Tự Động Hóa 10/1');

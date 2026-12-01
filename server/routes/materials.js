@@ -153,7 +153,7 @@ router.get('/:id', isLoggedIn, async (req, res) => {
 // ==============================================================================
 router.post('/', isTeacherOrAdmin, async (req, res) => {
   const { tenHocLieu, loaiHocLieu, noiDung, duongDanTep, maLoTrinh, trangThai } = req.body;
-  const userId = req.session && req.session.user ? req.session.user.MaNguoiDung : 2; // TS. Đặng Hùng Vĩ
+  const userId = req.session && req.session.user ? req.session.user.MaNguoiDung : 2; // ThS. Vũ Thị Trà
 
   if (!tenHocLieu || !tenHocLieu.trim()) {
     return res.status(400).json({ success: false, message: 'Tên học liệu không được để trống' });
