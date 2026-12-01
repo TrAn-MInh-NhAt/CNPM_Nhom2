@@ -6,6 +6,7 @@ const multer = require('multer');
 const axios = require('axios');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
+const { evaluateCodeSubmission } = require('../../src/services/codeSubmissionEvaluator');
 
 // Cấu hình thư mục lưu file nộp bài
 const uploadDir = path.join(__dirname, '../uploads/submissions');
@@ -402,14 +403,38 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
       });
     }
 
-    const diemCode = judgeResult.total_score || 0.0;
-    const passedAll = Boolean(judgeResult.passed_all);
+    const judgeResults = judgeResult.results || [];
+    const danhSachKetQuaTest = testCases.map((tc, idx) => {
+      const r = judgeResults[idx] || {};
+      const errLog = r.error_log || '';
+      const isRuntimeSyntaxErr = !r.passed && /(Syntax Error|Runtime Error|Lỗi cú pháp|Lỗi thực thi)/i.test(errLog);
+      return {
+        MaTestCase: String(tc.MaTestCase),
+        TrongSoDiem: Number(tc.TrongSoDiem) || 0,
+        ThoiGianChay_ms: Number(r.time_ms) || 0,
+        TrangThai: r.passed ? 'Pass' : (isRuntimeSyntaxErr ? 'Error' : 'Fail'),
+        LogLoi: errLog
+      };
+    });
+
+    const evalSummary = evaluateCodeSubmission(
+      {
+        MaBaiNop: `SUB_${maDuAn}_${maNguoiDung}_${Date.now()}`,
+        MaHocSinh: String(maNguoiDung),
+        MaBaiTap: String(maDuAn)
+      },
+      danhSachKetQuaTest,
+      { gioiHanThoiGian_ms: 5000, nguongDiemDat: 8.0 }
+    );
+
+    const diemCode = evalSummary.DiemTong;
+    const passedAll = Boolean(judgeResult.passed_all) && evalSummary.DatDieuKienCode;
     const ketQuaCode = passedAll ? 'Đạt' : 'Không đạt';
     const logLoi = judgeResult.log || '';
     const totalTimeMs = judgeResult.total_time_ms || 0;
 
     // THỰC THI CHUẨN NGHIỆP VỤ DF-01:
-    // Nếu đạt 100% Test Case -> 'Chờ duyệt Video', nếu chưa đạt -> 'Chưa đạt — Cần sửa code'
+    // Nếu đạt 100% Test Case & đạt ngưỡng điểm -> 'Chờ duyệt Video', nếu chưa đạt -> 'Chưa đạt — Cần sửa code'
     let trangThaiBaiNop = passedAll ? 'Chờ duyệt Video' : 'Chưa đạt — Cần sửa code';
 
     // 4. Lưu bài nộp vào bảng BaiNop (ENT-06)

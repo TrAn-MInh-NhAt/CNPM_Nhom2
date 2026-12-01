@@ -295,7 +295,7 @@ async def run_code(
 
         tc_log = (
             f"Test #{tc_id}: {'[PASS]' if passed else '[FAIL]'} "
-            f"({run_result['time_ms']}ms, Trọng số: {weight}) - "
+            f"({run_result['time_ms']}ms, Điểm: {weight}) - "
             f"Input: '{input_data}' | Expected: '{expected_output}' | Actual: '{actual_output}'"
         )
         if error_detail:
@@ -315,9 +315,9 @@ async def run_code(
             }
         )
 
-    # Tính điểm theo thang 10
-    max_score = 10.0
-    total_score = round((passed_weight / total_weight * max_score) if total_weight > 0 else 0.0, 2)
+    # Tính điểm theo cơ chế cộng dồn điểm trực tiếp từng Test Case đạt
+    max_score = round(total_weight, 2) if total_weight > 0 else 10.0
+    total_score = round(passed_weight, 2)
     passed_all = (len(results) > 0 and all(r["passed"] for r in results))
 
     total_time_ms = sum(r["time_ms"] for r in results)

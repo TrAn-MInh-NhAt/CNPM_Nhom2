@@ -340,13 +340,13 @@ const DU_AN_DATA = [
       {
         DuLieuDauVao: 'ECHO_PULSE=1160us',
         KetQuaDauRa: 'DISTANCE=20cm;BUZZER=OFF',
-        TrongSoDiem: 1.0,
+        TrongSoDiem: 5.0,
         GoiYSuaLoi: 'Kiem tra cong thuc tinh khoang cach: cm = duration / 58.0. Dam bao pulseIn co tham so timeout 25000.',
       },
       {
         DuLieuDauVao: 'ECHO_PULSE=580us',
         KetQuaDauRa: 'DISTANCE=10cm;BUZZER=ON',
-        TrongSoDiem: 1.0,
+        TrongSoDiem: 5.0,
         GoiYSuaLoi: 'Canh bao khong bat khi khoang cach < 15cm. Kiem tra cau lenh if (distance < 15) digitalWrite(PIN_BUZZER, HIGH).',
       },
     ],
@@ -362,13 +362,13 @@ const DU_AN_DATA = [
       {
         DuLieuDauVao: 'INPUT_ANGLE=90',
         KetQuaDauRa: 'SERVO_POS=90;STATUS=OK',
-        TrongSoDiem: 1.0,
+        TrongSoDiem: 5.0,
         GoiYSuaLoi: 'Chi goi myServo.attach() trong setup. Dung constrain(goc, 0, 180) de ngan vuot nguong co khi.',
       },
       {
         DuLieuDauVao: 'INPUT_ANGLE=210',
         KetQuaDauRa: 'SERVO_POS=180;STATUS=CONSTRAINED',
-        TrongSoDiem: 1.0,
+        TrongSoDiem: 5.0,
         GoiYSuaLoi: 'Chua han che goc quay tren 180 do bang ham constrain().',
       },
     ],
@@ -384,7 +384,7 @@ const DU_AN_DATA = [
       {
         DuLieuDauVao: 'SENSOR_L=850;SENSOR_R=120',
         KetQuaDauRa: 'ACTION=TURN_LEFT;PWM_L=110;PWM_R=210',
-        TrongSoDiem: 1.0,
+        TrongSoDiem: 10.0,
         GoiYSuaLoi: 'Xe lech phai: Cung cap xung PWM cho banh phai lon hon banh trai de bo cua chinh xac.',
       },
     ],

@@ -89,7 +89,7 @@ CREATE TABLE TestCase (
     MaDuAn INT NOT NULL FOREIGN KEY REFERENCES DuAnBaiTap(MaDuAn) ON DELETE CASCADE,
     DuLieuDauVao NVARCHAR(MAX) NULL,
     KetQuaDauRa NVARCHAR(MAX) NOT NULL,
-    TrongSoDiem DECIMAL(5,2) NOT NULL DEFAULT 1.00,
+    TrongSoDiem DECIMAL(5,2) NOT NULL DEFAULT 1.00, -- Điểm cộng dồn trực tiếp của Test Case (tổng bộ = 10.00)
     GoiYSuaLoi NVARCHAR(MAX) NULL
 );
 

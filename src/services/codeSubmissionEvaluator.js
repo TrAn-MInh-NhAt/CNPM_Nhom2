@@ -5,13 +5,12 @@
 
 const DEFAULT_TIME_LIMIT_MS = 3000; // Giới hạn thời gian chạy tối đa mặc định (ms)
 const DEFAULT_PASS_THRESHOLD = 8.0; // Ngưỡng điểm đạt tối thiểu mặc định
-const DEFAULT_MAX_SCORE = 10;       // Thang điểm tối đa mặc định
 
 /**
- * Đánh giá kết quả kiểm thử bài nộp mã nguồn
+ * Đánh giá kết quả kiểm thử bài nộp mã nguồn theo cơ chế cộng dồn điểm trực tiếp
  * @param {Object} baiNop - Thông tin định danh bài nộp (MaBaiNop, MaHocSinh, MaBaiTap)
  * @param {Array} danhSachKetQuaTest - Danh sách kết quả chạy từng Test Case
- * @param {Object} cauHinh - Cấu hình tùy chọn (gioiHanThoiGian_ms, nguongDiemDat, thangDiemToiDa)
+ * @param {Object} cauHinh - Cấu hình tùy chọn (gioiHanThoiGian_ms, nguongDiemDat)
  * @returns {Object} Kết quả đánh giá tổng hợp bài nộp
  */
 function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
@@ -33,7 +32,7 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
     throw new Error('Danh sach ket qua Test Case khong duoc rong');
   }
 
-  let tongTrongSo = 0;
+  let tongDiemToiDa = 0;
   for (const item of danhSachKetQuaTest) {
     if (typeof item.ThoiGianChay_ms !== 'number' || item.ThoiGianChay_ms < 0) {
       throw new Error('ThoiGianChay_ms khong duoc nho hon 0');
@@ -41,10 +40,10 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
     if (typeof item.TrongSoDiem !== 'number' || item.TrongSoDiem < 0) {
       throw new Error('TrongSoDiem khong duoc nho hon 0');
     }
-    tongTrongSo += item.TrongSoDiem;
+    tongDiemToiDa += item.TrongSoDiem;
   }
 
-  if (tongTrongSo <= 0) {
+  if (tongDiemToiDa <= 0) {
     throw new Error('Tong TrongSoDiem cua bo Test Case phai lon hon 0');
   }
 
@@ -59,13 +58,8 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
       ? cauHinh.nguongDiemDat
       : DEFAULT_PASS_THRESHOLD;
 
-  const thangDiemToiDa =
-    typeof cauHinh.thangDiemToiDa === 'number' && cauHinh.thangDiemToiDa > 0
-      ? cauHinh.thangDiemToiDa
-      : DEFAULT_MAX_SCORE;
-
-  // 3. Kiểm soát Time Limit Exceeded & Tổng hợp trọng số từng Test Case
-  let trongSoDat = 0;
+  // 3. Kiểm soát Time Limit Exceeded & Cộng dồn điểm trực tiếp từng Test Case đạt
+  let tongDiemDat = 0;
   let coQuaThoiGian = false;
   let coLoiThucThi = false;
   const DanhSachLogLoi = [];
@@ -91,7 +85,7 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
       DanhSachLogLoi.push(`[${maTC}] ${chiTietLoi}`);
     } else if (item.TrangThai === 'Pass' && item.ThoiGianChay_ms <= gioiHanThoiGian_ms) {
       datTestCase = true;
-      trongSoDat += item.TrongSoDiem;
+      tongDiemDat += item.TrongSoDiem;
     }
 
     ChiTietKetQua.push({
@@ -103,8 +97,8 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
     });
   }
 
-  // 4. Tính điểm tổng theo thang điểm hệ thống (mặc định thang 10)
-  const DiemTong = Math.round((trongSoDat / tongTrongSo) * thangDiemToiDa * 100) / 100;
+  // 4. Tính điểm tổng theo cơ chế cộng dồn trực tiếp (chống lệch số thực thập phân JS)
+  const DiemTong = Number(tongDiemDat.toFixed(2));
 
   // 5. Trigger điều hướng trạng thái bài nộp
   const DatDieuKienCode = !coQuaThoiGian && !coLoiThucThi && DiemTong >= nguongDiemDat;
@@ -129,6 +123,5 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
 module.exports = {
   evaluateCodeSubmission,
   DEFAULT_TIME_LIMIT_MS,
-  DEFAULT_PASS_THRESHOLD,
-  DEFAULT_MAX_SCORE
+  DEFAULT_PASS_THRESHOLD
 };

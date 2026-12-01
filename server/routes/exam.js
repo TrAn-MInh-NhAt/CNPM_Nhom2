@@ -320,7 +320,7 @@ router.post('/submit', isLoggedIn, async (req, res) => {
       }, { timeout: 2500 });
 
       if (judgeResp.data) {
-        diemCode = Math.min(6.0, (parseFloat(judgeResp.data.total_score) || 0.0) * 0.6);
+        diemCode = Math.min(6.0, parseFloat(judgeResp.data.total_score) || 0.0);
         logLoi = judgeResp.data.log || 'Máy chấm Python FastAPI hoàn thành kiểm thử.';
         timeMs = judgeResp.data.total_time_ms || 120;
       }
