@@ -116,9 +116,9 @@ async function updateTeamStudents() {
       preferredId: 1
     });
 
-    // 2. Giáo viên Cô Vũ Thị Trà (#2) - Chuyển giao toàn bộ bản ghi từ gv.hungvi nếu có
+    // 2. Giáo viên Cô Vũ Thị Trà (#2) - Chuyển giao toàn bộ bản ghi từ tài khoản giáo viên cũ (nếu có)
     const oldTeacherRes = await pool.request().query(`
-      SELECT MaNguoiDung FROM NguoiDung WHERE Email = 'gv.hungvi@stemrobotic.edu.vn'
+      SELECT MaNguoiDung FROM NguoiDung WHERE VaiTro = N'Giáo viên' AND Email <> 'vuthitra@stem.edu.vn'
     `);
     const traId = await upsertUser(pool, {
       name: 'ThS. Vũ Thị Trà',

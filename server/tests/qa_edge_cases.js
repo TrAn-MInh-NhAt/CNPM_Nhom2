@@ -4,7 +4,7 @@
  * KỊCH BẢN KIỂM THỬ TỰ ĐỘNG CÁC TÌNH HUỐNG BIÊN (QA EDGE CASES TEST SUITE)
  * Thành viên phụ trách: Phạm Kỳ Hải (Vai trò: QA / Kiểm thử hệ thống)
  * Nhánh Git: feature/hai-qa-kiemthu
- * Dự án: STEM Robotic Edu (StemRoboticDB_V2)
+ * Dự án: STEM Robotic Edu (STEM_RoboticDB)
  * ==============================================================================
  * 
  * Phạm vi kiểm thử chuyên sâu:
@@ -28,7 +28,6 @@ const { connectDB, getPool, sql } = require('../config/db');
 const examRoutes = require('../routes/exam');
 const adminRoutes = require('../routes/admin');
 const submissionsRoutes = require('../routes/submissions');
-const communityRoutes = require('../routes/community');
 const judgeProxyRoutes = require('../routes/judgeProxy');
 const { requireRole, isTeacherOrAdmin, isAdmin, isStudent } = require('../middleware/authMiddleware');
 
@@ -122,7 +121,7 @@ async function runEdgeCasesSuite() {
   let pool;
   try {
     pool = await connectDB();
-    console.log(`${C.green}✓ Kết nối thành công đến SQL Server: ${process.env.DB_NAME || 'StemRoboticDB_V2'}${C.reset}`);
+    console.log(`${C.green}✓ Kết nối thành công đến SQL Server: ${process.env.DB_NAME || 'STEM_RoboticDB'}${C.reset}`);
   } catch (err) {
     console.error(`${C.red}✗ Lỗi kết nối CSDL: ${err.message}${C.reset}`);
     process.exit(1);
@@ -141,8 +140,6 @@ async function runEdgeCasesSuite() {
   // Đăng ký routes
   testApp.use('/api/exam', examRoutes);
   testApp.use('/api/admin', adminRoutes);
-  testApp.use('/api/community', communityRoutes);
-  testApp.use('/api/thaoluan', communityRoutes);
   testApp.use('/api/judge', judgeProxyRoutes);
   testApp.use('/api', submissionsRoutes);
 
@@ -373,58 +370,6 @@ async function runEdgeCasesSuite() {
     assertTest('RBAC-EDGE-06', 'Giáo viên truy cập API Giám sát Học liệu DF-05: Trả về HTTP 200 OK',
       teacherCheckDf05.statusCode === 200 && teacherCheckDf05.json && teacherCheckDf05.json.success === true,
       `Mã HTTP: ${teacherCheckDf05.statusCode}`
-    );
-
-    // =========================================================================
-    // PHẦN 4: TÌNH HUỐNG BIÊN TTCĐ.02 (LỌC TỪ KHÓA VI PHẠM & GẮN NHÃN GIẢI QUYẾT)
-    // =========================================================================
-    logBanner('4. KIỂM THỬ TTCĐ.02: LỌC TỪ KHÓA VI PHẠM & GẮN NHÃN GIẢI QUYẾT');
-
-    // 4.1 Đăng bài chứa từ khóa vi phạm (cheat / hack điểm)
-    const badPostRes = await makeRequest(port, 'POST', '/api/community/posts', {
-      'x-role': 'Student',
-      'x-user-id': String(testStudentId)
-    }, {
-      tieuDe: 'Chia sẻ cách hack điểm máy chấm',
-      noiDung: 'Mọi người dùng lệnh cheat này để qua môn nhé'
-    });
-
-    assertTest('TTCĐ02-EDGE-01', 'Chặn đăng bài chứa từ khóa vi phạm quy chuẩn cộng đồng: HTTP 400',
-      badPostRes.statusCode === 400 && badPostRes.json && badPostRes.json.success === false,
-      `Mã HTTP: ${badPostRes.statusCode}, Thông báo: "${badPostRes.json ? badPostRes.json.message : ''}"`
-    );
-
-    // 4.2 Đăng bài hợp lệ & Gắn nhãn "Đã giải quyết"
-    const validPostRes = await makeRequest(port, 'POST', '/api/community/posts', {
-      'x-role': 'Student',
-      'x-user-id': String(testStudentId)
-    }, {
-      tieuDe: 'Hỏi về cách nối dây nguồn động cơ DC với L298N',
-      noiDung: 'Em bị sụt áp khi xe khởi động, cần trợ giúp từ các bạn và thầy cô.',
-      loaiNoiDung: 'Thảo luận'
-    });
-
-    const newPostId = validPostRes.json ? validPostRes.json.postId : null;
-
-    const resolveRes = await makeRequest(port, 'POST', `/api/community/posts/${newPostId}/resolve`, {
-      'x-role': 'Student',
-      'x-user-id': String(testStudentId)
-    });
-
-    assertTest('TTCĐ02-EDGE-02', 'Tác giả gắn nhãn "Đã giải quyết" thành công: HTTP 200',
-      resolveRes.statusCode === 200 && resolveRes.json && resolveRes.json.success === true && resolveRes.json.trangThai === 'Đã giải quyết',
-      `Trạng thái bài viết: "${resolveRes.json ? resolveRes.json.trangThai : 'N/A'}"`
-    );
-
-    // Người dùng khác không phải chủ bài viết cố resolve -> Bị từ chối HTTP 403
-    const strangerResolve = await makeRequest(port, 'POST', `/api/community/posts/${newPostId}/resolve`, {
-      'x-role': 'Student',
-      'x-user-id': '99' // Người dùng lạ
-    });
-
-    assertTest('TTCĐ02-EDGE-03', 'Người dùng lạ cố resolve bài thảo luận của người khác: Bị chặn HTTP 403',
-      strangerResolve.statusCode === 403,
-      `Mã HTTP: ${strangerResolve.statusCode}`
     );
 
   } finally {

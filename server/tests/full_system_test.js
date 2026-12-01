@@ -96,12 +96,12 @@ async function runAllTests() {
   }
 
   // ===========================================================================
-  // 0. HẠ TẦNG: DATABASE & DỊCH VỤ CỔNG 80 & 5000
+  // 0. HẠ TẦNG: DATABASE & DỊCH VỤ CỔNG 3005 & 5000
   // ===========================================================================
   logSection('0. KIỂM TRA HẠ TẦNG KỸ THUẬT & KẾT NỐI SERVER');
   try {
     const dbPing = await pool.request().query('SELECT @@VERSION AS ver, DB_NAME() AS db');
-    assertTest('INFRA.01', 'Kết nối CSDL SQL Server (StemRoboticDB_V2)', dbPing.recordset.length > 0);
+    assertTest('INFRA.01', 'Kết nối CSDL SQL Server (STEM_RoboticDB)', dbPing.recordset.length > 0);
 
     const judgeHealth = await makeHttpRequest({
       hostname: '127.0.0.1',
@@ -114,7 +114,7 @@ async function runAllTests() {
 
     const webHome = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/',
       method: 'GET',
       timeout: 3000
@@ -134,7 +134,7 @@ async function runAllTests() {
     const testEmail = `test_student_${Date.now()}@stem.edu.vn`;
     const regRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/auth/register',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
@@ -149,7 +149,7 @@ async function runAllTests() {
     // QLTK.02: Đăng nhập & Quản lý phiên
     const loginRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/auth/login',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
@@ -162,7 +162,7 @@ async function runAllTests() {
     // QLTK.03: Khôi phục mật khẩu (Quên MK & OTP 6 số)
     const forgotRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/auth/forgot-password',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
@@ -172,7 +172,7 @@ async function runAllTests() {
     // QTHT.01: Phân quyền & Giới hạn tính năng
     const roleRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/admin/users/3/role',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-role': 'Admin' }
@@ -182,7 +182,7 @@ async function runAllTests() {
     // QTHT.02: Tra cứu & Cập nhật hồ sơ cá nhân (/profile)
     const profileRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/auth/profile',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': '3' }
@@ -192,7 +192,7 @@ async function runAllTests() {
     // QTHT.03 & DF-07: Khóa mềm tài khoản bảo tồn toàn vẹn dữ liệu
     const lockRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/admin/users/3/toggle-lock',
       method: 'POST',
       headers: { 'x-admin-role': 'Admin' }
@@ -200,7 +200,7 @@ async function runAllTests() {
     // Mở khóa lại ngay để không gián đoạn
     await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/admin/users/3/toggle-lock',
       method: 'POST',
       headers: { 'x-admin-role': 'Admin' }
@@ -220,7 +220,7 @@ async function runAllTests() {
     // QTHL.01: Thêm mới bài giảng / học liệu
     const addMatRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/materials',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-role': 'Admin' }
@@ -237,7 +237,7 @@ async function runAllTests() {
     // QTHL.02 & DF-05: Cập nhật học liệu & TỰ ĐỘNG TẮT CỜ DF-05
     const updateMatRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: `/api/materials/${createdMatId}`,
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'x-admin-role': 'Admin' }
@@ -254,7 +254,7 @@ async function runAllTests() {
     // TCPP.01: Cây danh mục lộ trình học & học liệu
     const lotrinhRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/lotrinh',
       method: 'GET',
       headers: { 'x-user-id': '3' }
@@ -264,7 +264,7 @@ async function runAllTests() {
     // TCPP.02: Tra cứu linh kiện & Bắt lỗi code nhanh
     const lookupRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/materials/lookup?q=Arduino',
       method: 'GET',
       headers: { 'x-user-id': '3' }
@@ -283,7 +283,7 @@ async function runAllTests() {
     // QLDA.01: Giao dự án thực hành kèm TestCase
     const addProjRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/teacher/projects',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-role': 'Admin' }
@@ -300,7 +300,7 @@ async function runAllTests() {
     // QLDA.02 & DF-02: Kiểm tra cờ mở khóa tự động qua dự án tiên quyết
     const projectsRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/projects',
       method: 'GET',
       headers: { 'x-user-id': '3' }
@@ -312,7 +312,7 @@ async function runAllTests() {
     // KTĐG.01: Bảng theo dõi tiến độ nộp bài của học sinh
     const teacherSubRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/teacher/submissions',
       method: 'GET',
       headers: { 'x-admin-role': 'Admin' }
@@ -322,7 +322,7 @@ async function runAllTests() {
     // KTĐG.02 & DF-06: Phòng thi trực tuyến & Giám sát chuyển tab
     const startExamRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/exam/start',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': '3' }
@@ -331,10 +331,10 @@ async function runAllTests() {
     assertTest('KTĐG.02', 'Khởi tạo phiên phòng thi trực tuyến khép kín (/exam)', startExamRes.statusCode === 200 && startExamRes.json && startExamRes.json.success);
 
     // Bắt gian lận chuyển tab quá 3 lần liên tiếp (DF-06: lần 4 sẽ tự động khóa bài)
-    await makeHttpRequest({ hostname: '127.0.0.1', port: 80, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
-    await makeHttpRequest({ hostname: '127.0.0.1', port: 80, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
-    await makeHttpRequest({ hostname: '127.0.0.1', port: 80, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
-    const switchRes4 = await makeHttpRequest({ hostname: '127.0.0.1', port: 80, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
+    await makeHttpRequest({ hostname: '127.0.0.1', port: 3005, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
+    await makeHttpRequest({ hostname: '127.0.0.1', port: 3005, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
+    await makeHttpRequest({ hostname: '127.0.0.1', port: 3005, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
+    const switchRes4 = await makeHttpRequest({ hostname: '127.0.0.1', port: 3005, path: '/api/exam/tab-switch', method: 'POST', headers: { 'Content-Type': 'application/json', 'x-user-id': '3' } }, { maBaiNop: subExamId });
     assertTest('DF-06', 'Luồng tự động DF-06: Giám sát vi phạm & khóa bài thi khi chuyển Tab quá 3 lần', switchRes4.statusCode === 200 && switchRes4.json && (switchRes4.json.locked === true || switchRes4.json.isLocked === true || switchRes4.json.soLanChuyenTabHS >= 3));
 
   } catch (errP3) {
@@ -399,7 +399,7 @@ async function runAllTests() {
     // KQBN.01: Giáo viên kiểm duyệt Video vận hành
     const subDetailRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: `/api/submissions/${testSubId}`,
       method: 'GET',
       headers: { 'x-admin-role': 'Admin' }
@@ -409,7 +409,7 @@ async function runAllTests() {
     // KQBN.02: Giáo viên chốt điểm & nhận xét
     const gradeRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/teacher/grade',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-role': 'Admin' }
@@ -433,7 +433,7 @@ async function runAllTests() {
     // TKDL.01: Thống kê tổng quan kết quả học tập
     const statsRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/admin/stats',
       method: 'GET',
       headers: { 'x-admin-role': 'Admin' }
@@ -443,7 +443,7 @@ async function runAllTests() {
     // TKDL.02 & DF-05: Phân tích lỗi lập trình phổ biến & cảnh báo học liệu
     const df05Res = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/exam/analytics/df05-check',
       method: 'GET',
       headers: { 'x-admin-role': 'Admin' }
@@ -453,7 +453,7 @@ async function runAllTests() {
     // XBC.01 & DF-03: Báo cáo chủ đề & Bảng xếp hạng Top Trending
     const boardRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/leaderboard',
       method: 'GET'
     });
@@ -463,7 +463,7 @@ async function runAllTests() {
     // XBC.02: Xuất file báo cáo bảng điểm CSV & ghi log BaoCaoThongKe
     const csvRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/reports/grades-csv?trangThai=all',
       method: 'GET',
       headers: { 'x-admin-role': 'Admin' }
@@ -475,47 +475,14 @@ async function runAllTests() {
   }
 
   // ===========================================================================
-  // PHÂN HỆ 6: TƯƠNG TÁC CỘNG ĐỒNG & HỖ TRỢ (TTCĐ.01 - 02, HTTB.01 - 02)
+  // PHÂN HỆ 6: HỖ TRỢ KỸ THUẬT & THÔNG BÁO HỆ THỐNG (HTTB.01 - 02)
   // ===========================================================================
-  logSection('PHÂN HỆ 6: TƯƠNG TÁC CỘNG ĐỒNG & HỖ TRỢ KỸ THUẬT');
+  logSection('PHÂN HỆ 6: HỖ TRỢ KỸ THUẬT & THÔNG BÁO HỆ THỐNG');
   try {
-    // TTCĐ.01: Thảo luận & Chia sẻ lỗi trên Diễn đàn
-    const postRes = await makeHttpRequest({
-      hostname: '127.0.0.1',
-      port: 80,
-      path: '/api/community/posts',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': '3' }
-    }, {
-      tieuDe: 'Chia sẻ kinh nghiệm chống nhiễu cảm biến siêu âm HC-SR04',
-      noiDung: 'Nên thêm tụ gốm 104 giữa chân VCC và GND của cảm biến để dập sóng hài từ động cơ.',
-      loaiNoiDung: 'Thảo luận'
-    });
-    const newPostId = (postRes.json && (postRes.json.postId || (postRes.json.post && postRes.json.post.MaNoiDung))) 
-      ? (postRes.json.postId || postRes.json.post.MaNoiDung) 
-      : 1;
-    assertTest('TTCĐ.01', 'Đăng bài viết và chia sẻ kinh nghiệm kỹ thuật trên Diễn đàn', postRes.statusCode === 200 && postRes.json && postRes.json.success);
-
-    // TTCĐ.02: Bình chọn & Bảng vinh danh Wall of Fame
-    const voteRes = await makeHttpRequest({
-      hostname: '127.0.0.1',
-      port: 80,
-      path: `/api/community/posts/${newPostId}/vote`,
-      method: 'POST',
-      headers: { 'x-user-id': '3' }
-    });
-    const fameRes = await makeHttpRequest({
-      hostname: '127.0.0.1',
-      port: 80,
-      path: '/api/community/wall-of-fame',
-      method: 'GET'
-    });
-    assertTest('TTCĐ.02', 'Bình chọn dự án yêu thích & Trưng bày bảng vinh danh Wall of Fame', voteRes.statusCode === 200 && fameRes.statusCode === 200 && fameRes.json && fameRes.json.success);
-
     // HTTB.01: Gửi phiếu báo cáo sự cố kỹ thuật & Admin xử lý
     const ticketRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/support/report-issue',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-user-id': '3' }
@@ -527,7 +494,7 @@ async function runAllTests() {
     const ticketId = ticketRes.json && ticketRes.json.ticketId ? ticketRes.json.ticketId : 1;
     const resolveRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: `/api/support/admin/resolve-ticket/${ticketId}`,
       method: 'POST',
       headers: { 'x-admin-role': 'Admin' }
@@ -537,7 +504,7 @@ async function runAllTests() {
     // HTTB.02: Thông báo hệ thống bảo trì & Banner khẩn cấp
     const annRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/support/admin/announcements',
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-role': 'Admin' }
@@ -548,7 +515,7 @@ async function runAllTests() {
     });
     const notifRes = await makeHttpRequest({
       hostname: '127.0.0.1',
-      port: 80,
+      port: 3005,
       path: '/api/support/active-notifications',
       method: 'GET'
     });
@@ -565,7 +532,6 @@ async function runAllTests() {
       await pool.request().query(`
         DELETE FROM TestCase WHERE MaDuAn IN (SELECT MaDuAn FROM DuAnBaiTap WHERE TenDuAn LIKE N'%Kiểm Thử%');
         DELETE FROM KetQuaDiem WHERE MaBaiNop IN (SELECT MaBaiNop FROM BaiNop WHERE MaDuAn IN (SELECT MaDuAn FROM DuAnBaiTap WHERE TenDuAn LIKE N'%Kiểm Thử%'));
-        DELETE FROM NoiDungCongDong WHERE MaDuAn IN (SELECT MaDuAn FROM DuAnBaiTap WHERE TenDuAn LIKE N'%Kiểm Thử%');
         DELETE FROM BaiNop WHERE MaDuAn IN (SELECT MaDuAn FROM DuAnBaiTap WHERE TenDuAn LIKE N'%Kiểm Thử%');
         DELETE FROM DuAnBaiTap WHERE TenDuAn LIKE N'%Kiểm Thử%';
         DELETE FROM NguoiDung WHERE Email LIKE '%test_student_%';

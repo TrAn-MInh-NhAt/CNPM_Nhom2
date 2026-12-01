@@ -717,7 +717,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ==========================================================================
-   APP SHELL & SIDEBAR CHO DASHBOARD (/student, /teacher, /admin, /community)
+   APP SHELL & SIDEBAR CHO DASHBOARD (/student, /teacher, /admin)
    ========================================================================== */
 .app-shell {
   display: flex;

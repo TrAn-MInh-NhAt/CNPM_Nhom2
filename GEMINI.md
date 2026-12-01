@@ -1,11 +1,11 @@
 # PROJECT WORKSPACE RULES: STEM ROBOTIC EDU
 
 ## 1. Tài liệu nguồn (Single Source of Truth)
-- Luôn đọc file `PRODUCT.md` để nắm rõ 6 phân hệ, 27 mô đun IPO và 7 luồng tự động (DF-01 đến DF-07).
-- Luôn đối chiếu chính xác tên bảng và tên cột trong file `database_schema.sql` (Database: `StemRoboticDB_V2`). Tuyệt đối không tự bịa thêm tên cột khác với file SQL.
+- Luôn đọc file `PRODUCT.md` và `README.md` để nắm rõ 6 phân hệ, 11 nhóm chức năng, 25 mô đun IPO và 7 luồng tự động (DF-01 đến DF-07).
+- Luôn đối chiếu chính xác tên bảng và tên cột trong file `database_schema.sql` (Database: `STEM_RoboticDB`). Tuyệt đối không tự bịa thêm tên cột khác với file SQL.
 
 ## 2. Cấu hình môi trường & Kết nối SQL Server
-- Đọc thông số kết nối từ file `.env` (`PORT=80`, `DB_SERVER=ADMIN-PC\SQLEXPRESS`, `DB_NAME=StemRoboticDB_V2`, `DB_USER=sa`, `DB_TRUST_CERT=true`).
+- Đọc thông số kết nối từ file `.env` (`PORT=3005`, `DB_SERVER=ADMIN-PC\SQLEXPRESS`, `DB_NAME=STEM_RoboticDB`, `DB_USER=sa`, `DB_TRUST_CERT=true`).
 - Mọi dữ liệu hiển thị tiếng Việt đều dùng kiểu `NVARCHAR` trong SQL Server.
 
 ## 3. Tiêu chuẩn Giao diện & Chất lượng
@@ -14,7 +14,7 @@
 - Trước khi báo hoàn thành mỗi tính năng, phải tự chạy kiểm thử kết nối API với SQL Server để đảm bảo không có lỗi truy vấn.
 
 ## 4. Hệ thống Thiết kế Thống nhất (Design System - Creative Studio & Neo-Brutalist EdTech)
-- **File CSS & Tài nguyên gốc:** Mọi trang (`/`, `/login`, `/student`, `/teacher`, `/exam`, `/community`, `/admin`) BẮT BUỘC dùng chung file `/css/theme.css`, import Google Fonts `Bricolage Grotesque` (600, 700, 800) và `Be Vietnam Pro` (400, 500, 600, 700).
+- **File CSS & Tài nguyên gốc:** Mọi trang (`/`, `/login`, `/student`, `/teacher`, `/exam`, `/profile`, `/admin`) BẮT BUỘC dùng chung file `/css/theme.css`, import Google Fonts `Bricolage Grotesque` (600, 700, 800) và `Be Vietnam Pro` (400, 500, 600, 700).
 - **Bảng màu chuẩn:**
   - Nền chính (`--c-bg`): `#F4F6F8` kèm lưới chấm `radial-gradient(rgba(11, 15, 25, 0.05) 2px, transparent 2px)` kích thước `32px 32px` và các khối `.blob` mờ `blur(90px)`.
   - Nền thẻ (`--c-surface`): `#FFFFFF` | Viền mảnh: `1px solid rgba(11, 15, 25, 0.06)`.

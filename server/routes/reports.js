@@ -304,7 +304,6 @@ router.get('/trending-topics', isTeacherOrAdmin, async (req, res) => {
         lt.CapDo,
         COUNT(DISTINCT bn.MaBaiNop) AS LuotNopBai,
         SUM(CASE WHEN kq.KetQuaCode = N'Đạt' OR kq.TongDiem >= 5.0 THEN 1 ELSE 0 END) AS LuotDat,
-        0 AS TongLuotBinhChon,
         ISNULL((
           SELECT COUNT(*)
           FROM HocLieu hl
@@ -320,7 +319,7 @@ router.get('/trending-topics', isTeacherOrAdmin, async (req, res) => {
 
     const topics = resTopics.recordset.map((t, index) => {
       const passRate = t.LuotNopBai > 0 ? Math.round((t.LuotDat / t.LuotNopBai) * 100) : 0;
-      const engagementScore = (t.LuotNopBai * 2) + t.TongLuotBinhChon;
+      const engagementScore = (t.LuotNopBai * 2) + (t.SoHocLieu || 0);
       return {
         ...t,
         Rank: index + 1,

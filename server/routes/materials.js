@@ -13,7 +13,11 @@ router.get('/lookup', isLoggedIn, async (req, res) => {
 
   try {
     const pool = getPool();
-    const kwParam = `%${keyword}%`;
+    const normKeyword = keyword.replace(/[đĐ]/g, 'd');
+    const kwParam = `%${normKeyword}%`;
+
+    // Helper chuẩn hóa cột NVARCHAR để hỗ trợ tìm kiếm cả có dấu lẫn không dấu (kể cả chữ đ/Đ)
+    const normCol = (col) => `REPLACE(REPLACE(${col}, N'đ', N'd'), N'Đ', N'd') COLLATE SQL_Latin1_General_CP1_CI_AI`;
 
     // 1. Tìm trong bảng HocLieu (ưu tiên Linh kiện, Bài giảng, Code mẫu)
     let materialQuery = `
@@ -35,9 +39,9 @@ router.get('/lookup', isLoggedIn, async (req, res) => {
 
     if (keyword) {
       materialQuery += ` AND (
-        hl.TenHocLieu COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
-        OR hl.NoiDung COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
-        OR hl.LoaiHocLieu COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
+        ${normCol('hl.TenHocLieu')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
+        OR ${normCol('hl.NoiDung')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
+        OR ${normCol('hl.LoaiHocLieu')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
       )`;
     }
     materialQuery += ` ORDER BY CASE WHEN hl.LoaiHocLieu = N'Linh kiện' THEN 1 ELSE 2 END, hl.MaHocLieu DESC`;
@@ -64,10 +68,10 @@ router.get('/lookup', isLoggedIn, async (req, res) => {
 
     if (keyword) {
       tcQuery += ` AND (
-        tc.GoiYSuaLoi COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
-        OR da.TenDuAn COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
-        OR tc.DuLieuDauVao COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
-        OR tc.KetQuaDauRa COLLATE Vietnamese_CI_AI LIKE @kw COLLATE Vietnamese_CI_AI
+        ${normCol('tc.GoiYSuaLoi')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
+        OR ${normCol('da.TenDuAn')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
+        OR ${normCol('tc.DuLieuDauVao')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
+        OR ${normCol('tc.KetQuaDauRa')} LIKE @kw COLLATE SQL_Latin1_General_CP1_CI_AI
       )`;
     }
     tcQuery += ` ORDER BY tc.MaTestCase DESC`;
