@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Không gian Giáo viên — STEM Robotic</title>
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+  <!-- Nền Blobs lơ lửng -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Studio Kỹ Thuật (Neo-Brutalist Slate) -->
+    <aside class="sidebar">
+      <!-- Cổng thông tin Giảng viên: Bấm để về trang chính của Giáo viên -->
+      <a href="javascript:void(0)" onclick="switchTeacherView('pending')" class="sidebar-brand" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 12px;" title="Về Không gian làm việc Giảng viên">
+        <div class="brand-symbol">
+          <svg viewBox="0 0 24 24" width="22" height="22" stroke="#FFF" fill="none" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">STEM Robotic</div>
+          <div class="brand-tag">Cổng thông tin Giảng viên</div>
+        </div>
+      </a>
+
+      <!-- Thẻ người dùng: Bấm Avatar hoặc tên để vào Hồ sơ cá nhân -->
+      <a href="/profile" class="sidebar-user-card" title="Xem & Cập nhật Hồ sơ cá nhân">
+        <div class="user-avatar-circle" style="background: var(--c-accent); color: var(--c-text-main);">
+          <%= user.HoTen.charAt(user.HoTen.lastIndexOf(' ') + 1) || 'G' %>
+        </div>
+        <div class="user-meta">
+          <div class="user-name" style="display: flex; align-items: center; gap: 6px;">
+            <span><%= user.HoTen %></span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </div>
+          <div class="user-role-label">Hồ sơ cá nhân · Mã #<%= user.MaNguoiDung %></div>
+        </div>
+      </a>
+
+      <!-- Menu Điều Hướng Các Trang / Phân Hệ Chức Năng Riêng Biệt -->
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="switchTeacherView('pending')" data-view="pending" class="sidebar-nav-link active">
+            <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span>Duyệt Video Thẩm Định</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="switchTeacherView('classRoster')" data-view="classRoster" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Quản lý Lớp 10/1</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="switchTeacherView('createProject')" data-view="createProject" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            <span>Giao dự án &amp; TestCase</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="switchTeacherView('materials')" data-view="materials" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Học liệu &amp; Bài giảng</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="switchTeacherView('allSubs')" data-view="allSubs" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Tất cả bài nộp</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="switchTeacherView('analytics')" data-view="analytics" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Thống kê &amp; Phân tích</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="/api/reports/grades-csv" target="_blank" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Xuất bảng điểm (.CSV)</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="/exam" class="sidebar-nav-link" style="color: var(--c-secondary);">
+            <svg viewBox="0 0 24 24" style="stroke: var(--c-secondary);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Giám sát kỳ thi</span>
+          </a>
+        </li>
+
+        <li class="sidebar-nav-item" style="margin-top: 14px;">
+          <a href="/" class="sidebar-nav-link" style="color: var(--c-accent);">
+            <svg viewBox="0 0 24 24" style="stroke: var(--c-accent);"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            <span>Về Trang Chủ (/)</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <a href="/logout" class="btn-sidebar-logout">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Đăng xuất tài khoản</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+      <!-- Vùng hiển thị Thông báo Hệ thống tự động (HTTB.02) -->
+      <div id="systemBroadcastContainer" style="margin-bottom: 24px;"></div>
+
+      <!-- Breadcrumb -->
+      <div style="font-size: 0.85rem; color: var(--c-text-dim); margin-bottom: 24px; font-weight: 600;">
+        <a href="javascript:void(0)" onclick="switchTeacherView('pending')" style="color: inherit; text-decoration: none;" title="Về Bàn làm việc Giảng viên"><span>Bàn làm việc Giảng viên</span></a>
+        <span style="margin: 0 8px;">/</span>
+        <span style="color: var(--c-primary);" id="teacherPageBreadcrumb">Duyệt Video Thẩm Định Phần Cứng</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <h1 style="font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em;">
+            Quản Trị Giảng Dạy &amp; <span class="title-highlight">Chốt Điểm</span>
+          </h1>
+          <p style="font-size: 0.95rem; color: var(--c-text-dim); margin-top: 4px;">
+            Giáo viên: <strong><%= user.HoTen %></strong> (<%= user.Email %>) · Mã GV: #<%= user.MaNguoiDung %>
+          </p>
+        </div>
+        <div style="display:flex; gap: 12px; flex-wrap: wrap;">
+
+          <a href="/api/reports/grades-csv" class="btn btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Xuất bảng điểm (.CSV)
+          </a>
+          <a href="/print-report" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Xuất Báo Cáo PDF (In Bảng Điểm)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Banner cảnh báo đỏ DF-05 (Thẻ Bento nổi bật) -->
+      <div id="df05Alert" class="bento-card" style="display:none; border: 2px solid var(--c-secondary); box-shadow: 4px 4px 0 var(--c-secondary); margin-bottom: 32px; background: #FFF5F5;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap: wrap; gap: 16px;">
+          <div>
+            <span class="tech-chip" style="background: #FEE2E2; color: #991B1B; font-weight: 700; margin-bottom: 8px; display: inline-block;">
+              Luồng Tự Động DF-05 · Cảnh Báo Chất Lượng Giảng Dạy
+            </span>
+            <h2 style="font-size: 1.35rem; font-weight: 800; color: #991B1B; margin-top: 4px;">
+              Phát hiện bài tập có tỷ lệ học sinh mắc lỗi vượt ngưỡng 30%
+            </h2>
+            <p style="margin-top: 6px; font-size: 0.9rem; color: #7F1D1D;" id="df05AlertSummary">
+              Hệ thống phân tích log lỗi (TKDL.02) phát hiện tỷ lệ bài nộp bị lỗi cao. Cột CoCanCapNhat ở các học liệu liên quan đã được hệ thống tự động kích hoạt để nhắc Giáo viên bổ sung hướng dẫn.
+            </p>
+          </div>
+          <span class="badge badge-danger">Gắn cờ DF-05</span>
+        </div>
+        <div id="df05FlaggedList" style="margin-top: 16px; font-size: 0.88rem; padding-top: 14px; border-top: 1px dashed rgba(239, 68, 68, 0.3);"></div>
+      </div>
+
+      <!-- Banner thông báo DF-02 -->
+      <div id="df02Alert" class="alert alert-success" style="display:none; margin-bottom: 24px; padding: 16px 20px; border-radius: var(--radius-card); background: var(--c-success-bg); border: 1.5px solid rgba(16, 185, 129, 0.3);">
+        <strong style="font-size: 1rem; color: #047857;">Thông báo Luồng tự động DF-02:</strong>
+        <p id="df02AlertText" style="margin-top: 4px; font-size: 0.9rem; color: #065F46;"></p>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PHÂN HỆ 1: DUYỆT VIDEO & THẨM ĐỊNH PHẦN CỨNG (Trang Mặc Định DF-01)       -->
+      <!-- ========================================================================= -->
+      <div id="view-pending" class="dashboard-view active">
+        <!-- 1. Danh sách bài nộp đang ở trạng thái N'Chờ duyệt Video' (DF-01) -->
+        <section id="pendingSection" class="card" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-primary); margin-bottom: 36px;">
+        <div class="card-header">
+          <div>
+            <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: #3730A3; font-weight: 700; margin-bottom: 8px; display: inline-block;">Trigger Nghiệp Vụ DF-01</span>
+            <h2 class="card-title" style="font-size: 1.35rem;">Bài nộp Đang ở Trạng thái N'Chờ duyệt Video'</h2>
+            <p class="card-subtitle">
+              Các bài nộp đã chạy đạt 100% TestCase tự động qua Máy chấm (XLBN.02/DF-01), sẵn sàng cho Giáo viên kiểm duyệt phần cứng robot.
+            </p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadSubmissions()">Làm mới</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã bài</th>
+                <th>Học sinh</th>
+                <th>Dự án</th>
+                <th>Điểm Code</th>
+                <th>Minh chứng Video</th>
+                <th>Thời điểm nộp</th>
+                <th>Thao tác thẩm định</th>
+              </tr>
+            </thead>
+            <tbody id="pendingSubmissionsBody">
+              <tr>
+                <td colspan="7" class="text-muted" style="text-align:center; padding: 24px;">Đang tải bài nộp chờ duyệt...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. Khung Xem Video Vận Hành & Chốt điểm (KQBN.01, KQBN.02) -->
+      <section class="card" id="gradingCard" style="display: none; border: 2px solid var(--c-primary); box-shadow: 6px 6px 0 var(--c-text-main); margin-bottom: 36px;">
+        <div class="card-header" style="background: rgba(90, 82, 255, 0.06); margin: -28px -28px 24px; padding: 18px 28px; border-bottom: 1.5px solid rgba(11, 15, 25, 0.08);">
+          <h2 class="card-title" style="color: var(--c-primary);" id="gradingTitle">
+            Kiểm duyệt Video Vận hành &amp; Chốt điểm: Bài nộp #...
+          </h2>
+          <button class="btn btn-secondary btn-sm" onclick="closeGradingCard()">Đóng</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px;">
+          <!-- Cột trái: Khung xem Video và minh chứng -->
+          <div>
+            <label class="form-label">Khung Video Vận hành Robot Thực tế:</label>
+            <div id="videoContainer" style="background: #0B0F19; border-radius: 16px; overflow: hidden; min-height: 240px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; border: 1.5px solid rgba(11, 15, 25, 0.1); padding: 16px;">
+              <span id="videoPlaceholder" style="color: #94A3B8;">Đang tải video...</span>
+            </div>
+            
+            <div style="padding: 12px 0; border-top: 1px dashed rgba(11, 15, 25, 0.12); font-size: 0.88rem; line-height: 1.7;">
+              <p style="margin-bottom: 6px;">Học sinh: <strong id="gradeStudentName">--</strong></p>
+              <p style="margin-bottom: 6px;">Dự án: <strong id="gradeProjectName">--</strong></p>
+              <p style="margin-bottom: 6px;">
+                Kết quả Máy chấm: <strong style="color:var(--c-primary);" id="gradeCodeScore">10 / 10 (100% TestCase Pass)</strong>
+              </p>
+              <p style="margin-bottom: 0;">
+                Liên kết gốc: <a id="gradeVideoLink" href="javascript:void(0)" target="_blank" rel="noopener" style="word-break: break-all;">--</a>
+              </p>
+            </div>
+          </div>
+
+          <!-- Cột phải: Form Chốt điểm & Đánh giá -->
+          <div>
+            <form id="gradingForm">
+              <input type="hidden" id="gradeMaBaiNop" name="maBaiNop">
+
+              <div class="form-group">
+                <label class="form-label">Kiểm duyệt Video vận hành phần cứng *</label>
+                <div style="display:flex; gap: 24px; margin-top: 8px;">
+                  <label style="display:inline-flex; align-items:center; gap: 8px; font-size: 0.95rem; cursor:pointer;">
+                    <input type="radio" name="ketQuaVideo" value="Đạt" checked> 
+                    <strong style="color: #047857;">Đạt yêu cầu (Pass)</strong>
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap: 8px; font-size: 0.95rem; cursor:pointer;">
+                    <input type="radio" name="ketQuaVideo" value="Không đạt"> 
+                    <strong style="color: #DC2626;">Không đạt (Fail)</strong>
+                  </label>
+                </div>
+                <small style="display:block; margin-top: 6px; font-size: 0.8rem; color: var(--c-text-dim);">
+                  Khi chọn Đạt và chốt điểm, dự án tiếp theo sẽ được tự động mở khóa cho học sinh.
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="tongDiem">Tổng điểm bài tập (thang điểm 10) *</label>
+                <input type="number" id="tongDiem" name="tongDiem" class="form-control" step="0.5" min="0" max="10" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="nhanXet">Nhận xét chi tiết của Giáo viên</label>
+                <textarea id="nhanXet" name="nhanXet" class="form-control" rows="3" placeholder="Nhận xét chất lượng lắp ráp mạch, độ mượt động cơ, xử lý cảm biến..."></textarea>
+              </div>
+
+              <button type="submit" id="btnGrade" class="btn-playful btn-playful-primary magnet-btn" style="width: 100%; padding: 14px;">
+                Chốt điểm &amp; Lưu minh chứng
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PHÂN HỆ 2: GIAO DỰ ÁN THỰC HÀNH & TESTCASE (QLDA.01)                     -->
+      <!-- ========================================================================= -->
+      <div id="view-createProject" class="dashboard-view">
+        <!-- 2. Form Giao Dự Án Mới + Thêm TestCase (QLDA.01) -->
+        <section id="createProjectSection" class="card" style="border: 1.5px solid rgba(11, 15, 25, 0.08); margin-bottom: 36px;">
+        <div class="card-header">
+          <div>
+            <span class="tech-chip" style="background: #FEF3C7; color: #92400E; font-weight: 700; margin-bottom: 8px; display: inline-block;">
+              Quản Lý Dự Án &amp; Ràng Buộc Tiên Quyết
+            </span>
+            <h2 class="card-title" style="font-size: 1.35rem;">Giao Dự án Thực hành Mới &amp; Thiết lập TestCase</h2>
+            <p class="card-subtitle">
+              Tạo đề bài dự án STEM, thiết lập điều kiện tiên quyết và đính kèm bộ dữ liệu kiểm thử tự động cho máy chấm.
+            </p>
+          </div>
+          <span class="badge badge-primary">Thiết Lập Đề Bài</span>
+        </div>
+
+        <!-- Thanh chọn chế độ Giao mới / Chỉnh sửa dự án -->
+        <div style="background: rgba(90, 82, 255, 0.05); border: 1.5px dashed rgba(90, 82, 255, 0.25); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-weight: 800; font-size: 0.88rem; color: var(--c-primary);">Chế độ thao tác:</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnModeNewProject" onclick="switchProjectMode('new')">Giao Dự Án Mới</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnModeEditProject" onclick="switchProjectMode('edit')">Chỉnh Sửa Dự Án &amp; TestCase Đã Có</button>
+          </div>
+          <div id="selectExistingProjectWrap" style="display: none; align-items: center; gap: 8px;">
+            <label for="selectEditProject" style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-main); margin-bottom: 0;">Chọn Dự án:</label>
+            <select id="selectEditProject" class="form-control" style="min-width: 280px; font-size: 0.85rem;" onchange="loadProjectForEdit(this.value)">
+              <option value="">-- Chọn dự án cần sửa TestCase --</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="createProjectForm">
+          <input type="hidden" id="editingProjectId" value="">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <div>
+              <div class="form-group">
+                <label class="form-label" for="tenDuAn">Tên Dự án Thực hành *</label>
+                <input type="text" id="tenDuAn" name="tenDuAn" class="form-control" placeholder="Ví dụ: Dự án 3: Cánh tay Robot gắp vật thể 3 bậc tự do" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="maLoTrinh">Thuộc Lộ trình học (KhoaHocLoTrinh) *</label>
+                <select id="maLoTrinh" name="maLoTrinh" class="form-control" required>
+                  <option value="">-- Đang tải lộ trình học --</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="maDuAnTienQuyet">Dự án Tiên quyết (Ràng buộc mở khóa DF-02)</label>
+                <select id="maDuAnTienQuyet" name="maDuAnTienQuyet" class="form-control">
+                  <option value="">-- Không có (Mở khóa mặc định) --</option>
+                </select>
+                <small style="font-size: 0.78rem; color: var(--c-text-dim);">Nếu chọn, học sinh bắt buộc phải đạt dự án này mới được làm dự án mới.</small>
+              </div>
+            </div>
+
+            <div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label class="form-label" for="capDo">Cấp độ</label>
+                  <select id="capDo" name="capDo" class="form-control">
+                    <option value="Cơ bản">Cơ bản</option>
+                    <option value="Nâng cao">Nâng cao</option>
+                    <option value="Chuyên sâu">Chuyên sâu</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="hanNop">Hạn chót nộp bài (Deadline)</label>
+                  <input type="date" id="hanNop" name="hanNop" class="form-control">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="yeuCauDuAn">Yêu cầu &amp; Hướng dẫn thực hiện dự án *</label>
+                <textarea id="yeuCauDuAn" name="yeuCauDuAn" class="form-control" rows="4" placeholder="Mô tả chi tiết nguyên lý hoạt động, sơ đồ nối dây cảm biến, định dạng dữ liệu đầu vào và đầu ra cần xuất qua Serial/Console..." required></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bộ TestCase (ENT-05) -->
+          <div style="margin-top: 24px; padding-top: 20px; border-top: 1.5px dashed rgba(11, 15, 25, 0.12);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+              <div>
+                <strong style="font-size: 1rem; color: var(--c-text-main);">Bộ Dữ liệu Kiểm thử Tự động (TestCase)</strong>
+                <p style="font-size: 0.8rem; color: var(--c-text-dim);">Máy chấm sẽ chạy file code đối chiếu với từng dòng kiểm thử này.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addTestCaseRow()">+ Thêm TestCase</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table" id="testCaseTable">
+                <thead>
+                  <tr>
+                    <th style="width: 25%;">Dữ liệu Đầu vào (Input)</th>
+                    <th style="width: 25%;">Kết quả Chuẩn (Expected Output) *</th>
+                    <th style="width: 15%;">Trọng số (Điểm)</th>
+                    <th style="width: 30%;">Gợi ý Sửa lỗi (Hint)</th>
+                    <th style="width: 5%;">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="testCaseBody">
+                  <tr>
+                    <td><input type="text" class="form-control tc-input" placeholder="Ví dụ: 1"></td>
+                    <td><input type="text" class="form-control tc-output" placeholder="Ví dụ: LED_ON" required></td>
+                    <td><input type="number" class="form-control tc-weight" value="3.0" step="0.5" min="0.5"></td>
+                    <td><input type="text" class="form-control tc-hint" placeholder="Gợi ý kiểm tra chân Digital"></td>
+                    <td><button type="button" class="btn btn-secondary btn-sm" onclick="removeTestCaseRow(this)" style="color:#DC2626; font-weight:700;">&times;</button></td>
+                  </tr>
+                  <tr>
+                    <td><input type="text" class="form-control tc-input" placeholder="Ví dụ: 0"></td>
+                    <td><input type="text" class="form-control tc-output" placeholder="Ví dụ: LED_OFF" required></td>
+                    <td><input type="number" class="form-control tc-weight" value="3.0" step="0.5" min="0.5"></td>
+                    <td><input type="text" class="form-control tc-hint" placeholder="Gợi ý kiểm tra lệnh LOW"></td>
+                    <td><button type="button" class="btn btn-secondary btn-sm" onclick="removeTestCaseRow(this)" style="color:#DC2626; font-weight:700;">&times;</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="projectCreateAlert" style="display:none; padding: 14px; border-radius: var(--radius-input); font-size: 0.88rem; margin-top: 16px;"></div>
+
+          <div style="margin-top: 24px; text-align: right;">
+            <button type="submit" id="btnCreateProject" class="btn-playful btn-playful-primary magnet-btn" style="padding: 12px 28px;">
+              Khởi tạo &amp; Giao Dự án Thực hành
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- PHÂN HỆ QUẢN LÝ HỌC LIỆU & BÀI GIẢNG                                      -->
+    <!-- ========================================================================= -->
+    <div id="view-materials" class="dashboard-view">
+      <!-- QUẢN LÝ HỌC LIỆU & BÀI GIẢNG -->
+      <section id="materialsSection" class="card" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-accent); margin-bottom: 36px;">
+        <div class="card-header" style="flex-wrap: wrap; gap: 14px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span class="tech-chip" style="background: rgba(255, 184, 0, 0.15); color: #B45309; font-weight: 700; margin-bottom: 0;">
+                Tài Nguyên Giảng Dạy
+              </span>
+              <span class="badge badge-success">Kho Học Liệu &amp; Linh Kiện Robotic</span>
+            </div>
+            <h2 class="card-title" style="font-size: 1.35rem;">Quản Lý Học Liệu, Bài Giảng &amp; Linh Kiện</h2>
+            <p class="card-subtitle">
+              Soạn thảo bài giảng, cung cấp code mẫu, thông số kỹ thuật linh kiện vi điều khiển.
+            </p>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadMaterials()">Làm mới</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="toggleMaterialForm()" id="btnToggleMatForm">+ Thêm học liệu mới</button>
+          </div>
+        </div>
+
+        <!-- Form Thêm mới học liệu -->
+        <div id="addMaterialBox" style="display: none; background: rgba(90, 82, 255, 0.03); border: 1.5px dashed rgba(90, 82, 255, 0.25); border-radius: var(--radius-card); padding: 24px; margin-bottom: 28px;">
+          <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 16px; color: var(--c-primary); display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            Tạo Học Liệu / Bài Giảng Mới
+          </h3>
+          <form id="createMaterialForm">
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="matTenHocLieu">Tên học liệu / Bài giảng / Linh kiện *</label>
+                <input type="text" id="matTenHocLieu" class="form-control" placeholder="VD: Mạch cầu H L298N &amp; Điều khiển động cơ DC" required>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="matLoaiHocLieu">Loại học liệu *</label>
+                <select id="matLoaiHocLieu" class="form-control" required>
+                  <option value="Bài giảng">Bài giảng lý thuyết</option>
+                  <option value="Linh kiện">Linh kiện phần cứng</option>
+                  <option value="Code mẫu">Code mẫu (.ino, .py)</option>
+                  <option value="Tài liệu kỹ thuật">Datasheet / Tài liệu</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="matMaLoTrinh">Gắn với Lộ trình</label>
+                <select id="matMaLoTrinh" class="form-control">
+                  <option value="">-- Dùng chung toàn hệ thống --</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="matDuongDanTep">Đường dẫn tệp đính kèm / Datasheet (URL hoặc File Path)</label>
+                <input type="text" id="matDuongDanTep" class="form-control" placeholder="https://docs.arduino.cc/... hoặc /files/l298n.pdf">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="matTrangThai">Trạng thái công bố *</label>
+                <select id="matTrangThai" class="form-control">
+                  <option value="Xuất bản">Xuất bản ngay</option>
+                  <option value="Bản nháp">Lưu bản nháp</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="matNoiDung">Nội dung chi tiết, thông số kỹ thuật hoặc code mẫu *</label>
+              <textarea id="matNoiDung" class="form-control" rows="4" placeholder="Nhập tóm tắt bài giảng, thông số điện áp hoạt động, sơ đồ chân I/O hoặc mã nguồn C++/Python minh họa..." required></textarea>
+            </div>
+
+            <div id="materialCreateAlert" style="display:none; padding: 12px 16px; border-radius: var(--radius-input); font-size: 0.88rem; margin-bottom: 16px;"></div>
+
+            <div style="text-align: right;">
+              <button type="submit" id="btnCreateMaterial" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 24px;">
+                Thêm Học Liệu Vào Hệ Thống
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Bảng danh sách học liệu hiện có -->
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 70px;">Mã HL</th>
+                <th>Tên Học Liệu &amp; Tóm Tắt</th>
+                <th>Loại</th>
+                <th>Lộ trình liên kết</th>
+                <th>Cảnh báo DF-05</th>
+                <th>Trạng thái</th>
+                <th style="text-align: right; width: 170px;">Thao tác QTHL.02</th>
+              </tr>
+            </thead>
+            <tbody id="materialsTableBody">
+              <tr>
+                <td colspan="7" class="text-muted" style="text-align: center; padding: 24px;">Đang tải danh sách học liệu...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- PHÂN HỆ 4: TẤT CẢ BÀI NỘP CỦA HỌC SINH (XBC.02)                          -->
+    <!-- ========================================================================= -->
+    <div id="view-allSubs" class="dashboard-view">
+      <!-- 4. Toàn bộ lịch sử bài nộp & Bộ lọc XBC.02 -->
+      <section class="card" id="allSubsCard">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Tất cả Bài nộp của Học sinh</h2>
+            <p class="card-subtitle">Theo dõi tiến độ, điểm số, áp dụng bộ lọc nâng cao và xuất báo cáo kết quả đào tạo.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap: 10px; flex-wrap: wrap;">
+            <a href="/api/reports/grades-csv" id="linkDynamicCsv" class="btn btn-secondary btn-sm" target="_blank">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Xuất CSV (Theo lọc)
+            </a>
+            <a href="/print-report" id="linkDynamicPrint" class="btn btn-primary btn-sm" target="_blank" style="display: inline-flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              In Bảng Điểm (PDF)
+            </a>
+            <span class="badge badge-primary" id="totalSubsCount">0 bài</span>
+          </div>
+        </div>
+
+        <!-- BỘ LỌC DỰ ÁN & TRẠNG THÁI (XBC.02) -->
+        <div style="padding: 14px 24px; background: #F8FAFC; border-bottom: 1px solid rgba(11, 15, 25, 0.08); display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label for="filterTeacherProject" style="font-size: 0.85rem; font-weight: 700; color: var(--c-text-main); white-space: nowrap;">Dự án:</label>
+            <select id="filterTeacherProject" class="form-control" style="font-size: 0.85rem; padding: 6px 12px; min-width: 220px;" onchange="applyTeacherFilter()">
+              <option value="all">Tất cả dự án thực hành</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label for="filterTeacherStatus" style="font-size: 0.85rem; font-weight: 700; color: var(--c-text-main); white-space: nowrap;">Kết quả đánh giá:</label>
+            <select id="filterTeacherStatus" class="form-control" style="font-size: 0.85rem; padding: 6px 12px; min-width: 180px;" onchange="applyTeacherFilter()">
+              <option value="all">Tất cả kết quả</option>
+              <option value="excellent">Xuất sắc (>= 9đ)</option>
+              <option value="pass">Đạt yêu cầu (>= 5đ)</option>
+              <option value="fail">Chưa đạt (< 5đ)</option>
+              <option value="pending">Chờ duyệt Video</option>
+            </select>
+          </div>
+          <div id="filterResultNotice" style="font-size: 0.82rem; color: var(--c-text-dim); margin-left: auto;">
+            Hiển thị: <strong id="filterMatchCount">0</strong> bài nộp
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Học sinh</th>
+                <th>Dự án</th>
+                <th>Thời điểm nộp</th>
+                <th>Điểm Code</th>
+                <th>Đánh giá Video</th>
+                <th>Tổng điểm</th>
+                <th>Trạng thái</th>
+                <th>Nhận xét Giáo viên</th>
+              </tr>
+            </thead>
+            <tbody id="allSubmissionsBody">
+              <tr>
+                <td colspan="9" class="text-muted" style="text-align:center; padding: 24px;">Đang tải danh sách bài nộp...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- PHÂN HỆ 5: THỐNG KÊ & PHÂN TÍCH ĐÀO TẠO (TKDL.01, TKDL.02, XBC.01)       -->
+    <!-- ========================================================================= -->
+    <div id="view-analytics" class="dashboard-view" style="display:none;">
+      <section class="card" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-primary); margin-bottom: 28px;">
+        <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: #3730A3; font-weight: 700; margin-bottom: 6px; display: inline-block;">
+              TKDL.01 · TKDL.02 · XBC.01 (Dữ liệu SQL Server thực tế)
+            </span>
+            <h2 class="card-title" style="font-size: 1.4rem; font-weight: 800;">Thống Kê Kết Quả Nộp Bài, Log Lỗi &amp; Chủ Đề Nổi Bật</h2>
+            <p class="card-subtitle">Tổng hợp tự động từ bảng BaiNop, KetQuaDiem, DuAnBaiTap và HocLieu.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeacherAnalytics()">Làm mới thống kê</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div class="bento-card" style="padding: 18px;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Tổng bài nộp</div>
+            <div id="tkdlTotalSubs" style="font-size: 2rem; font-weight: 800; color: var(--c-primary); margin: 4px 0;">--</div>
+            <div id="tkdlOnTimeRate" style="font-size: 0.8rem; color: #047857; font-weight: 600;">Đúng hạn: --%</div>
+          </div>
+          <div class="bento-card" style="padding: 18px;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Điểm trung bình</div>
+            <div id="tkdlAvgScore" style="font-size: 2rem; font-weight: 800; color: #B45309; margin: 4px 0;">--</div>
+            <div style="font-size: 0.8rem; color: var(--c-text-dim);">Thang điểm 10</div>
+          </div>
+          <div class="bento-card" style="padding: 18px;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Bài đã chốt đạt</div>
+            <div id="tkdlPassedCount" style="font-size: 2rem; font-weight: 800; color: #047857; margin: 4px 0;">--</div>
+            <div id="tkdlPendingCount" style="font-size: 0.8rem; color: var(--c-text-dim);">Chờ duyệt video: --</div>
+          </div>
+          <div class="bento-card" style="padding: 18px;">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Cần sửa code</div>
+            <div id="tkdlFailCount" style="font-size: 2rem; font-weight: 800; color: #DC2626; margin: 4px 0;">--</div>
+            <div style="font-size: 0.8rem; color: var(--c-text-dim);">Log phân tích TKDL.02</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+          <div class="bento-card" style="padding: 20px;">
+            <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 14px;">Phân Bổ Kết Quả Theo Dự Án (TKDL.01)</h3>
+            <div id="tkdlProjectBars" style="display: flex; flex-direction: column; gap: 12px;">
+              <p class="text-muted">Đang tải dữ liệu...</p>
+            </div>
+          </div>
+          <div class="bento-card" style="padding: 20px;">
+            <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 14px;">Xếp Hạng Lỗi Lập Trình Phổ Biến (TKDL.02)</h3>
+            <div id="tkdlErrorRanking" style="display: flex; flex-direction: column; gap: 10px;">
+              <p class="text-muted">Đang tải phân tích lỗi...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card" style="padding: 20px;">
+          <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 14px;">Báo Cáo &amp; Đánh Giá Chủ Đề Quan Tâm (XBC.01 · DF-03)</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Hạng</th>
+                  <th>Lộ Trình / Chủ Đề</th>
+                  <th>Lĩnh Vực</th>
+                  <th>Lượt Nộp Bài</th>
+                  <th>Tỷ Lệ Đạt</th>
+                  <th>Số Học Liệu</th>
+                  <th>Đánh Giá</th>
+                </tr>
+              </thead>
+              <tbody id="xbcTrendingBody">
+                <tr><td colspan="7" class="text-muted" style="text-align:center; padding:16px;">Đang tải báo cáo chủ đề...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- PHÂN HỆ QUẢN LÝ LỚP HỌC (LỚP 10/1) & DUYỆT THẺ HỌC VIÊN                  -->
+    <!-- ========================================================================= -->
+    <div id="view-classRoster" class="dashboard-view" style="display:none;">
+      <!-- Header Banner thông tin Lớp 10/1 -->
+      <div class="bento-card" style="background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%); color: #FFF; padding: 28px 32px; border-radius: 24px; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+          <div>
+            <span class="tech-chip" style="background: rgba(255,255,255,0.18); color: #FFF; font-weight: 700; margin-bottom: 8px; display: inline-block;">
+              Lớp Chủ Nhiệm Trọng Điểm
+            </span>
+            <h2 style="font-size: 1.6rem; font-weight: 800; color: #FFF; margin-bottom: 6px;">
+              Lớp 10/1 · Chuyên STEM Robotic (2025 - 2026)
+            </h2>
+            <p style="font-size: 0.95rem; color: #E0E7FF; margin-bottom: 0;">
+              Giáo viên chủ nhiệm: <strong>TS. Đặng Hùng Vĩ</strong> · Đơn vị: Trường THPT Chuyên STEM
+            </p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadClassRoster()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Làm mới danh sách
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Bento Cards Chỉ số Lớp 10/1 -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 28px;">
+        <div class="bento-card" style="padding: 20px;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Sĩ số lớp</div>
+          <div id="classStudentCount" style="font-size: 2rem; font-weight: 800; color: var(--c-text-main); margin: 6px 0;">5 học sinh</div>
+          <div style="font-size: 0.8rem; color: #047857; font-weight: 600;">100% nhóm A+</div>
+        </div>
+        <div class="bento-card" style="padding: 20px;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Tiến độ hoàn thành</div>
+          <div id="classAvgProgress" style="font-size: 2rem; font-weight: 800; color: var(--c-primary); margin: 6px 0;">100%</div>
+          <div style="font-size: 0.8rem; color: var(--c-text-dim);">5/5 dự án thực hành</div>
+        </div>
+        <div class="bento-card" style="padding: 20px;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Điểm rèn luyện TB</div>
+          <div id="classAvgScore" style="font-size: 2rem; font-weight: 800; color: #B45309; margin: 6px 0;">9.6 / 10đ</div>
+          <div style="font-size: 0.8rem; color: #047857; font-weight: 600;">Xếp loại: Xuất sắc</div>
+        </div>
+        <div class="bento-card" style="padding: 20px;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Xác thực thẻ học sinh</div>
+          <div id="classCardVerifiedCount" style="font-size: 2rem; font-weight: 800; color: #047857; margin: 6px 0;">5 / 5 thẻ</div>
+          <div style="font-size: 0.8rem; color: #047857; font-weight: 600;">Đã xác thực hợp lệ</div>
+        </div>
+      </div>
+
+      <!-- Hàng đợi chờ duyệt thẻ học sinh vào lớp (nếu có) -->
+      <div id="classPendingApprovalSection" style="margin-bottom: 28px; display: none;">
+        <div class="bento-card" style="border: 2px solid var(--c-secondary); background: #FFF5F5;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #991B1B; display: flex; align-items: center; gap: 8px;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Yêu Cầu Tham Gia Lớp &amp; Chờ Xác Thực Thẻ Học Sinh
+            </h3>
+            <span id="classPendingCountBadge" class="badge badge-danger">0 yêu cầu</span>
+          </div>
+          <div id="classPendingStudentsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;"></div>
+        </div>
+      </div>
+
+      <!-- Bảng danh sách học sinh Lớp 10/1 -->
+      <section class="card" style="border: 1.5px solid rgba(11, 15, 25, 0.08);">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3 class="card-title" style="font-size: 1.25rem; font-weight: 800;">Danh Sách Học Sinh Lớp 10/1</h3>
+            <p class="card-subtitle">Theo dõi tiến trình bài tập, điểm số trung bình và trạng thái định danh phòng Lab.</p>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 70px;">Mã</th>
+                <th>Học Sinh</th>
+                <th>Danh Hiệu STEM</th>
+                <th>Tiến Trình Hoàn Thành</th>
+                <th>Điểm Trung Bình</th>
+                <th>Trạng Thái Thẻ</th>
+                <th style="text-align: right; width: 140px;">Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="classStudentsTableBody">
+              <tr>
+                <td colspan="7" class="text-muted" style="text-align:center; padding: 24px;">Đang tải danh sách học sinh lớp 10/1...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+  <!-- Modal Chỉnh sửa Học liệu (QTHL.02) -->
+  <div class="modal-overlay" id="editMaterialModal" style="display: none;">
+    <div class="modal-box" style="max-width: 700px;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.2rem; font-weight: 800; display:flex; align-items:center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Chỉnh Sửa Học Liệu &amp; Bài Giảng
+        </h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditMaterialModal()">&times;</button>
+      </div>
+      <div style="padding: 24px;">
+        <div class="alert alert-info" style="margin-bottom: 20px; font-size: 0.88rem; background: rgba(90, 82, 255, 0.08); border: 1.5px solid rgba(90, 82, 255, 0.2); padding: 12px 16px; border-radius: var(--radius-input); color: #3730A3;">
+          <strong>Hỗ trợ học vụ:</strong> Khi bạn lưu cập nhật nội dung học liệu, hệ thống sẽ tự động gỡ cờ nhắc nhở và cập nhật tức thì đến giao diện học sinh.
+        </div>
+
+        <form id="editMaterialForm">
+          <input type="hidden" id="editMatId">
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="editMatTenHocLieu">Tên học liệu / Linh kiện *</label>
+              <input type="text" id="editMatTenHocLieu" class="form-control" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="editMatLoaiHocLieu">Loại học liệu *</label>
+              <select id="editMatLoaiHocLieu" class="form-control" required>
+                <option value="Bài giảng">Bài giảng lý thuyết</option>
+                <option value="Linh kiện">Linh kiện phần cứng</option>
+                <option value="Code mẫu">Code mẫu (.ino, .py)</option>
+                <option value="Tài liệu kỹ thuật">Datasheet / Tài liệu</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="editMatMaLoTrinh">Gắn với Lộ trình đào tạo</label>
+              <select id="editMatMaLoTrinh" class="form-control">
+                <option value="">-- Dùng chung toàn hệ thống --</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="editMatTrangThai">Trạng thái *</label>
+              <select id="editMatTrangThai" class="form-control">
+                <option value="Xuất bản">Xuất bản</option>
+                <option value="Bản nháp">Bản nháp</option>
+                <option value="Đã ẩn">Đã ẩn</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label" for="editMatDuongDanTep">Đường dẫn tệp đính kèm / Datasheet / Video URL</label>
+            <input type="text" id="editMatDuongDanTep" class="form-control">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label class="form-label" for="editMatNoiDung">Nội dung chi tiết, thông số kỹ thuật hoặc mã nguồn *</label>
+            <textarea id="editMatNoiDung" class="form-control" rows="5" required></textarea>
+          </div>
+
+          <div id="editMaterialAlert" style="display:none; padding: 12px 16px; border-radius: var(--radius-input); font-size: 0.88rem; margin-bottom: 16px;"></div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" class="btn btn-secondary" onclick="closeEditMaterialModal()">Hủy</button>
+            <button type="submit" id="btnSaveEditMaterial" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 24px;">
+              Lưu Cập Nhật Học Liệu
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cảnh báo An toàn khi Ẩn Học liệu có Dự án mở -->
+  <div class="modal-overlay" id="confirmHideModal" style="display: none;">
+    <div class="modal-box" style="max-width: 520px; border: 2px solid var(--c-secondary); box-shadow: 6px 6px 0 var(--c-text-main);">
+      <div class="modal-header" style="background: #FFF5F5;">
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #991B1B; display: flex; align-items: center; gap: 8px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Cảnh Báo An Toàn Học Vụ
+        </h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmHideModal()">&times;</button>
+      </div>
+      <div style="padding: 24px;">
+        <p id="confirmHideMessage" style="font-size: 0.95rem; line-height: 1.6; color: var(--c-text-main); margin-bottom: 24px;">
+          Lộ trình này hiện đang có dự án mở cho học sinh nộp bài. Bạn có chắc chắn muốn ẩn học liệu không?
+        </p>
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+          <button type="button" class="btn btn-secondary" onclick="closeConfirmHideModal()">Hủy thao tác</button>
+          <button type="button" id="btnForceHideMaterial" class="btn-playful btn-playful-danger magnet-btn" style="padding: 10px 20px;">
+            Vẫn tiếp tục Ẩn học liệu
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Báo Cáo Sự Cố Kỹ Thuật Dành Cho Giảng Viên -->
+  <div class="modal-overlay" id="teacherReportIssueModal" style="display: none;">
+    <div class="modal-box" style="max-width: 580px;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 800; display:flex; align-items:center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-secondary)" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Báo Cáo Sự Cố &amp; Hỗ Trợ Kỹ Thuật
+        </h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeTeacherIssueModal()">&times;</button>
+      </div>
+      <form id="teacherReportIssueForm" style="padding: 24px;">
+        <p style="font-size: 0.88rem; color: var(--c-text-dim); margin-bottom: 20px; line-height: 1.5;">
+          Gặp trục trặc khi chấm bài, video học sinh không tải được hoặc cần cập nhật máy chấm Judge Engine? Hãy gửi phiếu sự cố để Quản trị viên xử lý ngay.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="teacherIssueTitle">Tiêu đề sự cố / Kiến nghị kỹ thuật *</label>
+          <input type="text" id="teacherIssueTitle" class="form-control" placeholder="Ví dụ: Máy chấm cổng 5000 phản hồi chậm khi kiểm thử nhiều TestCase" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="teacherIssuePriority">Mức độ ưu tiên *</label>
+          <select id="teacherIssuePriority" class="form-control" required>
+            <option value="Bình thường">Bình thường (Đề xuất tính năng, hỗ trợ bài học)</option>
+            <option value="Khẩn cấp">Khẩn cấp (Máy chấm lỗi, nghẽn duyệt bài kỳ thi)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="teacherIssueContent">Mô tả chi tiết nội dung sự cố *</label>
+          <textarea id="teacherIssueContent" class="form-control" rows="4" placeholder="Nhập chi tiết lỗi, mã bài nộp hoặc tình trạng hệ thống..." required></textarea>
+        </div>
+
+        <div id="teacherReportAlert" style="display:none; padding: 12px 16px; border-radius: var(--radius-input); font-size: 0.88rem; margin-bottom: 16px;"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+          <button type="button" class="btn btn-secondary" onclick="closeTeacherIssueModal()">Hủy</button>
+          <button type="submit" id="btnSubmitTeacherIssue" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 24px;">
+            Gửi Báo Cáo Sự Cố
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // HỆ THỐNG ĐIỀU HƯỚNG TÁCH TRANG ĐỘC LẬP (Mỗi view là một chức năng riêng biệt)
+    // =========================================================================
+    const teacherViews = {
+      'pending': { elId: 'view-pending', title: 'Duyệt Video Thẩm Định Phần Cứng' },
+      'classRoster': { elId: 'view-classRoster', title: 'Quản Lý Học Sinh Lớp 10/1 & Duyệt Thẻ' },
+      'createProject': { elId: 'view-createProject', title: 'Giao Dự Án Thực Hành & Thiết Lập TestCase' },
+      'materials': { elId: 'view-materials', title: 'Quản Lý Học Liệu, Bài Giảng & Linh Kiện Robotic' },
+      'allSubs': { elId: 'view-allSubs', title: 'Tất Cả Bài Nộp Của Học Sinh & Báo Cáo Đào Tạo' },
+      'analytics': { elId: 'view-analytics', title: 'Thống Kê Kết Quả, Log Lỗi & Chủ Đề Nổi Bật' }
+    };
+
+    function switchTeacherView(viewName) {
+      if (!teacherViews[viewName]) viewName = 'pending';
+      const target = teacherViews[viewName];
+
+      // 1. Ẩn tất cả view
+      document.querySelectorAll('.dashboard-view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+      });
+
+      // 2. Hiện view được chọn
+      const activeEl = document.getElementById(target.elId);
+      if (activeEl) {
+        activeEl.style.display = 'block';
+        activeEl.classList.add('active');
+      }
+
+      // 3. Cập nhật breadcrumb
+      const breadcrumb = document.getElementById('teacherPageBreadcrumb');
+      if (breadcrumb) {
+        breadcrumb.textContent = target.title;
+      }
+
+      // 4. Tô sáng menu bên trái
+      document.querySelectorAll('.sidebar-nav-link').forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('data-view') === viewName) {
+          link.classList.add('active');
+        }
+      });
+
+      // 5. Cập nhật hash URL
+      if (history.replaceState) {
+        history.replaceState(null, null, '#' + viewName);
+      }
+
+      // 6. Làm mới dữ liệu nếu cần
+      if (viewName === 'classRoster' && typeof loadClassRoster === 'function') {
+        loadClassRoster();
+      }
+      if (viewName === 'materials' && typeof loadMaterials === 'function') {
+        loadMaterials();
+      }
+      if (viewName === 'allSubs' && typeof loadSubmissions === 'function') {
+        loadSubmissions();
+      }
+      if (viewName === 'analytics' && typeof loadTeacherAnalytics === 'function') {
+        loadTeacherAnalytics();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function syncTeacherViewFromHash() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const viewParam = urlParams.get('view');
+      const hash = (window.location.hash || '').replace('#', '');
+      const target = (viewParam && teacherViews[viewParam]) ? viewParam : ((hash && teacherViews[hash]) ? hash : 'pending');
+      switchTeacherView(target);
+    }
+    window.addEventListener('hashchange', syncTeacherViewFromHash);
+
+    let currentSubmissions = [];
+
+    // 1. Tải danh sách bài nộp
+    async function loadSubmissions() {
+      try {
+        const res = await fetch('/api/teacher/submissions');
+        const data = await res.json();
+        if (!data.success) return;
+
+        currentSubmissions = data.submissions;
+        document.getElementById('totalSubsCount').textContent = `${currentSubmissions.length} bài`;
+
+        const pendingBody = document.getElementById('pendingSubmissionsBody');
+        pendingBody.innerHTML = '';
+
+        const pendingSubs = currentSubmissions.filter(s => s.TrangThai === 'Chờ duyệt Video');
+
+        // Bảng 1: Pending (DF-01)
+        if (pendingSubs.length === 0) {
+          pendingBody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center; padding: 20px;">Hiện không có bài nộp nào đang chờ duyệt video.</td></tr>';
+        } else {
+          pendingSubs.forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><strong>#${s.MaBaiNop}</strong></td>
+              <td><strong>${s.TenHocSinh}</strong><br><small class="text-muted">${s.Email}</small></td>
+              <td><strong>${s.TenDuAn}</strong></td>
+              <td><strong style="color:var(--c-primary);">${s.DiemCode}</strong> / 10</td>
+              <td><a href="${s.VideoVanHanh}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Xem Video ↗</a></td>
+              <td>${new Date(s.ThoiGianNop).toLocaleString('vi-VN')}</td>
+              <td>
+                <button class="btn btn-primary btn-sm" onclick="openGrading(${s.MaBaiNop})">
+                  Duyệt Video &amp; Chốt điểm
+                </button>
+              </td>
+            `;
+            pendingBody.appendChild(tr);
+          });
+        }
+
+        // Khởi tạo bộ lọc dự án
+        populateProjectFilter();
+        // Áp dụng bộ lọc cho bảng tất cả bài
+        applyTeacherFilter();
+
+      } catch (e) {
+        console.error('Lỗi loadSubmissions:', e);
+      }
+    }
+
+    // Điền danh sách dự án vào dropdown lọc
+    function populateProjectFilter() {
+      const select = document.getElementById('filterTeacherProject');
+      const uniqueProjects = new Map();
+      currentSubmissions.forEach(s => {
+        if (s.MaDuAn && s.TenDuAn) {
+          uniqueProjects.set(s.MaDuAn, s.TenDuAn);
+        }
+      });
+      select.innerHTML = '<option value="all">Tất cả dự án thực hành</option>';
+      uniqueProjects.forEach((ten, ma) => {
+        const opt = document.createElement('option');
+        opt.value = ma;
+        opt.textContent = ten;
+        select.appendChild(opt);
+      });
+    }
+
+    // Áp dụng bộ lọc và render bảng bài nộp (XBC.02)
+    function applyTeacherFilter() {
+      const projVal = document.getElementById('filterTeacherProject').value;
+      const statusVal = document.getElementById('filterTeacherStatus').value;
+
+      let filtered = currentSubmissions.filter(s => {
+        // Lọc theo dự án
+        if (projVal !== 'all' && String(s.MaDuAn) !== String(projVal)) {
+          return false;
+        }
+        // Lọc theo trạng thái điểm
+        if (statusVal === 'excellent' && !(s.TongDiem >= 9)) return false;
+        if (statusVal === 'pass' && !(s.TongDiem >= 5)) return false;
+        if (statusVal === 'fail' && !(s.TongDiem !== null && s.TongDiem < 5)) return false;
+        if (statusVal === 'pending' && s.TrangThai !== 'Chờ duyệt Video') return false;
+
+        return true;
+      });
+
+      document.getElementById('filterMatchCount').textContent = filtered.length;
+
+      // Cập nhật đường link xuất CSV & Print theo bộ lọc
+      const csvLink = document.getElementById('linkDynamicCsv');
+      const printLink = document.getElementById('linkDynamicPrint');
+      const queryParams = `?maDuAn=${encodeURIComponent(projVal)}&trangThai=${encodeURIComponent(statusVal)}`;
+      csvLink.href = `/api/reports/grades-csv${queryParams}`;
+      printLink.href = `/print-report${queryParams}`;
+
+      renderSubmissionsTable(filtered);
+    }
+
+    function renderSubmissionsTable(subs) {
+      const allBody = document.getElementById('allSubmissionsBody');
+      allBody.innerHTML = '';
+
+      if (subs.length === 0) {
+        allBody.innerHTML = '<tr><td colspan="9" class="text-muted" style="text-align:center; padding: 24px;">Không tìm thấy bài nộp nào phù hợp với bộ lọc hiện tại.</td></tr>';
+        return;
+      }
+
+      subs.forEach(s => {
+        const tr = document.createElement('tr');
+        let badgeClass = 'badge-locked';
+        if (s.TrangThai === 'Chờ duyệt Video') badgeClass = 'badge-warning';
+        if (s.TrangThai === 'Đã chốt điểm') badgeClass = 'badge-success';
+
+        tr.innerHTML = `
+          <td><strong>#${s.MaBaiNop}</strong></td>
+          <td><strong>${s.TenHocSinh}</strong></td>
+          <td>${s.TenDuAn}</td>
+          <td>${new Date(s.ThoiGianNop).toLocaleDateString('vi-VN')}</td>
+          <td>${s.DiemCode !== null ? s.DiemCode : '--'}</td>
+          <td>${s.KetQuaVideo || '<span class="text-muted">Chưa duyệt</span>'}</td>
+          <td><strong style="font-size:1.05rem; color:${s.TongDiem >= 8 ? '#047857' : (s.TongDiem >= 5 ? '#B45309' : '#DC2626')};">${s.TongDiem !== null ? s.TongDiem : '--'}</strong></td>
+          <td><span class="badge ${badgeClass}">${s.TrangThai}</span></td>
+          <td style="max-width: 220px; font-size:0.85rem; color:var(--c-text-dim);">${s.NhanXet || '--'}</td>
+        `;
+        allBody.appendChild(tr);
+      });
+    }
+
+    // 2. Khung duyệt & xem video nhúng (KQBN.01, KQBN.02)
+    function openGrading(maBaiNop) {
+      const sub = currentSubmissions.find(s => s.MaBaiNop === maBaiNop);
+      if (!sub) return;
+
+      document.getElementById('gradeMaBaiNop').value = sub.MaBaiNop;
+      document.getElementById('gradingTitle').textContent = `Kiểm duyệt Video Vận hành & Chốt điểm: Bài nộp #${sub.MaBaiNop}`;
+      document.getElementById('gradeStudentName').textContent = `${sub.TenHocSinh} (#${sub.MaNguoiDung})`;
+      document.getElementById('gradeProjectName').textContent = sub.TenDuAn;
+      document.getElementById('gradeCodeScore').textContent = `${sub.DiemCode || 10} / 10 (Đạt 100% TestCase)`;
+      
+      const vLink = document.getElementById('gradeVideoLink');
+      vLink.href = sub.VideoVanHanh;
+      vLink.textContent = sub.VideoVanHanh;
+
+      document.getElementById('tongDiem').value = sub.DiemCode || 10;
+      document.getElementById('nhanXet').value = 'Robot lắp ráp đúng sơ đồ linh kiện, phản hồi cảm biến nhạy và thuật toán vận hành mượt mà.';
+
+      // Tự động nhúng video nếu là YouTube
+      const vContainer = document.getElementById('videoContainer');
+      const ytMatch = sub.VideoVanHanh ? sub.VideoVanHanh.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i) : null;
+      
+      if (ytMatch && ytMatch[1]) {
+        const vidId = ytMatch[1];
+        vContainer.innerHTML = `
+          <div style="position: relative; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 8px;">
+            <iframe width="100%" height="100%" src="https://www.youtube.com/embed/${vidId}?rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border:none; position: absolute; top:0; left:0; width:100%; height:100%;"></iframe>
+          </div>
+          <div style="text-align: right;">
+            <a href="https://www.youtube.com/watch?v=${vidId}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="font-size: 0.78rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Mở trực tiếp trên YouTube ↗</span>
+            </a>
+          </div>
+        `;
+      } else {
+        vContainer.innerHTML = `
+          <div style="text-align:center; padding: 24px;">
+            <p style="font-size:0.9rem; margin-bottom:12px; color:#E2E8F0;">Liên kết video lưu trữ đám mây ngoài YouTube</p>
+            <a href="${sub.VideoVanHanh}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="padding: 10px 18px;">
+              Mở Video trong Tab Mới ↗
+            </a>
+          </div>
+        `;
+      }
+
+      const card = document.getElementById('gradingCard');
+      card.style.display = 'block';
+      card.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeGradingCard() {
+      document.getElementById('gradingCard').style.display = 'none';
+      document.getElementById('videoContainer').innerHTML = '<span id="videoPlaceholder">Đang tải video...</span>';
+    }
+
+    // 3. Submit Form Chốt điểm (KQBN.02)
+    document.getElementById('gradingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btn = document.getElementById('btnGrade');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu minh chứng & cập nhật hệ thống...';
+
+      const maBaiNop = parseInt(document.getElementById('gradeMaBaiNop').value);
+      const ketQuaVideo = form.querySelector('input[name="ketQuaVideo"]:checked').value;
+      const tongDiem = parseFloat(document.getElementById('tongDiem').value);
+      const nhanXet = document.getElementById('nhanXet').value;
+
+      try {
+        const res = await fetch('/api/teacher/grade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            maBaiNop,
+            ketQuaVideo,
+            tongDiem,
+            nhanXet
+          })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          closeGradingCard();
+          loadSubmissions();
+
+          const alertBox = document.getElementById('df02Alert');
+          const alertText = document.getElementById('df02AlertText');
+          alertBox.style.display = 'block';
+
+          if (result.df02_unlocked && result.unlockedProjects.length > 0) {
+            const pNames = result.unlockedProjects.map(p => `"${p.tenDuAn}"`).join(', ');
+            alertText.textContent = `Học sinh đã đạt yêu cầu! Hệ thống tự động mở khóa dự án tiếp theo (${pNames}) cho học sinh theo quy tắc DF-02.`;
+          } else {
+            alertText.textContent = `Đã chốt điểm bài tập #${maBaiNop} với kết quả: ${ketQuaVideo}, Tổng điểm: ${tongDiem}.`;
+          }
+          alertBox.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          alert('Lỗi: ' + result.message);
+        }
+      } catch (err) {
+        alert('Lỗi kết nối server: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Chốt điểm & Lưu minh chứng (Kích hoạt DF-02)';
+      }
+    });
+
+    // 4. Quản lý danh mục Lộ trình & Dự án tiên quyết cho Form Giao bài
+    async function loadFormDropdowns() {
+      try {
+        const ltRes = await fetch('/api/lotrinh');
+        const ltData = await ltRes.json();
+        if (ltData.success) {
+          const ltSelect = document.getElementById('maLoTrinh');
+          const matLtSelect = document.getElementById('matMaLoTrinh');
+          const editMatLtSelect = document.getElementById('editMatMaLoTrinh');
+
+          ltSelect.innerHTML = '<option value="">-- Chọn lộ trình học --</option>';
+          if (matLtSelect) matLtSelect.innerHTML = '<option value="">-- Dùng chung toàn hệ thống --</option>';
+          if (editMatLtSelect) editMatLtSelect.innerHTML = '<option value="">-- Dùng chung toàn hệ thống --</option>';
+
+          ltData.lotrinhList.forEach(lt => {
+            const opt = document.createElement('option');
+            opt.value = lt.MaLoTrinh;
+            opt.textContent = `${lt.TenLoTrinh} (${lt.CapDo})`;
+            ltSelect.appendChild(opt);
+
+            if (matLtSelect) {
+              const opt2 = document.createElement('option');
+              opt2.value = lt.MaLoTrinh;
+              opt2.textContent = `${lt.TenLoTrinh} (${lt.CapDo})`;
+              matLtSelect.appendChild(opt2);
+            }
+            if (editMatLtSelect) {
+              const opt3 = document.createElement('option');
+              opt3.value = lt.MaLoTrinh;
+              opt3.textContent = `${lt.TenLoTrinh} (${lt.CapDo})`;
+              editMatLtSelect.appendChild(opt3);
+            }
+          });
+        }
+
+        const daRes = await fetch('/api/projects');
+        const daData = await daRes.json();
+        if (daData.success) {
+          const tqSelect = document.getElementById('maDuAnTienQuyet');
+          const editProjSelect = document.getElementById('selectEditProject');
+
+          tqSelect.innerHTML = '<option value="">-- Không có (Mở khóa mặc định) --</option>';
+          if (editProjSelect) {
+            editProjSelect.innerHTML = '<option value="">-- Chọn dự án cần sửa TestCase --</option>';
+          }
+
+          daData.projects.forEach(da => {
+            const opt = document.createElement('option');
+            opt.value = da.MaDuAn;
+            opt.textContent = `${da.TenDuAn} (${da.CapDo})`;
+            tqSelect.appendChild(opt);
+
+            if (editProjSelect) {
+              const opt2 = document.createElement('option');
+              opt2.value = da.MaDuAn;
+              opt2.textContent = `${da.TenDuAn} (${da.CapDo})`;
+              editProjSelect.appendChild(opt2);
+            }
+          });
+        }
+      } catch (e) {
+        console.error('Lỗi loadFormDropdowns:', e);
+      }
+    }
+
+    // 5. Thao tác Chế độ Giao mới / Chỉnh sửa dự án & TestCase (QLDA.01)
+    function switchProjectMode(mode) {
+      const btnNew = document.getElementById('btnModeNewProject');
+      const btnEdit = document.getElementById('btnModeEditProject');
+      const editWrap = document.getElementById('selectExistingProjectWrap');
+      const form = document.getElementById('createProjectForm');
+      const hiddenId = document.getElementById('editingProjectId');
+      const submitBtn = document.getElementById('btnCreateProject');
+      const alertBox = document.getElementById('projectCreateAlert');
+      if (alertBox) alertBox.style.display = 'none';
+
+      if (mode === 'edit') {
+        btnEdit.className = 'btn btn-primary btn-sm';
+        btnNew.className = 'btn btn-secondary btn-sm';
+        editWrap.style.display = 'inline-flex';
+        submitBtn.innerHTML = `Lưu Thay Đổi Dự Án &amp; Cập Nhật TestCase <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      } else {
+        btnNew.className = 'btn btn-primary btn-sm';
+        btnEdit.className = 'btn btn-secondary btn-sm';
+        editWrap.style.display = 'none';
+        hiddenId.value = '';
+        form.reset();
+        document.getElementById('selectEditProject').value = '';
+        submitBtn.innerHTML = `Khởi tạo &amp; Giao Dự án Thực hành <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        
+        // Reset 2 dòng TestCase mẫu
+        const tbody = document.getElementById('testCaseBody');
+        tbody.innerHTML = `
+          <tr>
+            <td><input type="text" class="form-control tc-input" placeholder="Ví dụ: 1"></td>
+            <td><input type="text" class="form-control tc-output" placeholder="Ví dụ: LED_ON" required></td>
+            <td><input type="number" class="form-control tc-weight" value="3.0" step="0.5" min="0.5"></td>
+            <td><input type="text" class="form-control tc-hint" placeholder="Gợi ý kiểm tra chân Digital"></td>
+            <td><button type="button" class="btn btn-secondary btn-sm" onclick="removeTestCaseRow(this)" style="color:#DC2626; font-weight:700;">&times;</button></td>
+          </tr>
+          <tr>
+            <td><input type="text" class="form-control tc-input" placeholder="Ví dụ: 0"></td>
+            <td><input type="text" class="form-control tc-output" placeholder="Ví dụ: LED_OFF" required></td>
+            <td><input type="number" class="form-control tc-weight" value="3.0" step="0.5" min="0.5"></td>
+            <td><input type="text" class="form-control tc-hint" placeholder="Gợi ý kiểm tra lệnh LOW"></td>
+            <td><button type="button" class="btn btn-secondary btn-sm" onclick="removeTestCaseRow(this)" style="color:#DC2626; font-weight:700;">&times;</button></td>
+          </tr>
+        `;
+      }
+    }
+
+    async function loadProjectForEdit(projectId) {
+      if (!projectId) {
+        switchProjectMode('new');
+        return;
+      }
+      try {
+        const res = await fetch(`/api/teacher/projects/${projectId}/testcases`);
+        const data = await res.json();
+        if (!data.success) {
+          alert('Không thể tải thông tin dự án: ' + data.message);
+          return;
+        }
+
+        document.getElementById('editingProjectId').value = projectId;
+        document.getElementById('tenDuAn').value = data.project.TenDuAn || '';
+        document.getElementById('maLoTrinh').value = data.project.MaLoTrinh || '';
+        document.getElementById('maDuAnTienQuyet').value = data.project.MaDuAnTienQuyet || '';
+        document.getElementById('capDo').value = data.project.CapDo || 'Cơ bản';
+        if (data.project.HanNop) {
+          const d = new Date(data.project.HanNop);
+          document.getElementById('hanNop').value = d.toISOString().split('T')[0];
+        } else {
+          document.getElementById('hanNop').value = '';
+        }
+        document.getElementById('yeuCauDuAn').value = data.project.YeuCauDuAn || '';
+
+        // Nạp danh sách TestCase vào bảng
+        const tbody = document.getElementById('testCaseBody');
+        tbody.innerHTML = '';
+        if (Array.isArray(data.testCases) && data.testCases.length > 0) {
+          data.testCases.forEach(tc => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><input type="text" class="form-control tc-input" value="${(tc.DuLieuDauVao || '').replace(/"/g, '&quot;')}" placeholder="Dữ liệu đầu vào"></td>
+              <td><input type="text" class="form-control tc-output" value="${(tc.KetQuaDauRa || '').replace(/"/g, '&quot;')}" placeholder="Kết quả chuẩn" required></td>
+              <td><input type="number" class="form-control tc-weight" value="${tc.TrongSoDiem || 3.0}" step="0.5" min="0.5"></td>
+              <td><input type="text" class="form-control tc-hint" value="${(tc.GoiYSuaLoi || '').replace(/"/g, '&quot;')}" placeholder="Gợi ý sửa lỗi"></td>
+              <td><button type="button" class="btn btn-secondary btn-sm" onclick="removeTestCaseRow(this)" style="color:#DC2626; font-weight:700;">&times;</button></td>
+            `;
+            tbody.appendChild(tr);
+          });
+        } else {
+          addTestCaseRow();
+        }
+
+        const alertBox = document.getElementById('projectCreateAlert');
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'rgba(90, 82, 255, 0.08)';
+        alertBox.style.color = 'var(--c-primary)';
+        alertBox.style.border = '1px solid rgba(90, 82, 255, 0.25)';
+        alertBox.innerHTML = `<strong>Chế độ chỉnh sửa:</strong> Đang chỉnh sửa <em>"${data.project.TenDuAn}"</em> với ${data.testCases.length} TestCase. Bạn có thể thêm/xóa/sửa từng dòng kiểm thử rồi nhấn Lưu.`;
+      } catch (err) {
+        console.error('Lỗi loadProjectForEdit:', err);
+        alert('Lỗi tải dữ liệu dự án: ' + err.message);
+      }
+    }
+
+    function addTestCaseRow() {
+      const tbody = document.getElementById('testCaseBody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="form-control tc-input" placeholder="Dữ liệu đầu vào"></td>
+        <td><input type="text" class="form-control tc-output" placeholder="Kết quả chuẩn" required></td>
+        <td><input type="number" class="form-control tc-weight" value="3.0" step="0.5" min="0.5"></td>
+        <td><input type="text" class="form-control tc-hint" placeholder="Gợi ý sửa lỗi"></td>
+        <td><button type="button" class="btn btn-secondary btn-sm" onclick="removeTestCaseRow(this)" style="color:#DC2626; font-weight:700;">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removeTestCaseRow(btn) {
+      const tbody = document.getElementById('testCaseBody');
+      if (tbody.children.length > 1) {
+        btn.closest('tr').remove();
+      } else {
+        alert('Phải có ít nhất 1 TestCase kiểm thử!');
+      }
+    }
+
+    // 6. Submit Form Giao Dự Án Mới hoặc Cập Nhật Dự Án Đã Có (QLDA.01)
+    document.getElementById('createProjectForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btn = document.getElementById('btnCreateProject');
+      const alertBox = document.getElementById('projectCreateAlert');
+      const editingId = document.getElementById('editingProjectId').value;
+      const isEditing = Boolean(editingId);
+
+      btn.disabled = true;
+      btn.textContent = isEditing ? 'Đang cập nhật dự án và bộ TestCase...' : 'Đang khởi tạo dự án và bộ TestCase...';
+      alertBox.style.display = 'none';
+
+      // Thu thập TestCase
+      const tcRows = document.querySelectorAll('#testCaseBody tr');
+      const testCases = [];
+      tcRows.forEach(row => {
+        const inp = row.querySelector('.tc-input').value.trim();
+        const out = row.querySelector('.tc-output').value.trim();
+        const wt = parseFloat(row.querySelector('.tc-weight').value) || 1.0;
+        const ht = row.querySelector('.tc-hint').value.trim();
+        if (out) {
+          testCases.push({ input: inp, expectedOutput: out, weight: wt, hint: ht });
+        }
+      });
+
+      const payload = {
+        tenDuAn: document.getElementById('tenDuAn').value.trim(),
+        maLoTrinh: document.getElementById('maLoTrinh').value,
+        maDuAnTienQuyet: document.getElementById('maDuAnTienQuyet').value || null,
+        capDo: document.getElementById('capDo').value,
+        hanNop: document.getElementById('hanNop').value || null,
+        yeuCauDuAn: document.getElementById('yeuCauDuAn').value.trim(),
+        testCases
+      };
+
+      try {
+        const url = isEditing ? `/api/teacher/projects/${editingId}` : '/api/teacher/projects';
+        const method = isEditing ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        alertBox.style.display = 'block';
+
+        if (result.success) {
+          alertBox.style.background = 'var(--c-success-bg)';
+          alertBox.style.color = '#047857';
+          alertBox.style.border = '1.5px solid rgba(16, 185, 129, 0.3)';
+          alertBox.innerHTML = `<strong>Thành công:</strong> ${result.message} (Đã lưu ${result.testCasesCount} TestCase vào cơ sở dữ liệu)`;
+
+          if (!isEditing) {
+            form.reset();
+          }
+          loadFormDropdowns();
+          alertBox.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
+          alertBox.innerHTML = `<strong>Lỗi:</strong> ${result.message}`;
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--c-error-bg)';
+        alertBox.style.color = 'var(--c-error)';
+        alertBox.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = isEditing ? 'Lưu Thay Đổi Dự Án & Cập Nhật TestCase' : 'Khởi tạo & Giao Dự án Thực hành (QLDA.01)';
+      }
+    });
+
+    // ==============================================================================
+    // 7. QUẢN LÝ HỌC LIỆU & BÀI GIẢNG (QTHL.01 & QTHL.02 / PHÂN HỆ 2)
+    // ==============================================================================
+    let currentMaterialsList = [];
+    let pendingHideMaterialId = null;
+
+    function toggleMaterialForm() {
+      const box = document.getElementById('addMaterialBox');
+      const btn = document.getElementById('btnToggleMatForm');
+      if (box.style.display === 'none' || !box.style.display) {
+        box.style.display = 'block';
+        btn.textContent = '✕ Đóng form';
+        box.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        box.style.display = 'none';
+        btn.textContent = '+ Thêm học liệu mới';
+      }
+    }
+
+    async function loadMaterials() {
+      const tbody = document.getElementById('materialsTableBody');
+      try {
+        const res = await fetch('/api/materials');
+        const data = await res.json();
+
+        if (!data.success || !data.materials || data.materials.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center; padding: 24px;">Chưa có học liệu nào trong hệ thống.</td></tr>';
+          return;
+        }
+
+        currentMaterialsList = data.materials;
+        tbody.innerHTML = '';
+
+        data.materials.forEach(m => {
+          const tr = document.createElement('tr');
+
+          // Loại học liệu badge
+          let loaiBadge = 'badge-primary';
+          if (m.LoaiHocLieu === 'Linh kiện') loaiBadge = 'badge-warning';
+          if (m.LoaiHocLieu === 'Code mẫu') loaiBadge = 'badge-success';
+
+          // Cờ DF-05 badge
+          let df05Badge = '<span class="badge badge-success" style="font-size:0.75rem;">Chuẩn hoá</span>';
+          if (m.CoCanCapNhat) {
+            df05Badge = '<span class="badge badge-danger" style="animation: pulse-core 2s infinite; font-size:0.75rem;">Cần cập nhật</span>';
+          }
+
+          // Trạng thái badge
+          const isHidden = (m.TrangThai === 'Đã ẩn');
+          const statusBadge = isHidden 
+            ? '<span class="badge badge-locked">Đã ẩn</span>' 
+            : '<span class="badge badge-success">Xuất bản</span>';
+
+          const noiDungRutGon = m.NoiDung ? (m.NoiDung.length > 90 ? m.NoiDung.substring(0, 90) + '...' : m.NoiDung) : 'Chưa có mô tả';
+
+          tr.innerHTML = `
+            <td><strong>#${m.MaHocLieu}</strong></td>
+            <td>
+              <div style="font-weight: 800; font-size: 0.95rem; color: var(--c-text-main); margin-bottom: 2px;">
+                ${m.TenHocLieu}
+              </div>
+              <div style="font-size: 0.8rem; color: var(--c-text-dim); line-height: 1.4;">
+                ${noiDungRutGon}
+              </div>
+              ${m.DuongDanTep ? `<div style="margin-top: 4px;"><a href="${m.DuongDanTep}" target="_blank" rel="noopener" style="font-size:0.75rem; color:var(--c-primary); font-weight:600;">Xem tệp đính kèm ↗</a></div>` : ''}
+            </td>
+            <td><span class="badge ${loaiBadge}">${m.LoaiHocLieu}</span></td>
+            <td><span style="font-size: 0.85rem; font-weight: 600;">${m.TenLoTrinh || '<em class="text-muted">Chung hệ thống</em>'}</span></td>
+            <td>${df05Badge}</td>
+            <td>${statusBadge}</td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMaterialModal(${m.MaHocLieu})" title="Chỉnh sửa & Giải tỏa cờ DF-05">
+                  Sửa
+                </button>
+                <button type="button" class="btn ${isHidden ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="toggleMaterialStatus(${m.MaHocLieu})" style="${isHidden ? '' : 'color: #DC2626;'}">
+                  ${isHidden ? 'Hiện' : 'Ẩn'}
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        console.error('Lỗi tải danh sách học liệu:', err);
+        tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center; padding: 24px;">Lỗi tải học liệu: ' + err.message + '</td></tr>';
+      }
+    }
+
+    // Submit form thêm mới học liệu (QTHL.01)
+    document.getElementById('createMaterialForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnCreateMaterial');
+      const alertBox = document.getElementById('materialCreateAlert');
+
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu học liệu...';
+      alertBox.style.display = 'none';
+
+      const payload = {
+        tenHocLieu: document.getElementById('matTenHocLieu').value.trim(),
+        loaiHocLieu: document.getElementById('matLoaiHocLieu').value,
+        maLoTrinh: document.getElementById('matMaLoTrinh').value || null,
+        duongDanTep: document.getElementById('matDuongDanTep').value.trim() || null,
+        trangThai: document.getElementById('matTrangThai').value,
+        noiDung: document.getElementById('matNoiDung').value.trim()
+      };
+
+      try {
+        const res = await fetch('/api/materials', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        alertBox.style.display = 'block';
+        if (result.success) {
+          alertBox.style.background = 'var(--c-success-bg)';
+          alertBox.style.color = '#047857';
+          alertBox.style.border = '1.5px solid rgba(16, 185, 129, 0.3)';
+          alertBox.innerHTML = `<strong>Thành công:</strong> ${result.message}`;
+          document.getElementById('createMaterialForm').reset();
+          loadMaterials();
+        } else {
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
+          alertBox.innerHTML = `<strong>Lỗi:</strong> ${result.message}`;
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--c-error-bg)';
+        alertBox.style.color = 'var(--c-error)';
+        alertBox.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Thêm Học Liệu Vào Hệ Thống';
+      }
+    });
+
+    // Mở Modal Chỉnh sửa Học liệu (QTHL.02)
+    async function openEditMaterialModal(id) {
+      try {
+        const res = await fetch(`/api/materials/${id}`);
+        const data = await res.json();
+        if (!data.success) {
+          alert('Không tìm thấy học liệu: ' + data.message);
+          return;
+        }
+
+        const m = data.material;
+        document.getElementById('editMatId').value = m.MaHocLieu;
+        document.getElementById('editMatTenHocLieu').value = m.TenHocLieu || '';
+        document.getElementById('editMatLoaiHocLieu').value = m.LoaiHocLieu || 'Bài giảng';
+        document.getElementById('editMatMaLoTrinh').value = m.MaLoTrinh || '';
+        document.getElementById('editMatTrangThai').value = m.TrangThai || 'Xuất bản';
+        document.getElementById('editMatDuongDanTep').value = m.DuongDanTep || '';
+        document.getElementById('editMatNoiDung').value = m.NoiDung || '';
+
+        const alertBox = document.getElementById('editMaterialAlert');
+        alertBox.style.display = 'none';
+
+        const modal = document.getElementById('editMaterialModal');
+        modal.style.display = 'flex';
+        setTimeout(() => { modal.classList.add('active'); }, 10);
+      } catch (err) {
+        alert('Lỗi khi tải chi tiết học liệu: ' + err.message);
+      }
+    }
+
+    function closeEditMaterialModal() {
+      const modal = document.getElementById('editMaterialModal');
+      modal.classList.remove('active');
+      setTimeout(() => { modal.style.display = 'none'; }, 200);
+    }
+
+    // Submit form sửa học liệu & giải tỏa cờ DF-05
+    document.getElementById('editMaterialForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editMatId').value;
+      const btn = document.getElementById('btnSaveEditMaterial');
+      const alertBox = document.getElementById('editMaterialAlert');
+
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu & giải tỏa DF-05...';
+      alertBox.style.display = 'none';
+
+      const payload = {
+        tenHocLieu: document.getElementById('editMatTenHocLieu').value.trim(),
+        loaiHocLieu: document.getElementById('editMatLoaiHocLieu').value,
+        maLoTrinh: document.getElementById('editMatMaLoTrinh').value || null,
+        duongDanTep: document.getElementById('editMatDuongDanTep').value.trim() || null,
+        trangThai: document.getElementById('editMatTrangThai').value,
+        noiDung: document.getElementById('editMatNoiDung').value.trim()
+      };
+
+      try {
+        const res = await fetch(`/api/materials/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        alertBox.style.display = 'block';
+        if (result.success) {
+          alertBox.style.background = 'var(--c-success-bg)';
+          alertBox.style.color = '#047857';
+          alertBox.style.border = '1.5px solid rgba(16, 185, 129, 0.3)';
+          alertBox.innerHTML = `<strong>Thành công:</strong> ${result.message}`;
+
+          loadMaterials();
+          checkDF05QualityAlert(); // Cập nhật lại cảnh báo DF-05 ngay tức thì!
+
+          setTimeout(() => {
+            closeEditMaterialModal();
+          }, 1500);
+        } else {
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
+          alertBox.innerHTML = `<strong>Lỗi:</strong> ${result.message}`;
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--c-error-bg)';
+        alertBox.style.color = 'var(--c-error)';
+        alertBox.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lưu Cập Nhật & Tắt Cờ DF-05';
+      }
+    });
+
+    // Ẩn / Hiện học liệu (QTHL.02)
+    async function toggleMaterialStatus(id, force = false) {
+      try {
+        const res = await fetch(`/api/materials/${id}/toggle-status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ force })
+        });
+        const result = await res.json();
+
+        if (result.requireConfirmation) {
+          // Lộ trình có bài thi/dự án đang mở -> Hiển thị Modal xác nhận cảnh báo
+          pendingHideMaterialId = id;
+          document.getElementById('confirmHideMessage').innerHTML = `
+            <strong>Cảnh báo học vụ quan trọng:</strong> Lộ trình của học liệu này hiện đang có 
+            <strong style="color:#DC2626;">${result.activeProjectsCount} dự án đang mở</strong> cho học sinh làm bài.<br><br>
+            Việc ẩn tài liệu hướng dẫn/linh kiện này có thể khiến học sinh gặp khó khăn hoặc thiếu thông tin khi nộp bài thực hành.<br><br>
+            Bạn có chắc chắn muốn tiếp tục <strong>Ẩn học liệu</strong> này không?
+          `;
+          const modal = document.getElementById('confirmHideModal');
+          modal.style.display = 'flex';
+          setTimeout(() => { modal.classList.add('active'); }, 10);
+          return;
+        }
+
+        if (result.success) {
+          loadMaterials();
+        } else {
+          alert('Không thể đổi trạng thái học liệu: ' + result.message);
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
+    function closeConfirmHideModal() {
+      pendingHideMaterialId = null;
+      const modal = document.getElementById('confirmHideModal');
+      modal.classList.remove('active');
+      setTimeout(() => { modal.style.display = 'none'; }, 200);
+    }
+
+    document.getElementById('btnForceHideMaterial').addEventListener('click', async () => {
+      if (pendingHideMaterialId) {
+        const id = pendingHideMaterialId;
+        closeConfirmHideModal();
+        await toggleMaterialStatus(id, true);
+      }
+    });
+
+    // 8. Kiểm tra Luồng tự động DF-05 (Cảnh báo cập nhật học liệu)
+    async function checkDF05QualityAlert() {
+      try {
+        const res = await fetch('/api/exam/analytics/df05-check');
+        const data = await res.json();
+
+        if (data.success && data.hasWarning) {
+          const alertBox = document.getElementById('df05Alert');
+          const summary = document.getElementById('df05AlertSummary');
+          const list = document.getElementById('df05FlaggedList');
+
+          if (alertBox) alertBox.style.display = 'block';
+          if (summary) {
+            summary.textContent = `Hệ thống phân tích chất lượng phát hiện có ${data.allFlaggedMaterials ? data.allFlaggedMaterials.length : 0} học liệu cần cập nhật nội dung để hỗ trợ học sinh thực hành tốt hơn.`;
+          }
+
+          if (list && data.allFlaggedMaterials && data.allFlaggedMaterials.length > 0) {
+            let html = '<div style="font-weight:700; margin-bottom:8px; color:#991B1B;">Danh sách học liệu đã tự động gắn cờ CoCanCapNhat = 1:</div><ul style="padding-left: 20px;">';
+            data.allFlaggedMaterials.forEach(m => {
+              html += `<li style="margin-bottom:4px;"><strong>[Mã HL #${m.MaHocLieu}] ${m.TenHocLieu || m.TieuDe}</strong> (Loại: ${m.LoaiHocLieu}) · Lộ trình: <em>${m.TenLoTrinh || 'Toàn hệ thống'}</em></li>`;
+            });
+            html += '</ul>';
+            list.innerHTML = html;
+          }
+        }
+      } catch (e) {
+        console.error('Lỗi kiểm tra DF-05:', e);
+      }
+    }
+
+    // ==============================================================================
+    // 9. BÁO CÁO SỰ CỐ (HTTB.01) & THÔNG BÁO HỆ THỐNG (HTTB.02)
+    // ==============================================================================
+    function openTeacherIssueModal() {
+      const modal = document.getElementById('teacherReportIssueModal');
+      modal.style.display = 'flex';
+      setTimeout(() => { modal.classList.add('active'); }, 10);
+    }
+
+    function closeTeacherIssueModal() {
+      const modal = document.getElementById('teacherReportIssueModal');
+      modal.classList.remove('active');
+      setTimeout(() => { modal.style.display = 'none'; }, 200);
+    }
+
+    document.getElementById('teacherReportIssueForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitTeacherIssue');
+      const alertBox = document.getElementById('teacherReportAlert');
+
+      btn.disabled = true;
+      btn.textContent = 'Đang gửi sự cố...';
+      alertBox.style.display = 'none';
+
+      const payload = {
+        tieuDe: document.getElementById('teacherIssueTitle').value.trim(),
+        mucDoUuTien: document.getElementById('teacherIssuePriority').value,
+        noiDung: document.getElementById('teacherIssueContent').value.trim()
+      };
+
+      try {
+        const res = await fetch('/api/support/report-issue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        alertBox.style.display = 'block';
+        if (result.success) {
+          alertBox.style.background = 'var(--c-success-bg)';
+          alertBox.style.color = '#047857';
+          alertBox.style.border = '1.5px solid rgba(16, 185, 129, 0.3)';
+          alertBox.innerHTML = `<strong>Thành công:</strong> ${result.message}`;
+          document.getElementById('teacherReportIssueForm').reset();
+          setTimeout(() => {
+            closeTeacherIssueModal();
+          }, 2000);
+        } else {
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
+          alertBox.innerHTML = `<strong>Lỗi:</strong> ${result.message}`;
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--c-error-bg)';
+        alertBox.style.color = 'var(--c-error)';
+        alertBox.textContent = 'Lỗi kết nối: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Gửi Báo Cáo Sự Cố';
+      }
+    });
+
+    async function loadSystemBroadcasts() {
+      const container = document.getElementById('systemBroadcastContainer');
+      if (!container) return;
+
+      try {
+        const res = await fetch('/api/support/active-notifications');
+        const data = await res.json();
+
+        if (!data.success || !data.notifications || data.notifications.length === 0) {
+          container.innerHTML = '';
+          return;
+        }
+
+        let html = '';
+        data.notifications.forEach(n => {
+          const isUrgent = (n.MucDoUuTien === 'Khẩn cấp');
+
+          if (isUrgent) {
+            html += `
+              <div class="bento-card" style="background: #FFF5F5; border: 2px solid var(--c-secondary); box-shadow: 4px 4px 0 var(--c-secondary); padding: 18px 24px; position: relative; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+                  <div style="display: flex; gap: 14px; align-items: flex-start;">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #FEE2E2; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #DC2626;">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    </div>
+                    <div>
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                        <span class="badge badge-danger" style="animation: pulse-core 2s infinite;">THÔNG BÁO KHẨN CẤP</span>
+                        <span style="font-size: 0.78rem; color: #991B1B; font-weight: 600;">Phát lúc: ${n.NgayTaoFmt || n.NgayTao} · Bởi: ${n.NguoiGui || 'Ban Quản Trị'}</span>
+                      </div>
+                      <h3 style="font-size: 1.15rem; font-weight: 800; color: #991B1B; margin-bottom: 6px;">${n.TieuDe}</h3>
+                      <p style="font-size: 0.92rem; color: #7F1D1D; line-height: 1.55; margin-bottom: 0;">${n.NoiDung}</p>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('.bento-card').remove()" style="color: #991B1B; border-color: rgba(220, 38, 38, 0.3);">Đã hiểu &times;</button>
+                </div>
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="bento-card" style="background: #F0FDF4; border: 1.5px solid rgba(16, 185, 129, 0.4); box-shadow: 3px 3px 0 rgba(16, 185, 129, 0.3); padding: 16px 20px; position: relative; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+                  <div style="display: flex; gap: 12px; align-items: flex-start;">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: #DCFCE7; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #047857;">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </div>
+                    <div>
+                      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                        <span class="badge badge-success">THÔNG BÁO HỆ THỐNG</span>
+                        <span style="font-size: 0.78rem; color: #065F46;">${n.NgayTaoFmt || n.NgayTao}</span>
+                      </div>
+                      <h4 style="font-size: 1.05rem; font-weight: 800; color: #065F46; margin-bottom: 4px;">${n.TieuDe}</h4>
+                      <p style="font-size: 0.88rem; color: #064E3B; line-height: 1.5; margin-bottom: 0;">${n.NoiDung}</p>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('.bento-card').remove()" style="color: #065F46; border-color: rgba(16, 185, 129, 0.3);">Đóng</button>
+                </div>
+              </div>
+            `;
+          }
+        });
+
+        container.innerHTML = html;
+      } catch (e) {
+        console.error('Lỗi loadSystemBroadcasts:', e);
+      }
+    }
+
+    // =========================================================================
+    // QUẢN LÝ LỚP HỌC 10/1 & DUYỆT THẺ HỌC SINH (GIÁO VIÊN CHỦ NHIỆM)
+    // =========================================================================
+    async function loadClassRoster() {
+      try {
+        const res = await fetch('/api/teacher/class-roster');
+        const data = await res.json();
+        if (!data.success) {
+          console.error('Không thể tải danh sách lớp:', data.message);
+          return;
+        }
+
+        const students = data.students || [];
+        const activeStudents = students.filter(s => s.TrangThai === 'Đang hoạt động');
+        const pendingStudents = students.filter(s => s.TrangThai === 'Chờ duyệt' || (s.TrangThaiXacThucThe && s.TrangThaiXacThucThe.includes('Chờ duyệt')));
+
+        // 1. Cập nhật thẻ chỉ số
+        const countEl = document.getElementById('classStudentCount');
+        if (countEl) countEl.textContent = `${activeStudents.length} học sinh`;
+
+        const avgProgressEl = document.getElementById('classAvgProgress');
+        if (avgProgressEl) {
+          const avgProg = activeStudents.length > 0
+            ? Math.round(activeStudents.reduce((acc, s) => acc + (s.TienTrinhPhanTram || 0), 0) / activeStudents.length)
+            : 0;
+          avgProgressEl.textContent = `${avgProg}%`;
+        }
+
+        const avgScoreEl = document.getElementById('classAvgScore');
+        if (avgScoreEl) {
+          const avgScore = activeStudents.length > 0
+            ? (activeStudents.reduce((acc, s) => acc + (s.DiemTrungBinh || 0), 0) / activeStudents.length).toFixed(1)
+            : '0.0';
+          avgScoreEl.textContent = `${avgScore} / 10đ`;
+        }
+
+        const cardVerifiedEl = document.getElementById('classCardVerifiedCount');
+        if (cardVerifiedEl) {
+          const verifiedCount = activeStudents.filter(s => s.TrangThaiXacThucThe && s.TrangThaiXacThucThe.includes('Đã xác thực')).length;
+          cardVerifiedEl.textContent = `${verifiedCount} / ${activeStudents.length} thẻ`;
+        }
+
+        // 2. Hàng đợi chờ duyệt thẻ (nếu có học sinh đăng ký vào lớp 10/1)
+        const pendingSec = document.getElementById('classPendingApprovalSection');
+        const pendingBadge = document.getElementById('classPendingCountBadge');
+        const pendingList = document.getElementById('classPendingStudentsList');
+
+        if (pendingStudents.length > 0) {
+          pendingSec.style.display = 'block';
+          pendingBadge.textContent = `${pendingStudents.length} yêu cầu`;
+          pendingList.innerHTML = '';
+
+          pendingStudents.forEach(ps => {
+            const card = document.createElement('div');
+            card.style.cssText = 'background:#FFF; border-radius:16px; padding:16px; border:1.5px solid #FCA5A5; display:flex; flex-direction:column; justify-content:space-between; gap:12px;';
+            card.innerHTML = `
+              <div style="display:flex; gap:12px; align-items:center;">
+                <div style="width:48px; height:48px; border-radius:50%; background:rgba(90,82,255,0.1); color:var(--c-primary); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.1rem; flex-shrink:0;">
+                  ${ps.HoTen ? ps.HoTen.charAt(0) : 'H'}
+                </div>
+                <div>
+                  <h4 style="font-size:1rem; font-weight:800; color:var(--c-text-main); margin-bottom:2px;">${ps.HoTen}</h4>
+                  <div style="font-size:0.8rem; color:var(--c-text-dim);">${ps.Email}</div>
+                  <div style="font-size:0.75rem; color:#DC2626; font-weight:600; margin-top:2px;">
+                    ${ps.TrangThaiXacThucThe || 'Chờ duyệt thẻ'}
+                  </div>
+                </div>
+              </div>
+              ${ps.AnhTheHocSinh ? `
+                <div style="border-radius:8px; overflow:hidden; border:1px solid #E2E8F0; max-height:100px; display:flex; align-items:center; justify-content:center; background:#F8FAFC;">
+                  <img src="${ps.AnhTheHocSinh}" alt="Thẻ học sinh" style="max-height:100px; width:auto; object-fit:contain;">
+                </div>
+              ` : ''}
+              <button class="btn btn-primary btn-sm" onclick="approveStudentFromTeacher(${ps.MaNguoiDung})" style="width:100%; justify-content:center;">
+                Duyệt Vào Lớp 10/1
+              </button>
+            `;
+            pendingList.appendChild(card);
+          });
+        } else {
+          pendingSec.style.display = 'none';
+        }
+
+        // 3. Render danh sách học sinh chính thức
+        const tbody = document.getElementById('classStudentsTableBody');
+        tbody.innerHTML = '';
+
+        if (activeStudents.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center; padding:24px;">Chưa có học sinh nào trong lớp.</td></tr>';
+          return;
+        }
+
+        activeStudents.forEach((s) => {
+          const tr = document.createElement('tr');
+          const isCardVerified = s.TrangThaiXacThucThe && s.TrangThaiXacThucThe.includes('Đã xác thực');
+
+          tr.innerHTML = `
+            <td><strong>#${s.MaNguoiDung}</strong></td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:36px; height:36px; border-radius:50%; background:rgba(90,82,255,0.12); color:var(--c-primary); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.95rem; flex-shrink:0;">
+                  ${s.HoTen.charAt(0)}
+                </div>
+                <div>
+                  <strong style="color:var(--c-text-main); font-size:0.95rem;">${s.HoTen}</strong>
+                  <br><small class="text-muted">${s.Email}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge badge-primary" style="font-weight:700; font-size:0.75rem;">
+                ${s.DanhHieu || 'Bậc Thầy Robotics'}
+              </span>
+            </td>
+            <td>
+              <div style="min-width:140px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:4px;">
+                  <span style="color:var(--c-primary);">${s.TienTrinhPhanTram || 100}%</span>
+                  <span style="color:var(--c-text-dim);">${s.SoDuAnDat || 5}/5 dự án</span>
+                </div>
+                <div style="background:#E2E8F0; height:6px; border-radius:3px; overflow:hidden;">
+                  <div style="background:var(--c-primary); width:${s.TienTrinhPhanTram || 100}%; height:100%;"></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <strong style="font-size:1.05rem; color:var(--c-text-main);">${s.DiemTrungBinh ? s.DiemTrungBinh.toFixed(1) : '10.0'}</strong>
+              <small class="text-muted">/ 10</small>
+            </td>
+            <td>
+              ${isCardVerified
+                ? '<span class="badge badge-success" style="display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Đã xác thực thẻ</span>'
+                : '<span class="badge badge-warning">Chờ duyệt thẻ</span>'}
+            </td>
+            <td style="text-align:right;">
+              <a href="/profile" class="btn btn-secondary btn-sm" title="Xem hồ sơ">
+                Hồ sơ ↗
+              </a>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        console.error('Lỗi loadClassRoster:', err);
+      }
+    }
+
+    async function approveStudentFromTeacher(userId) {
+      if (!confirm(`Xác nhận phê duyệt thẻ học sinh và chấp thuận vào lớp 10/1 cho học sinh #${userId}?`)) return;
+      try {
+        const res = await fetch(`/api/teacher/approve-student/${userId}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          alert(data.message || 'Đã duyệt học sinh vào lớp 10/1 thành công!');
+          loadClassRoster();
+        } else {
+          alert('Lỗi: ' + data.message);
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
+    async function loadTeacherAnalytics() {
+      try {
+        const [statsRes, errRes, trendRes] = await Promise.all([
+          fetch('/api/reports/submission-stats'),
+          fetch('/api/reports/error-analytics'),
+          fetch('/api/reports/trending-topics')
+        ]);
+        const [statsData, errData, trendData] = await Promise.all([statsRes.json(), errRes.json(), trendRes.json()]);
+
+        if (statsData.success && statsData.summary) {
+          const s = statsData.summary;
+          document.getElementById('tkdlTotalSubs').textContent = s.TongBaiNop || 0;
+          document.getElementById('tkdlOnTimeRate').textContent = `Đúng hạn: ${s.TyLeDungHanPercent || 100}%`;
+          document.getElementById('tkdlAvgScore').textContent = `${s.DiemTrungBinhChung || 0} / 10`;
+          document.getElementById('tkdlPassedCount').textContent = s.SoBaiDat || 0;
+          document.getElementById('tkdlPendingCount').textContent = `Chờ duyệt video: ${s.ChoDuyetVideo || 0}`;
+          document.getElementById('tkdlFailCount').textContent = s.CanSuaCode || 0;
+
+          const barsEl = document.getElementById('tkdlProjectBars');
+          const projs = statsData.byProject || [];
+          if (projs.length === 0) {
+            barsEl.innerHTML = '<p class="text-muted">Chưa có dữ liệu dự án.</p>';
+          } else {
+            barsEl.innerHTML = projs.map(p => {
+              const rate = p.TongBaiNop > 0 ? Math.round((p.SoBaiDat / p.TongBaiNop) * 100) : 0;
+              return `
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700; margin-bottom:4px;">
+                    <span>${p.TenDuAn}</span>
+                    <span style="color:var(--c-primary);">${p.SoBaiDat}/${p.TongBaiNop} đạt (${rate}%) · TB: ${p.DiemTrungBinh}đ</span>
+                  </div>
+                  <div style="background:#E2E8F0; height:8px; border-radius:4px; overflow:hidden;">
+                    <div style="background:var(--c-primary); width:${rate}%; height:100%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        if (errData.success) {
+          const rankEl = document.getElementById('tkdlErrorRanking');
+          const ranking = errData.ranking || [];
+          if (ranking.length === 0) {
+            rankEl.innerHTML = '<p class="text-muted">Chưa ghi nhận lỗi lập trình trong KetQuaDiem.</p>';
+          } else {
+            const maxCnt = Math.max(...ranking.map(r => r.count), 1);
+            rankEl.innerHTML = ranking.map((r, i) => `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700; margin-bottom:4px;">
+                  <span>#${i + 1} ${r.errorType}</span>
+                  <span style="color:#DC2626;">${r.count} lượt</span>
+                </div>
+                <div style="background:#FEE2E2; height:8px; border-radius:4px; overflow:hidden;">
+                  <div style="background:#DC2626; width:${Math.round((r.count / maxCnt) * 100)}%; height:100%;"></div>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+
+        if (trendData.success) {
+          const tbody = document.getElementById('xbcTrendingBody');
+          const topics = trendData.topics || [];
+          if (topics.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center;">Chưa có dữ liệu chủ đề.</td></tr>';
+          } else {
+            tbody.innerHTML = topics.map(t => `
+              <tr>
+                <td><strong>#${t.Rank}</strong></td>
+                <td><strong>${t.TenLoTrinh}</strong></td>
+                <td><span class="badge badge-primary">${t.ChuDe}</span></td>
+                <td>${t.LuotNopBai} bài</td>
+                <td><strong style="color:#047857;">${t.TyLeDatPercent}%</strong></td>
+                <td>${t.SoHocLieu || 0} tài liệu</td>
+                <td>${t.isTopTrending ? '<span class="badge badge-warning">Top Trending (DF-03)</span>' : '<span class="badge badge-locked">Ổn định</span>'}</td>
+              </tr>
+            `).join('');
+          }
+        }
+      } catch (e) {
+        console.error('Lỗi loadTeacherAnalytics:', e);
+      }
+    }
+
+    // Khởi chạy khi load trang
+    syncTeacherViewFromHash();
+    loadSubmissions();
+    loadClassRoster();
+    loadFormDropdowns();
+    loadMaterials();
+    checkDF05QualityAlert();
+    loadSystemBroadcasts();
+  </script>
+  <script src="/js/theme-engine.js"></script>
+</body>
+</html>

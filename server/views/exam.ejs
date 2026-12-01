@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phòng Thi Trực Tuyến Chống Gian Lận — STEM Robotic</title>
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+  <!-- Nền Blobs lơ lửng phong cách giaodien8.html -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="exam-shell">
+    <!-- Thanh điều hướng và giám sát phòng thi Neo-Brutalist -->
+    <header class="exam-header bouncy-up visible">
+      <div class="exam-meta-block">
+        <div class="exam-tags-row">
+          <a href="/student" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            Về Dashboard
+          </a>
+          <a href="/profile" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Hồ sơ cá nhân
+          </a>
+          <span class="badge badge-info" style="font-size: 0.8rem; font-weight: 700;">Phòng Thi Trực Tuyến</span>
+          <span class="badge badge-danger" style="font-size: 0.8rem; font-weight: 700; background: #FEE2E2; color: #991B1B; border: 1px solid #EF4444;">Giám sát Chống Gian Lận</span>
+          <span id="examDurationBadge" class="tech-chip" style="background: var(--c-accent); color: var(--c-text-main); font-weight: 800; font-size: 0.8rem; padding: 4px 12px;">-- phút</span>
+        </div>
+        <h1 class="exam-title-text" id="examTitle" style="margin-top: 8px;">Đang nạp bài thi...</h1>
+        <p style="font-size: 0.9rem; color: var(--c-text-dim); margin-top: 2px;">
+          Thí sinh: <strong><%= user.HoTen %></strong> · Mã HS: <strong>#<%= user.MaNguoiDung %></strong> · Cơ chế: <em>visibilitychange &amp; window blur</em>
+        </p>
+      </div>
+
+      <div class="exam-controls-block">
+        <!-- Huy hiệu đếm số lần rời tab -->
+        <div class="cheat-counter" id="cheatCounter">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Rời tab: <strong id="tabSwitchCount">0</strong> / <span id="maxAllowed">3</span> <span id="remainingText" style="font-weight:800; color:#B45309;">(Còn 3 lần)</span></span>
+        </div>
+
+        <!-- Đồng hồ đếm ngược -->
+        <div class="exam-timer-box">
+          <div style="font-size: 0.75rem; color: var(--c-text-dim); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 2px;">Thời gian còn lại</div>
+          <div class="exam-timer" id="countdownClock">--:--</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Banner cảnh báo vi phạm chuyển tab -->
+    <div id="violationBanner" class="violation-banner">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="violationMessage">CẢNH BÁO VI PHẠM: Bạn vừa chuyển tab!</span>
+      </div>
+    </div>
+
+    <!-- Khóa màn hình khi vi phạm quá 3 lần (DF-06 Fullscreen Modal) -->
+    <div id="lockedOverlay" class="locked-overlay" style="display: none; position: fixed; inset: 0; background: rgba(11, 15, 25, 0.95); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; padding: 24px;">
+      <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(239, 68, 68, 0.15); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; border: 2px solid #EF4444;">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 12px; color: #EF4444;">BÀI THI ĐÃ BỊ TỰ ĐỘNG KHÓA VÀ THU BÀI</h2>
+      <p style="max-width: 520px; font-size: 0.95rem; line-height: 1.6; color: #CBD5E1; margin-bottom: 28px; text-align: center;">
+        Hệ thống JS Tracking phát hiện bạn đã chuyển tab hoặc mất tiêu điểm cửa sổ quá 3 lần, vi phạm nghiêm trọng quy chế phòng thi trực tuyến. Bài thi đã được niêm phong và gửi lên hệ thống.
+      </p>
+      <a href="/student" class="btn-playful" style="background: #DC2626; color: #FFFFFF; border-color: var(--c-text-main); box-shadow: 4px 4px 0 #FFF;">
+        Quay lại Trang Học sinh →
+      </a>
+    </div>
+
+    <!-- Modal Kết quả & Giải thích đáp án (KTĐG.02) -->
+    <div id="scorecardModal" style="display: none; position: fixed; inset: 0; background: rgba(11, 15, 25, 0.85); z-index: 1001; align-items: center; justify-content: center; padding: 20px;">
+      <div style="background: #FFFFFF; border-radius: var(--radius-card); border: 2.5px solid var(--c-text-main); box-shadow: 6px 6px 0 var(--c-primary); max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 28px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid rgba(11,15,25,0.08); padding-bottom: 16px; margin-bottom: 20px;">
+          <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--c-text-main); display: flex; align-items: center; gap: 8px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--c-primary)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Kết Quả Chấm Điểm &amp; Phản Hồi (KTĐG.02)
+          </h2>
+          <span id="scorecardBadge" class="badge badge-success" style="font-size: 1rem; padding: 6px 14px; font-weight: 800;">10.0 / 10.0</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+          <div style="background: #F8FAFC; border: 1.5px solid rgba(11,15,25,0.06); border-radius: 12px; padding: 14px;">
+            <span style="font-size: 0.8rem; color: var(--c-text-dim); font-weight: 600;">Điểm Trắc nghiệm</span>
+            <div id="scorecardQuiz" style="font-size: 1.3rem; font-weight: 800; color: var(--c-primary); margin-top: 4px;">4.0 / 4.0</div>
+          </div>
+          <div style="background: #F8FAFC; border: 1.5px solid rgba(11,15,25,0.06); border-radius: 12px; padding: 14px;">
+            <span style="font-size: 0.8rem; color: var(--c-text-dim); font-weight: 600;">Điểm Lập trình Code</span>
+            <div id="scorecardCode" style="font-size: 1.3rem; font-weight: 800; color: #047857; margin-top: 4px;">6.0 / 6.0</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 1rem; font-weight: 800; color: var(--c-text-main); margin-bottom: 12px;">Giải Thích Đáp Án Trắc Nghiệm:</h3>
+        <div id="scorecardExplanation" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; font-size: 0.88rem;"></div>
+
+        <h3 style="font-size: 1rem; font-weight: 800; color: var(--c-text-main); margin-bottom: 12px;">Log Máy Chấm Code:</h3>
+        <pre id="scorecardLog" style="background: #0B0F19; color: #38BDF8; font-family: var(--f-mono); font-size: 0.82rem; padding: 14px; border-radius: 10px; overflow-x: auto; white-space: pre-wrap; margin-bottom: 24px; max-height: 160px;"></pre>
+
+        <div style="text-align: right;">
+          <a href="/student" class="btn-playful btn-playful-primary" style="padding: 12px 28px; text-decoration: none; display: inline-block;">
+            Trở về Trang Học sinh →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Khu vực làm bài dạng Bento Grid -->
+    <div class="exam-grid">
+      <!-- Khung đề bài bên trái -->
+      <section class="exam-prompt-card bouncy-up visible">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--c-bg); padding-bottom: 16px; margin-bottom: 20px;">
+          <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--c-text-main);">Đề Bài &amp; Yêu Cầu Kỹ Thuật</h2>
+          <span class="badge badge-warning" style="font-size: 0.78rem;">Quy chế bảo mật DF-06</span>
+        </div>
+        <div id="examContent" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.7; color: var(--c-text-main);">
+          Đang nạp dữ liệu đề thi từ CSDL...
+        </div>
+
+        <!-- Phần I: Trắc nghiệm Robotics (KTĐG.02) -->
+        <div id="quizSection" style="margin-top: 24px; border-top: 1.5px dashed rgba(11, 15, 25, 0.12); padding-top: 20px;">
+          <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--c-primary); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            Phần I: Trắc Nghiệm Robotics &amp; Vi Điều Khiển (4.0 điểm)
+          </h3>
+          <div id="quizList" style="display: flex; flex-direction: column; gap: 16px;">
+            <p class="text-muted" style="font-size: 0.88rem;">Đang tải bộ câu hỏi trắc nghiệm...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Khung soạn thảo code & nộp bài bên phải -->
+      <section class="instrument-console bouncy-up visible" id="editorCard" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-primary); position: relative; margin-bottom: 0;">
+        <div class="console-header">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="console-dots">
+              <span class="console-dot red"></span>
+              <span class="console-dot yellow"></span>
+              <span class="console-dot green"></span>
+            </div>
+            <span style="font-family: var(--f-mono); font-size: 0.84rem; color: #94A3B8; margin-left: 8px;">solution.py / solution.ino</span>
+          </div>
+          <span style="font-family: var(--f-mono); font-size: 0.75rem; color: #38BDF8; font-weight: 600;">STEM Judge Ready</span>
+        </div>
+
+        <form id="examForm" style="padding: 24px;">
+          <textarea id="codeEditor" class="exam-editor" placeholder="# Viết mã nguồn giải thuật STEM tại đây...
+def doc_cam_bien_khoang_cach():
+    # Code của bạn
+    pass
+" spellcheck="false" style="border-radius: var(--radius-sm); min-height: 380px;"></textarea>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 14px;">
+            <span style="font-size: 0.82rem; color: #94A3B8; max-width: 320px;">
+              * Nhấn <strong>Nộp bài thi kết thúc</strong> khi hoàn thành. Hệ thống sẽ khóa và lưu bài làm vào CSDL.
+            </span>
+            <div style="display: flex; gap: 12px; align-items: center;">
+              <a href="/student" class="btn btn-secondary">Hủy &amp; Thoát</a>
+              <button type="submit" id="btnSubmitExam" class="btn-playful" style="background: #047857; color: #FFFFFF; border-color: var(--c-text-main); box-shadow: 4px 4px 0 var(--c-text-main); padding: 12px 28px;">
+                Nộp bài thi kết thúc
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const studentId = <%= user.MaNguoiDung %>;
+    let maBaiNop = null;
+    let maBaiThi = null;
+    let maxAllowedSwitches = 3;
+    let currentSwitches = 0;
+    let countdownInterval = null;
+    let isExamFinished = false;
+    let lastTabSwitchTime = 0; // Chống spam event
+
+    // 1. Tải thông tin bài thi và khởi tạo BaiNop
+    async function initExam() {
+      try {
+        const res = await fetch('/api/exam/active', {
+          headers: { 'x-user-id': studentId }
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          alert('Không tìm thấy bài thi đang mở!');
+          window.location.href = '/student';
+          return;
+        }
+
+        const exam = data.exam;
+        maBaiThi = exam.MaBaiThi;
+        maxAllowedSwitches = exam.SoLanChuyenTab || 3;
+
+        document.getElementById('examTitle').textContent = exam.TenBaiThi;
+        document.getElementById('examContent').textContent = exam.NoiDungDeThi;
+        document.getElementById('examDurationBadge').textContent = `${exam.ThoiLuong} phút`;
+        document.getElementById('maxAllowed').textContent = maxAllowedSwitches;
+
+        // Bắt đầu hoặc tiếp tục bài thi
+        const startRes = await fetch('/api/exam/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ maBaiThi, maNguoiDung: studentId })
+        });
+        const startData = await startRes.json();
+
+        if (startData.success) {
+          maBaiNop = startData.submission.MaBaiNop;
+          currentSwitches = startData.submission.SoLanChuyenTabHS || 0;
+          updateSwitchDisplay(currentSwitches);
+
+          if (startData.isLocked) {
+            triggerLockScreen();
+            return;
+          }
+        }
+
+        // Tải bộ câu hỏi trắc nghiệm (KTĐG.02)
+        await loadQuizQuestions();
+
+        // Bắt đầu đồng hồ đếm ngược
+        startCountdown(exam.ThoiLuong);
+
+        // Bắt đầu lắng nghe sự kiện chống gian lận
+        setupAntiCheatListeners();
+
+      } catch (err) {
+        console.error('Lỗi khởi tạo bài thi:', err);
+      }
+    }
+
+    // Tải và hiển thị câu hỏi trắc nghiệm
+    async function loadQuizQuestions() {
+      const container = document.getElementById('quizList');
+      try {
+        const res = await fetch('/api/exam/quiz-questions');
+        const data = await res.json();
+        if (!data.success || !data.questions) {
+          container.innerHTML = '<p class="text-muted" style="font-size:0.88rem;">Không có câu hỏi trắc nghiệm.</p>';
+          return;
+        }
+
+        container.innerHTML = '';
+        data.questions.forEach((q, idx) => {
+          const item = document.createElement('div');
+          item.style.cssText = 'background: #F8FAFC; border: 1.5px solid rgba(11,15,25,0.06); border-radius: 12px; padding: 14px;';
+          
+          let optionsHtml = '';
+          for (const [key, val] of Object.entries(q.options)) {
+            optionsHtml += `
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; cursor:pointer; padding:4px 0; color:var(--c-text-main);">
+                <input type="radio" name="question_${q.id}" value="${key}" style="accent-color:var(--c-primary); cursor:pointer;">
+                <strong>${key}.</strong> ${val}
+              </label>
+            `;
+          }
+
+          item.innerHTML = `
+            <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px; color:var(--c-text-main);">
+              Câu ${idx + 1}: ${q.question}
+            </div>
+            <div style="display:flex; flex-direction:column; gap:4px; margin-left:4px;">
+              ${optionsHtml}
+            </div>
+          `;
+          container.appendChild(item);
+        });
+      } catch (err) {
+        container.innerHTML = '<p class="text-muted">Lỗi khi tải câu hỏi trắc nghiệm.</p>';
+      }
+    }
+
+    // 2. Đồng hồ đếm ngược (Countdown Clock)
+    function startCountdown(durationMinutes) {
+      let remainingSeconds = durationMinutes * 60;
+      const clock = document.getElementById('countdownClock');
+
+      countdownInterval = setInterval(() => {
+        if (remainingSeconds <= 0) {
+          clearInterval(countdownInterval);
+          clock.textContent = '00:00';
+          autoSubmitOnTimeUp();
+          return;
+        }
+
+        remainingSeconds--;
+        const mins = Math.floor(remainingSeconds / 60);
+        const secs = remainingSeconds % 60;
+        clock.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        if (remainingSeconds <= 300) {
+          clock.style.color = '#EF4444'; // Đỏ khi còn dưới 5 phút
+        }
+      }, 1000);
+    }
+
+    function autoSubmitOnTimeUp() {
+      if (isExamFinished) return;
+      alert('Đã hết thời gian làm bài! Hệ thống đang tự động nộp bài của bạn.');
+      submitExam(true);
+    }
+
+    // 3. THỰC THI CHUẨN NGHIỆP VỤ DF-06: Chống gian lận chuyển tab
+    function setupAntiCheatListeners() {
+      // Bắt sự kiện chuyển tab (visibilitychange)
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && !isExamFinished) {
+          handleTabSwitchViolation('Chuyển sang tab khác (visibilitychange)');
+        }
+      });
+
+      // Bắt sự kiện rời cửa sổ (window blur)
+      window.addEventListener('blur', () => {
+        if (!isExamFinished) {
+          handleTabSwitchViolation('Mất tiêu điểm cửa sổ thi (window blur)');
+        }
+      });
+    }
+
+    async function handleTabSwitchViolation(reason) {
+      const now = Date.now();
+      // Debounce 1.5 giây để tránh đếm trùng blur + visibilitychange
+      if (now - lastTabSwitchTime < 1500) return;
+      lastTabSwitchTime = now;
+
+      if (!maBaiNop || isExamFinished) return;
+
+      try {
+        const res = await fetch('/api/exam/tab-switch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ maBaiNop })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          currentSwitches = result.soLanChuyenTabHS;
+          updateSwitchDisplay(currentSwitches);
+
+          const banner = document.getElementById('violationBanner');
+          const msg = document.getElementById('violationMessage');
+          banner.style.display = 'block';
+          msg.textContent = result.message;
+
+          // Nếu vượt quá 3 lần -> Khóa bài thi ngay lập tức (DF-06)
+          if (result.locked) {
+            triggerLockScreen();
+          } else {
+            // Tự tắt banner sau 5 giây
+            setTimeout(() => { banner.style.display = 'none'; }, 5000);
+          }
+        }
+      } catch (err) {
+        console.error('Lỗi ghi nhận vi phạm:', err);
+      }
+    }
+
+    function updateSwitchDisplay(count) {
+      document.getElementById('tabSwitchCount').textContent = count;
+      const remaining = Math.max(0, maxAllowedSwitches - count);
+      const remEl = document.getElementById('remainingText');
+      if (remEl) {
+        remEl.textContent = `(Còn ${remaining} lần)`;
+        remEl.style.color = (remaining <= 1) ? '#DC2626' : '#B45309';
+      }
+
+      const counter = document.getElementById('cheatCounter');
+      if (count > 0) {
+        counter.classList.add('violation');
+      }
+      if (count >= maxAllowedSwitches) {
+        counter.style.background = '#EF4444';
+        counter.style.color = '#FFFFFF';
+        counter.style.borderColor = '#B91C1C';
+      }
+    }
+
+    function triggerLockScreen() {
+      if (isExamFinished) return;
+      isExamFinished = true;
+      clearInterval(countdownInterval);
+      document.getElementById('codeEditor').disabled = true;
+      document.getElementById('btnSubmitExam').disabled = true;
+      document.getElementById('lockedOverlay').style.display = 'flex';
+      document.getElementById('violationBanner').style.display = 'block';
+      document.getElementById('violationMessage').textContent = 'BÀI THI ĐÃ BỊ KHÓA VĨNH VIỄN DO VI PHẠM QUY CHẾ CHUYỂN TAB (DF-06).';
+
+      // Tự động lưu và niêm phong bài làm hiện tại
+      const codeContent = document.getElementById('codeEditor').value;
+      const quizAnswers = {};
+      document.querySelectorAll('#quizList input[type="radio"]:checked').forEach(r => {
+        quizAnswers[r.name.replace('question_', '')] = r.value;
+      });
+
+      fetch('/api/exam/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ maBaiNop, codeContent, quizAnswers, isAutoLock: true })
+      }).catch(err => console.error('Lỗi tự động thu bài khi khóa:', err));
+    }
+
+    // 4. Nộp bài thi & Phản hồi tự động (KTĐG.02)
+    document.getElementById('examForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!confirm('Bạn có chắc chắn muốn nộp bài thi? Hệ thống Máy chấm tự động sẽ chấm điểm và công bố kết quả ngay.')) {
+        return;
+      }
+      submitExam(false);
+    });
+
+    async function submitExam(isAuto) {
+      if (isExamFinished && !isAuto) return;
+      isExamFinished = true;
+      clearInterval(countdownInterval);
+
+      const codeContent = document.getElementById('codeEditor').value;
+      const btn = document.getElementById('btnSubmitExam');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang chấm điểm...';
+      }
+
+      // Thu thập đáp án trắc nghiệm
+      const quizAnswers = {};
+      document.querySelectorAll('#quizList input[type="radio"]:checked').forEach(r => {
+        quizAnswers[r.name.replace('question_', '')] = r.value;
+      });
+
+      try {
+        const res = await fetch('/api/exam/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ maBaiNop, codeContent, quizAnswers, isAutoLock: isAuto })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          if (isAuto) {
+            alert(result.message);
+            window.location.href = '/student';
+            return;
+          }
+
+          // Hiển thị Scorecard Modal chi tiết
+          document.getElementById('scorecardBadge').textContent = `${result.tongDiem.toFixed(1)} / 10.0`;
+          document.getElementById('scorecardQuiz').textContent = `${result.diemTracNghiem.toFixed(1)} / 4.0 điểm`;
+          document.getElementById('scorecardCode').textContent = `${result.diemCode.toFixed(1)} / 6.0 điểm (${result.ketQuaCode})`;
+
+          const expContainer = document.getElementById('scorecardExplanation');
+          expContainer.innerHTML = '';
+          if (result.quizFeedback && result.quizFeedback.length > 0) {
+            result.quizFeedback.forEach((q, idx) => {
+              const box = document.createElement('div');
+              const isOk = q.isCorrect;
+              box.style.cssText = `background: ${isOk ? 'rgba(4,120,87,0.06)' : 'rgba(220,38,38,0.06)'}; border: 1.5px solid ${isOk ? '#047857' : '#DC2626'}; border-radius: 10px; padding: 10px 14px;`;
+              box.innerHTML = `
+                <div style="font-weight:700; color: ${isOk ? '#047857' : '#DC2626'}; margin-bottom: 4px;">
+                  Câu ${idx + 1}: ${isOk ? 'ĐÚNG (+1.0đ)' : 'SAI (0đ)'} — Thí sinh chọn: [${q.selected}] · Đáp án đúng: [${q.correct}]
+                </div>
+                <div style="color: var(--c-text-main); line-height: 1.5; font-size: 0.85rem;">
+                  ${q.explanation}
+                </div>
+              `;
+              expContainer.appendChild(box);
+            });
+          }
+
+          document.getElementById('scorecardLog').textContent = result.logLoi || 'Máy chấm tự động hoàn tất.';
+          document.getElementById('scorecardModal').style.display = 'flex';
+
+        } else {
+          alert('Lỗi: ' + result.message);
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Nộp bài thi kết thúc';
+          }
+        }
+      } catch (err) {
+        alert('Lỗi kết nối khi nộp bài: ' + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Nộp bài thi kết thúc';
+        }
+      }
+    }
+
+    // Bắt đầu
+    initExam();
+  </script>
+  <script src="/js/theme-engine.js"></script>
+</body>
+</html>

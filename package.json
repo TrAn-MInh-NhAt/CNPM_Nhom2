@@ -1,0 +1,10 @@
+{
+  "name": "cnpm-nhom2",
+  "version": "1.0.0",
+  "description": "Hệ thống Học tập STEM Robotic cấp Trung học (Bản rút gọn 25 mô-đun — Nhóm 2)",
+  "scripts": {
+    "test": "node --test tests/codeSubmissionEvaluator.test.js",
+    "start": "node server/server.js",
+    "seed": "node server/seed_full_curriculum.js"
+  }
+}

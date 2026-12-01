@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STEM Robotic | Học Viện Sáng Tạo Premium</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <style>
+      .hero-bento-cta {
+        display: grid;
+        grid-template-columns: 5fr 4fr 3fr;
+        gap: 36px;
+        align-items: center;
+      }
+      .four-pillars-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+        margin-bottom: 50px;
+      }
+      @media (max-width: 992px) {
+        .hero-bento-cta {
+          grid-template-columns: 1fr !important;
+          padding: 32px 24px !important;
+          gap: 24px !important;
+        }
+        .four-pillars-grid {
+          grid-template-columns: 1fr 1fr !important;
+        }
+      }
+      @media (max-width: 640px) {
+        .four-pillars-grid {
+          grid-template-columns: 1fr !important;
+        }
+      }
+    </style>
+</head>
+<body>
+    <!-- Nền Blobs lơ lửng -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <!-- NAVBAR ĐỒNG BỘ TOÀN HỆ THỐNG -->
+    <header class="main-navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-brand">
+                <div class="nav-brand-symbol">
+                    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                </div>
+                <div>
+                    <div class="nav-brand-text">STEM Robotic</div>
+                    <div class="nav-brand-tag">Học Viện Sáng Tạo Premium</div>
+                </div>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="#courses" class="nav-link">Lộ Trình Đào Tạo</a></li>
+                <li><a href="#leaderboard" class="nav-link">Bảng Xếp Hạng</a></li>
+                <% if (user) { %>
+                    <li>
+                        <a href="/profile" class="nav-link" style="display: flex; align-items: center; gap: 6px; font-weight: 700;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>Hồ Sơ Cá Nhân</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="<%= user.VaiTro === 'Admin' ? '/admin' : (user.VaiTro === 'Giáo viên' ? '/teacher' : '/student') %>" class="btn btn-primary btn-sm">
+                            Vào Không Gian <%= user.VaiTro %> →
+                        </a>
+                    </li>
+                <% } else { %>
+                    <li>
+                        <a href="/login" class="btn btn-secondary btn-sm">Đăng Nhập</a>
+                    </li>
+                    <li>
+                        <a href="/login" class="btn-playful btn-sm" style="padding: 8px 20px; font-size: 0.9rem;">
+                            Tham Gia Ngay
+                            <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </a>
+                    </li>
+                <% } %>
+            </ul>
+        </div>
+    </header>
+
+    <!-- 1. HERO -->
+    <section class="hero" style="position: relative; padding: 12vh 0 8vh; overflow: hidden;">
+        <!-- BANNER NỀN KỸ THUẬT PHÒNG LAB ROBOTICS (HERO BACKDROP BANNER) -->
+        <div class="hero-backdrop-banner">
+            <!-- Ánh sáng hào quang Hologram lơ lửng -->
+            <div class="hero-glow-aura"></div>
+            
+            <!-- SVG Mạch điện tử vi điều khiển, Lưới vi mô & Bản vẽ Blueprint Robot -->
+            <svg class="hero-backdrop-svg" viewBox="0 0 1440 600" fill="none" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="circuitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#5A52FF" stop-opacity="0.22"/>
+                        <stop offset="50%" stop-color="#FF5E5E" stop-opacity="0.14"/>
+                        <stop offset="100%" stop-color="#FFB800" stop-opacity="0.2"/>
+                    </linearGradient>
+                    <pattern id="microGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(11, 15, 25, 0.03)" stroke-width="1"/>
+                    </pattern>
+                </defs>
+
+                <!-- Lưới kỹ thuật vi mô -->
+                <rect width="100%" height="100%" fill="url(#microGrid)"/>
+
+                <!-- Đường Bus mạch PCB điện tử với góc vát 45 độ chuẩn công nghiệp -->
+                <g stroke="url(#circuitGrad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- Bus nhánh trái 1 -->
+                    <path d="M-50 180 L180 180 L260 260 L420 260 L460 300 L680 300" stroke-dasharray="8 6"/>
+                    <!-- Bus nhánh trái 2 -->
+                    <path d="M-20 220 L140 220 L200 280 L350 280 L390 320 L580 320"/>
+                    <!-- Bus nhánh trái 3 -->
+                    <path d="M50 480 L240 480 L310 410 L500 410"/>
+
+                    <!-- Bus sơ đồ mạch bên phải 1 -->
+                    <path d="M820 120 L980 120 L1040 180 L1280 180 L1350 250 L1500 250" stroke-dasharray="10 8"/>
+                    <!-- Bus sơ đồ mạch bên phải 2 -->
+                    <path d="M880 240 L1020 240 L1080 300 L1240 300 L1310 370 L1500 370"/>
+                    <!-- Bus vi điều khiển MPU6050 -->
+                    <path d="M960 420 L1100 420 L1160 360 L1360 360 L1420 420 L1520 420"/>
+                </g>
+
+                <!-- Các điểm hàn cảm biến & Chân IC mạ vàng -->
+                <g fill="var(--c-primary)">
+                    <circle cx="180" cy="180" r="3.5"/>
+                    <circle cx="260" cy="260" r="5" fill="var(--c-accent)"/>
+                    <circle cx="420" cy="260" r="3.5"/>
+                    <circle cx="680" cy="300" r="4.5" fill="#047857"/>
+                    <circle cx="140" cy="220" r="3.5"/>
+                    <circle cx="350" cy="280" r="4"/>
+                    <circle cx="240" cy="480" r="4"/>
+                    <circle cx="310" cy="410" r="3.5"/>
+                    
+                    <circle cx="980" cy="120" r="5" fill="var(--c-accent)"/>
+                    <circle cx="1040" cy="180" r="3.5"/>
+                    <circle cx="1280" cy="180" r="4"/>
+                    <circle cx="1020" cy="240" r="3.5"/>
+                    <circle cx="1080" cy="300" r="5" fill="var(--c-secondary)"/>
+                    <circle cx="1240" cy="300" r="3.5"/>
+                    <circle cx="1100" cy="420" r="4"/>
+                    <circle cx="1160" cy="360" r="4.5" fill="var(--c-primary)"/>
+                    <circle cx="1360" cy="360" r="3.5"/>
+                </g>
+
+                <!-- Dấu định vị tọa độ và thước đo HUD phòng Lab -->
+                <g stroke="rgba(11, 15, 25, 0.2)" stroke-width="1.2">
+                    <!-- Dấu chữ thập góc trên trái -->
+                    <path d="M60 80 L60 100 M50 90 L70 90"/>
+                    <circle cx="60" cy="90" r="14" fill="none" stroke="rgba(11, 15, 25, 0.08)"/>
+                    <text x="85" y="94" font-family="'Bricolage Grotesque', sans-serif" font-size="10" font-weight="700" fill="var(--c-text-dim)" letter-spacing="1">STEM.SYS // LAT 21.0285° N</text>
+
+                    <!-- Dấu chữ thập góc dưới trái -->
+                    <path d="M120 540 L120 560 M110 550 L130 550"/>
+                    <text x="145" y="554" font-family="'Bricolage Grotesque', sans-serif" font-size="10" font-weight="700" fill="var(--c-text-dim)" letter-spacing="1">AUTO-JUDGE KERNEL &lt;0.05S // READY</text>
+
+                    <!-- Dấu chữ thập góc trên phải -->
+                    <path d="M1360 80 L1360 100 M1350 90 L1370 90"/>
+                    <text x="1210" y="94" font-family="'Bricolage Grotesque', sans-serif" font-size="10" font-weight="700" fill="var(--c-text-dim)" letter-spacing="1">BALANCING-ROBOT V2.4</text>
+                </g>
+
+                <!-- Bản vẽ đẳng cự Robot cân bằng 2 bánh (Isometric Silhouette) -->
+                <g transform="translate(1080, 230) scale(0.9)" opacity="0.28" stroke="var(--c-primary)" stroke-width="1.5" fill="none">
+                    <ellipse cx="-70" cy="80" rx="18" ry="46" transform="rotate(-15 -70 80)"/>
+                    <ellipse cx="-70" cy="80" rx="8" ry="24" transform="rotate(-15 -70 80)"/>
+                    <ellipse cx="70" cy="50" rx="18" ry="46" transform="rotate(-15 70 50)"/>
+                    <ellipse cx="70" cy="50" rx="8" ry="24" transform="rotate(-15 70 50)"/>
+                    <path d="M-60 80 L60 50" stroke-width="3"/>
+                    <polygon points="-50,60 50,30 65,55 -35,85" stroke-width="2" fill="rgba(90, 82, 255, 0.05)"/>
+                    <polygon points="-45,0 45,-30 58,-10 -32,20" stroke-width="2" fill="rgba(255, 184, 0, 0.06)"/>
+                    <line x1="-40" y1="65" x2="-35" y2="15" stroke-width="2"/>
+                    <line x1="45" y1="35" x2="40" y2="-15" stroke-width="2"/>
+                    <line x1="0" y1="-15" x2="0" y2="-60" stroke-width="2" stroke-dasharray="3 3"/>
+                    <circle cx="0" cy="-60" r="10" stroke="var(--c-secondary)" stroke-width="2" fill="rgba(255, 94, 94, 0.1)"/>
+                    <path d="M-25 -50 A 30 30 0 0 1 25 -50" stroke="var(--c-accent)" stroke-width="2" stroke-dasharray="4 4"/>
+                </g>
+            </svg>
+        </div>
+
+        <div class="nav-container" style="position: relative; z-index: 2; display: grid; grid-template-columns: 10fr 8fr; gap: 40px; align-items: center;">
+            <div class="bouncy-up visible">
+                <!-- HUD Pill Chỉ số kỹ thuật -->
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <div class="hero-hud-badge">
+                        <span class="telemetry-pulse"></span>
+                        <span>HỌC VIỆN STEM ROBOTIC THỰC CHIẾN</span>
+                    </div>
+                    <div class="hero-hud-badge" style="color: var(--c-primary); border-color: rgba(90, 82, 255, 0.25);">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span>LỨA TUỔI 10 - 18</span>
+                    </div>
+                </div>
+
+                <h1 style="font-size: clamp(3rem, 6vw, 5.5rem); font-weight: 800; margin-bottom: 24px; line-height: 1.05;">
+                    Sáng tạo<br>với <span class="title-highlight">Robotic</span>
+                </h1>
+                <p style="font-size: 1.2rem; color: var(--c-text-dim); margin-bottom: 36px; max-width: 520px; text-wrap: pretty;">
+                    Biến những dòng code C++/Python thành robot cử động thực tế. Học lập trình không còn là lý thuyết, mà là cuộc chơi lắp ráp của trí tưởng tượng!
+                </p>
+                
+                <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 28px;">
+                    <a href="<%= user ? '/student' : '/login' %>" class="btn-playful magnet-btn">
+                        Khám Phá Ngay
+                        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </a>
+                    <a href="#leaderboard" class="btn-playful btn-playful-outline magnet-btn">
+                        Bảng Vàng Đỉnh Cao
+                    </a>
+                </div>
+
+                <!-- Dải thông số nhanh kiểm chứng chất lượng -->
+                <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font-size: 0.85rem; font-weight: 600; color: var(--c-text-dim);">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Mã C++ &amp; Python trực quan</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Chấm tự động tức thì &lt; 0.05s</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Lộ trình mở khóa tự động</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SÂN KHẤU HÌNH ẢNH HERO CÔNG NGHỆ CHUYỂN ĐỘNG XOAY & LƠ LỬNG (HERO GRAPHIC STAGE) -->
+            <div class="hero-graphic-stage bouncy-up visible">
+                <!-- Đĩa sân khấu Hologram ánh sáng -->
+                <div class="hero-stage-disc"></div>
+
+                <!-- Thẻ nổi 1: AI Autograder (DF-01) -->
+                <div class="floating-card fc-1">
+                    <div class="b-icon-box" style="background: rgba(16, 185, 129, 0.12); width: 44px; height: 44px; margin-bottom: 0; color: #047857;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span class="telemetry-pulse"></span>
+                            <span style="font-weight: 800; font-family: var(--f-heading); font-size: 0.95rem; line-height: 1;">AI Autograder</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--c-text-dim); margin-top: 4px; font-weight: 600;">Chấm tự động &lt; 0.05s</div>
+                    </div>
+                </div>
+                
+                <!-- Thẻ nổi 2: Top 1 Bảng Vàng -->
+                <div class="floating-card fc-2">
+                    <div class="r-badge" style="width: 44px; height: 44px; flex-shrink: 0;">
+                        <svg viewBox="0 0 32 32" fill="var(--c-accent)"><path d="M16 0 L32 8 L32 24 L16 32 L0 24 L0 8 Z"/></svg>
+                        <span style="color: #0B0F19; font-weight: 800; font-size: 1.1rem;">1</span>
+                    </div>
+                    <div>
+                        <div style="color: #B45309; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;">Top 1 Bảng Vàng</div>
+                        <div style="font-weight: 800; font-family: var(--f-heading); font-size: 1.25rem; color: var(--c-text-main); line-height: 1.1;">
+                            <%= leaderboard && leaderboard[0] ? leaderboard[0].HoTen : 'Trần Minh Nhật' %>
+                        </div>
+                        <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-primary); margin-top: 2px;">Điểm tuyệt đối: 100/100đ</div>
+                    </div>
+                </div>
+
+                <!-- Thẻ nổi 3: Cảm biến Gyro MPU6050 -->
+                <div class="floating-card fc-3">
+                    <div class="b-icon-box" style="background: rgba(255, 94, 94, 0.12); width: 40px; height: 40px; margin-bottom: 0; color: #DC2626;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-family: var(--f-heading); font-size: 0.88rem; line-height: 1;">MPU6050 Gyro</div>
+                        <div style="font-size: 0.78rem; color: #DC2626; font-weight: 700; margin-top: 3px;">θ = 0.0° [Cân Bằng PID]</div>
+                    </div>
+                </div>
+
+                <!-- Cốt lõi con quay kỹ thuật đa tầng xoay liên tục (Spinning Gyro Radar) -->
+                <svg width="300" height="300" viewBox="0 0 200 200" fill="none" class="hero-tech-gyro">
+                    <defs>
+                        <linearGradient id="radarSweepGrad" x1="100" y1="100" x2="100" y2="16" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#5A52FF" stop-opacity="0.05"/>
+                            <stop offset="100%" stop-color="#5A52FF" stop-opacity="0.85"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Vòng ngoài quay cùng chiều kim đồng hồ -->
+                    <circle cx="100" cy="100" r="82" stroke="var(--c-primary)" stroke-width="2.5" stroke-dasharray="12 16" class="hero-gyro-ring-outer"/>
+                    
+                    <!-- Vòng giữa quay ngược chiều kim đồng hồ -->
+                    <circle cx="100" cy="100" r="54" stroke="var(--c-secondary)" stroke-width="3.5" stroke-dasharray="22 12" class="hero-gyro-ring-mid"/>
+                    
+                    <!-- Vòng trong quay tốc độ khác -->
+                    <circle cx="100" cy="100" r="36" stroke="rgba(11, 15, 25, 0.2)" stroke-width="1.5" stroke-dasharray="6 6" class="hero-gyro-ring-inner"/>
+                    
+                    <!-- Tia quét Radar xoay 360 độ -->
+                    <line x1="100" y1="100" x2="100" y2="16" stroke="url(#radarSweepGrad)" stroke-width="2.5" stroke-linecap="round" class="hero-gyro-radar-sweep"/>
+
+                    <!-- Trục chữ thập định vị phòng thí nghiệm -->
+                    <path d="M100 16 L100 0 M100 184 L100 200 M16 100 L0 100 M184 100 L200 100" stroke="var(--c-text-dim)" stroke-width="2"/>
+                    
+                    <!-- Lõi kim cương năng lượng vàng nhịp thở cơ học -->
+                    <rect x="85" y="85" width="30" height="30" rx="8" fill="var(--c-accent)" class="hero-gyro-core"/>
+                    <circle cx="100" cy="100" r="4.5" fill="#0B0F19"/>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. MARQUEE BĂNG CHUYỀN VÔ TẬN CHẠY LIÊN TỤC (TICKER RIBBON - GIAODIEN8.HTML) -->
+    <div class="marquee-container" data-impeccable-ignore="marquee">
+        <!-- Track 1: Khối chạy chính -->
+        <div class="marquee">
+            <span>C++ &amp; PYTHON THỰC CHIẾN</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg> 
+            <span>ROBOT CÂN BẰNG 2 BÁNH</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>MÁY CHẤM TỰ ĐỘNG &lt; 0.05S</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>ĐIỀU KHIỂN PID &amp; MPU6050</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>THỊ GIÁC MÁY TÍNH AI</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>HỌC LẬP TRÌNH ROBOTICS CHUẨN QUỐC TẾ</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+        </div>
+        <!-- Track 2: Khối chạy nối tiếp tạo vòng lặp vô tận không ngắt quãng -->
+        <div class="marquee" aria-hidden="true">
+            <span>C++ &amp; PYTHON THỰC CHIẾN</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg> 
+            <span>ROBOT CÂN BẰNG 2 BÁNH</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>MÁY CHẤM TỰ ĐỘNG &lt; 0.05S</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>ĐIỀU KHIỂN PID &amp; MPU6050</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>THỊ GIÁC MÁY TÍNH AI</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+            <span>HỌC LẬP TRÌNH ROBOTICS CHUẨN QUỐC TẾ</span>
+            <svg class="marquee-star" viewBox="0 0 24 24"><path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"/></svg>
+        </div>
+    </div>
+
+    <!-- 3. CÁC LỘ TRÌNH ĐÀO TẠO KỸ THUẬT -->
+    <section id="courses" style="padding: 70px 0;">
+        <div class="nav-container">
+            <div style="text-align: center; margin-bottom: 50px;">
+                <span class="tech-chip" style="background: rgba(90, 82, 255, 0.15); color: #3730A3; font-weight: 700; padding: 6px 16px;">Lộ Trình Chuẩn Quốc Tế</span>
+                <h2 style="font-size: clamp(2.2rem, 4vw, 3.2rem); margin-top: 14px;">
+                    Chinh phục <span class="title-highlight">Thế Giới Robot</span>
+                </h2>
+                <p style="color: var(--c-text-dim); margin-top: 12px; font-size: 1.15rem; max-width: 680px; margin-left: auto; margin-right: auto; text-wrap: pretty;">
+                    Hệ thống bài giảng từ vi điều khiển cơ bản đến xe tự hành cân bằng và thị giác máy tính AI (Phân hệ 1 · Lộ trình DF-02).
+                </p>
+            </div>
+
+            <!-- Bento Grid 3 Lộ trình bao quát 100% diện tích màn hình -->
+            <div class="bento-grid" style="margin-bottom: 28px;">
+                <!-- Track 1: Cơ bản -->
+                <div class="bento-card bouncy-up" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: #3730A3; font-weight: 700; margin-bottom: 0;">Lộ trình #01 · Cơ bản</span>
+                            <div class="hero-hud-badge" style="font-size: 0.72rem; padding: 3px 8px;">
+                                <span class="telemetry-pulse"></span>
+                                <span>3 TESTCASE</span>
+                            </div>
+                        </div>
+
+                        <div style="background: #EEF2FF; border-radius: 20px; height: 160px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; border: 1px solid rgba(90, 82, 255, 0.15); position: relative; overflow: hidden;">
+                            <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
+                                <rect x="25" y="25" width="50" height="50" rx="10" fill="var(--c-primary)" opacity="0.12"/>
+                                <rect x="35" y="35" width="30" height="30" rx="6" fill="var(--c-primary)"/>
+                                <path d="M35 50 L15 50 M65 50 L85 50 M50 35 L50 15 M50 65 L50 85" stroke="var(--c-primary)" stroke-width="4.5" stroke-linecap="round"/>
+                                <circle cx="50" cy="50" r="6" fill="#FFF"/>
+                            </svg>
+                        </div>
+
+                        <h3 style="font-size: 1.45rem; font-weight: 800; margin-bottom: 10px; line-height: 1.25;">
+                            Lập trình Arduino &amp; Tín hiệu I/O
+                        </h3>
+                        <p style="color: var(--c-text-dim); font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; text-wrap: pretty;">
+                            Làm quen lập trình C++ vi điều khiển, quản lý chân GPIO, nhấp nháy đèn LED mã Morse SOS và thuật toán xung PWM.
+                        </p>
+                    </div>
+
+                    <div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <span class="tech-chip">C++ Embedded</span>
+                            <span class="tech-chip">Arduino Uno R3</span>
+                            <span class="tech-chip">Morse SOS</span>
+                        </div>
+                        <a href="<%= user ? '/student' : '/login' %>" class="btn btn-primary" style="background: #5A52FF !important; border: 1.5px solid #4338CA !important; width: 100%; text-align: center; color: #FFFFFF !important; font-weight: 700; box-shadow: 0 4px 12px rgba(90, 82, 255, 0.25);">
+                            Bắt Đầu Học Lộ Trình →
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Track 2: Nâng cao -->
+                <div class="bento-card bouncy-up" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <span class="tech-chip" style="background: rgba(255, 94, 94, 0.12); color: #DC2626; font-weight: 700; margin-bottom: 0;">Lộ trình #02 · Nâng cao</span>
+                            <div class="hero-hud-badge" style="font-size: 0.72rem; padding: 3px 8px; color: var(--c-secondary); border-color: rgba(255,94,94,0.3);">
+                                <span>KHÓA TIÊN QUYẾT DF-02</span>
+                            </div>
+                        </div>
+
+                        <div style="background: #FFF1F2; border-radius: 20px; height: 160px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; border: 1px solid rgba(255, 94, 94, 0.15); position: relative; overflow: hidden;">
+                            <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="36" stroke="#DC2626" stroke-width="3" stroke-dasharray="6 6"/>
+                                <rect x="36" y="36" width="28" height="28" rx="8" fill="#DC2626"/>
+                                <path d="M20 50 L32 50 M68 50 L80 50 M50 20 L50 32 M50 68 L50 80" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+                                <circle cx="50" cy="50" r="5" fill="#FFF"/>
+                            </svg>
+                        </div>
+
+                        <h3 style="font-size: 1.45rem; font-weight: 800; margin-bottom: 10px; line-height: 1.25;">
+                            Robot Tránh Vật Cản &amp; Cầu H L298N
+                        </h3>
+                        <p style="color: var(--c-text-dim); font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; text-wrap: pretty;">
+                            Xử lý sóng siêu âm cảm biến HC-SR04, điều tốc động cơ 2 kênh cầu H L298N và giải thuật né vật cản trong mê cung.
+                        </p>
+                    </div>
+
+                    <div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <span class="tech-chip">HC-SR04 Ultra</span>
+                            <span class="tech-chip">Cầu H L298N</span>
+                            <span class="tech-chip">Mở khóa DF-02</span>
+                        </div>
+                        <a href="<%= user ? '/student' : '/login' %>" class="btn btn-primary" style="background: #DC2626 !important; border: 1.5px solid #B91C1C !important; width: 100%; text-align: center; color: #FFFFFF !important; font-weight: 700; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);">
+                            Bắt Đầu Học Lộ Trình →
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Track 3: Chuyên sâu -->
+                <div class="bento-card bouncy-up" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <span class="tech-chip" style="background: rgba(255, 184, 0, 0.16); color: #B45309; font-weight: 700; margin-bottom: 0;">Lộ trình #03 · Chuyên sâu</span>
+                            <div class="hero-hud-badge" style="font-size: 0.72rem; padding: 3px 8px; color: #B45309; border-color: rgba(255,184,0,0.4);">
+                                <span>THẨM ĐỊNH VIDEO DF-01</span>
+                            </div>
+                        </div>
+
+                        <div style="background: #FEFCE8; border-radius: 20px; height: 160px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; border: 1px solid rgba(255, 184, 0, 0.25); position: relative; overflow: hidden;">
+                            <svg width="100" height="100" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="32" stroke="#D97706" stroke-width="3"/>
+                                <path d="M25 50 A 25 25 0 0 1 75 50" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+                                <polygon points="50,26 62,46 38,46" fill="#D97706"/>
+                                <circle cx="50" cy="50" r="6" fill="#0B0F19"/>
+                            </svg>
+                        </div>
+
+                        <h3 style="font-size: 1.45rem; font-weight: 800; margin-bottom: 10px; line-height: 1.25;">
+                            Xe Cân Bằng 2 Bánh &amp; Thị Giác AI
+                        </h3>
+                        <p style="color: var(--c-text-dim); font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; text-wrap: pretty;">
+                            Thuật toán cân bằng PID, lọc nhiễu cảm biến góc nghiêng MPU6050 kết hợp camera AI nhận diện sa bàn và cấp chứng chỉ.
+                        </p>
+                    </div>
+
+                    <div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+                            <span class="tech-chip">MPU6050 Gyro</span>
+                            <span class="tech-chip">Giải thuật PID</span>
+                            <span class="tech-chip">Thị giác AI</span>
+                        </div>
+                        <a href="<%= user ? '/student' : '/login' %>" class="btn btn-primary" style="background: #D97706 !important; border: 1.5px solid #B45309 !important; width: 100%; text-align: center; color: #FFFFFF !important; font-weight: 700; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);">
+                            Bắt Đầu Học Lộ Trình →
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Bar Thông Số Phòng Lab Chạy Đầy Màn Hình -->
+            <div class="bento-card bouncy-up" style="background: var(--c-dark-console); color: #F4F6F8; padding: 24px 32px; border-radius: 24px; border: 2px solid rgba(255,255,255,0.08);">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <div class="b-icon-box" style="background: rgba(90, 82, 255, 0.2); width: 44px; height: 44px; margin-bottom: 0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A5B4FC" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 1rem; color: #FFF;">FastAPI Judge Engine</div>
+                            <div style="font-size: 0.8rem; color: #94A3B8;">Chấm tự động tốc độ &lt; 0.05s</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <div class="b-icon-box" style="background: rgba(4, 120, 87, 0.2); width: 44px; height: 44px; margin-bottom: 0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6EE7B7" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 1rem; color: #FFF;">7 Luồng Tự Động Hóa</div>
+                            <div style="font-size: 0.8rem; color: #94A3B8;">Khép kín từ DF-01 đến DF-07</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <div class="b-icon-box" style="background: rgba(255, 94, 94, 0.2); width: 44px; height: 44px; margin-bottom: 0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 1rem; color: #FFF;">SQL Server Chuẩn Hóa</div>
+                            <div style="font-size: 0.8rem; color: #94A3B8;">STEM_RoboticDB toàn vẹn</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 14px;">
+                        <div class="b-icon-box" style="background: rgba(255, 184, 0, 0.2); width: 44px; height: 44px; margin-bottom: 0;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FDE047" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 1rem; color: #FFF;">Chứng Chỉ Số Tự Động</div>
+                            <div style="font-size: 0.8rem; color: #94A3B8;">Cấp mã xác thực khi đạt chuẩn</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. LEADERBOARD BENTO — DỮ LIỆU THẬT TỪ SQL SERVER -->
+    <section class="leaderboard" id="leaderboard" style="padding: 70px 0;">
+        <div class="nav-container">
+            <div style="text-align: center; margin-bottom: 50px;">
+                <span class="tech-chip" style="background: rgba(255, 184, 0, 0.16); color: #B45309; font-weight: 700; padding: 6px 16px;">Vinh Danh Kỷ Lục Phòng Lab</span>
+                <h2 class="bouncy-up" style="margin-top: 14px; font-size: clamp(2.2rem, 4vw, 3.2rem);">
+                    Bảng Xếp Hạng <span style="color: var(--c-primary);">Đỉnh Cao</span>
+                </h2>
+                <p class="bouncy-up" style="color: var(--c-text-dim); margin-top: 12px; font-size: 1.15rem; max-width: 680px; margin-left: auto; margin-right: auto; text-wrap: pretty;">
+                    Cập nhật tự động từ kết quả chấm điểm thật của máy chấm và thẩm định video vận hành phần cứng.
+                </p>
+            </div>
+            
+            <div class="bento-grid">
+                <!-- Hàng 1 - Cột 1: Quán Quân Bảng Vàng (Bento Highlight) -->
+                <div class="bento-card bouncy-up" style="background: linear-gradient(145deg, #3730A3, #1E1B4B); color: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="b-icon-box" style="background: rgba(255,255,255,0.18); color: #FFFFFF;">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFF" stroke="#FFF" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </div>
+                        <div class="b-label" style="color: #E0E7FF; font-weight: 700;">Quán Quân Bảng Vàng Lớp 10/1</div>
+                        <div class="b-value" style="color: #FFFFFF; font-size: 1.8rem; margin: 6px 0;">
+                            <%= leaderboard && leaderboard[0] ? leaderboard[0].HoTen : 'Trần Minh Nhật' %>
+                        </div>
+                        <div style="font-size: 0.85rem; color: #CBD5E1;">
+                            Học viên đạt điểm tuyệt đối 5/5 dự án thực hành và thẩm định video phần cứng xuất sắc.
+                        </div>
+                    </div>
+                    <div style="margin-top: 24px; display: inline-block; background: #FFFFFF; color: #1E1B4B; padding: 8px 20px; border-radius: 50px; font-weight: 800; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                        Điểm cao nhất: <%= leaderboard && leaderboard[0] ? leaderboard[0].DiemCaoNhat : '10.0' %>/10đ · Hoàn thành 100%
+                    </div>
+                </div>
+                
+                <!-- Hàng 1 - Cột 2: Máy Chấm Tốc Độ -->
+                <div class="bento-card bouncy-up" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="b-icon-box" style="background: #FEE2E2; color: #DC2626;">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="#DC2626" stroke="#DC2626" stroke-width="1"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </div>
+                        <div class="b-label">Máy Chấm Tốc Độ Cao</div>
+                        <div class="b-value" style="color: var(--c-text-main); font-size: 2.2rem;">
+                            <%= stats && stats.ThoiGianTrungBinh_ms ? (stats.ThoiGianTrungBinh_ms / 1000).toFixed(2) : '0.04' %>s
+                        </div>
+                        <div style="margin-top: 14px; color: var(--c-text-dim); font-size: 0.9rem; text-wrap: pretty;">
+                            Tốc độ biên dịch và đối chiếu TestCase tự động trên môi trường Sandbox cô lập (C++, Arduino, Python).
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 0.82rem; font-weight: 700; color: #047857; display: flex; align-items: center; gap: 6px;">
+                        <span class="telemetry-pulse"></span>
+                        <span>MÁY CHẤM SẴN SÀNG // UPTIME 99.9%</span>
+                    </div>
+                </div>
+
+                <!-- Hàng 1 - Cột 3: Video Showroom Robot Tiêu Biểu -->
+                <div class="bento-card bouncy-up" style="display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 20px;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <span class="tech-chip" style="background: rgba(4, 120, 87, 0.12); color: #047857; font-weight: 700; margin: 0;">
+                                Video Thẩm Định Phần Cứng
+                            </span>
+                            <span class="badge badge-success" style="font-size: 0.72rem;">Đạt chuẩn 100%</span>
+                        </div>
+                        <div style="border-radius: 14px; overflow: hidden; position: relative; padding-bottom: 56.25%; height: 0; background: #0B0F19; margin-bottom: 8px;">
+                            <iframe 
+                                src="https://www.youtube.com/embed/fJWR7dBuc18?rel=0" 
+                                title="Robot Cân Bằng 2 Bánh PID - Trần Minh Nhật"
+                                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                        <div style="margin-bottom: 12px; text-align: right;">
+                            <a href="https://www.youtube.com/watch?v=fJWR7dBuc18" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size: 0.74rem; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px; color: var(--c-text-dim); text-decoration: none;">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                                <span>Mở trực tiếp trên YouTube ↗</span>
+                            </a>
+                        </div>
+                        <div style="font-weight: 800; font-size: 0.95rem; color: var(--c-text-main);">
+                            Xe Cân Bằng 2 Bánh PID · MPU6050
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--c-text-dim); margin-top: 2px;">
+                            Tác giả: Trần Minh Nhật (10/1) · GV thẩm định: TS. Đặng Hùng Vĩ
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Hàng 2 - Cột 1 & 2: Top Học Viên Lớp 10/1 (Span 2) -->
+                <div class="bento-card b-card-wide bouncy-up">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <div class="b-label">Bảng Vàng Điểm Số Lớp 10/1</div>
+                            <div class="b-value" style="font-size: 2rem;">Top Học Viên Xuất Sắc</div>
+                        </div>
+                        <a href="<%= user ? '/student' : '/login' %>" class="btn btn-secondary btn-sm">Vào Không Gian Thực Hành →</a>
+                    </div>
+                    
+                    <ul class="rank-list">
+                        <% if (leaderboard && leaderboard.length > 0) { %>
+                            <% leaderboard.slice(0, 5).forEach((item, idx) => { %>
+                                <li class="rank-item">
+                                    <div class="r-user">
+                                        <div class="r-badge">
+                                            <svg viewBox="0 0 32 32" fill="<%= idx === 0 ? 'var(--c-accent)' : (idx === 1 ? '#CBD5E1' : (idx === 2 ? '#F59E0B' : '#E2E8F0')) %>">
+                                                <path d="M16 0 L32 8 L32 24 L16 32 L0 24 L0 8 Z"/>
+                                            </svg>
+                                            <span style="color: <%= idx === 0 ? '#0B0F19' : 'var(--c-text-main)' %>;"><%= idx + 1 %></span>
+                                        </div> 
+                                        <div>
+                                            <div style="font-weight: 700; color: var(--c-text-main); font-size: 1rem;"><%= item.HoTen %></div>
+                                            <div style="font-size: 0.8rem; color: var(--c-text-dim);"><%= item.Email %> · Lớp <%= item.Lop || '10/1' %></div>
+                                        </div>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div class="r-score" style="font-size: 1.25rem;"><%= item.TongDiemXepHang || item.DiemCaoNhat %>đ</div>
+                                        <div style="font-size: 0.75rem; color: #047857; font-weight: 700;"><%= item.SoDuAnHoanThanh || item.SoBaiNop %> dự án đạt</div>
+                                    </div>
+                                </li>
+                            <% }) %>
+                        <% } else { %>
+                            <li class="rank-item">
+                                <div class="r-user">Chưa có bài thi nào được ghi nhận.</div>
+                            </li>
+                        <% } %>
+                    </ul>
+                </div>
+
+                <!-- Hàng 2 - Cột 3: Phòng Thi Trực Tuyến & Cấp Chứng Chỉ (Span 1) -->
+                <div class="bento-card bouncy-up" style="display: flex; flex-direction: column; justify-content: space-between; border: 2px solid var(--c-primary); box-shadow: 4px 4px 0 var(--c-primary);">
+                    <div>
+                        <div class="b-icon-box" style="background: rgba(90, 82, 255, 0.12); color: var(--c-primary);">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <div class="b-label">Đánh Giá Năng Lực Trực Tuyến</div>
+                        <div class="b-value" style="font-size: 1.5rem; color: var(--c-text-main); margin: 6px 0;">
+                            Phòng Thi Chống Gian Lận
+                        </div>
+                        <p style="color: var(--c-text-dim); font-size: 0.9rem; line-height: 1.5; margin-bottom: 16px; text-wrap: pretty;">
+                            Hệ thống giám sát tab và toàn màn hình tự động. Đạt trên 8.0 điểm để nhận chứng chỉ kỹ thuật số STEM Robotic.
+                        </p>
+                    </div>
+                    <div>
+                        <a href="<%= user ? '/exam' : '/login' %>" class="btn-playful btn-playful-primary magnet-btn" style="width: 100%; text-align: center; justify-content: center; padding: 12px 20px;">
+                            Vào Phòng Thi Ngay →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. HẠ TẦNG & 4 TRỤ CỘT CÔNG NGHỆ (FULL WIDTH BENTO GRID) -->
+    <section style="padding: 70px 0 30px; background: transparent;">
+        <div class="nav-container">
+            <div style="text-align: center; margin-bottom: 40px;">
+                <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: var(--c-primary); font-weight: 700; padding: 6px 16px;">
+                    Kiến Trúc Kỹ Thuật Toàn Diện
+                </span>
+                <h2 style="font-size: clamp(2rem, 3.5vw, 2.8rem); margin-top: 12px; font-weight: 800;">
+                    4 Trụ Cột Đào Tạo &amp; <span class="title-highlight">Thực Nghiệm</span>
+                </h2>
+                <p style="color: var(--c-text-dim); margin-top: 10px; font-size: 1.05rem; max-width: 640px; margin-left: auto; margin-right: auto; text-wrap: pretty;">
+                    Mô hình đào tạo khép kín từ lý thuyết mạch vi điều khiển, máy chấm tự động đến hội đồng thẩm định phần cứng.
+                </p>
+            </div>
+
+            <div class="four-pillars-grid">
+                <!-- Trụ cột 1 -->
+                <div class="bento-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="b-icon-box" style="background: rgba(90, 82, 255, 0.12); color: var(--c-primary);">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;">Cơ Khí &amp; Mạch Vi Xử Lý</h3>
+                        <p style="font-size: 0.92rem; color: var(--c-text-dim); line-height: 1.55;">
+                            Trang bị kỹ năng đọc sơ đồ chân Pinout, nguyên lý cầu H L298N, cảm biến siêu âm HC-SR04 và thiết kế cơ cấu robot 2 bánh.
+                        </p>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 0.8rem; font-weight: 700; color: var(--c-primary);">
+                        LỘ TRÌNH ĐÀO TẠO // CƠ BẢN
+                    </div>
+                </div>
+
+                <!-- Trụ cột 2 -->
+                <div class="bento-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="b-icon-box" style="background: rgba(220, 38, 38, 0.12); color: var(--c-secondary);">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;">Máy Chấm Sandbox Cô Lập</h3>
+                        <p style="font-size: 0.92rem; color: var(--c-text-dim); line-height: 1.55;">
+                            FastAPI Judge Engine trên cổng 5000 tự động biên dịch và kiểm thử TestCase cho C++, Arduino (.ino) và Python dưới 0.05s.
+                        </p>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 0.8rem; font-weight: 700; color: var(--c-secondary);">
+                        MÁY CHẤM TỰ ĐỘNG // TỐC ĐỘ CAO
+                    </div>
+                </div>
+
+                <!-- Trụ cột 3 -->
+                <div class="bento-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="b-icon-box" style="background: rgba(4, 120, 87, 0.12); color: #047857;">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;">Duyệt Video Thực Nghiệm</h3>
+                        <p style="font-size: 0.92rem; color: var(--c-text-dim); line-height: 1.55;">
+                            Đạt 100% code tự động mở luồng nộp video thực nghiệm. Giáo viên thẩm định chuyển động phần cứng trước khi chốt điểm chính thức.
+                        </p>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 0.8rem; font-weight: 700; color: #047857;">
+                        THẨM ĐỊNH MINH BẠCH // PHẦN CỨNG
+                    </div>
+                </div>
+
+                <!-- Trụ cột 4 -->
+                <div class="bento-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div class="b-icon-box" style="background: rgba(255, 184, 0, 0.16); color: #B45309;">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;">Phòng Thi &amp; Báo Cáo</h3>
+                        <p style="font-size: 0.92rem; color: var(--c-text-dim); line-height: 1.55;">
+                            Phòng thi trực tuyến chống gian lận chuyển tab tự động và hệ thống xuất báo cáo bảng điểm, thống kê tiến độ lớp học.
+                        </p>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 0.8rem; font-weight: 700; color: #B45309;">
+                        KIỂM TRA // BÁO CÁO ĐÀO TẠO
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Card Kêu Gọi Hành Động (Expansive 3-Col Hero Bento CTA) -->
+            <div class="bento-card hero-bento-cta" style="background: linear-gradient(135deg, #0B0F19 0%, #171E31 100%); color: #FFFFFF; border: 2px solid #0B0F19; box-shadow: 6px 6px 0 var(--c-primary); border-radius: 32px; padding: 44px 48px;">
+                <div>
+                    <span class="tech-chip" style="background: rgba(90, 82, 255, 0.25); color: #A5B4FC; font-weight: 700; margin-bottom: 14px; display: inline-block;">
+                        HỌC VIỆN ROBOTICS THỰC CHIẾN 2026
+                    </span>
+                    <h2 style="font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; color: #FFFFFF; line-height: 1.2; margin-bottom: 12px;">
+                        Sẵn Sàng Chế Tạo Cỗ Máy Robot Của Riêng Bạn?
+                    </h2>
+                    <p style="color: #CBD5E1; font-size: 0.98rem; line-height: 1.6; text-wrap: pretty; margin-bottom: 0;">
+                        Gia nhập không gian học tập, thử nghiệm mã nguồn vi điều khiển với máy chấm tự động và chinh phục bảng xếp hạng thực hành.
+                    </p>
+                </div>
+
+                <!-- Panel telemetry thông số kỹ thuật thời gian thực -->
+                <div style="background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div>
+                        <div style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Máy Chấm :5000</div>
+                        <div style="font-size: 1.3rem; font-weight: 800; color: #38BDF8; margin: 2px 0;">&lt; 0.05s</div>
+                        <div style="font-size: 0.72rem; color: #6EE7B7;">Online sẵn sàng</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Lớp Học 10/1</div>
+                        <div style="font-size: 1.3rem; font-weight: 800; color: var(--c-accent); margin: 2px 0;">100%</div>
+                        <div style="font-size: 0.72rem; color: #CBD5E1;">5/5 HS đạt chuẩn</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Hỗ Trợ Code</div>
+                        <div style="font-size: 1.1rem; font-weight: 800; color: #FFFFFF; margin: 2px 0;">C++ / .ino / .py</div>
+                        <div style="font-size: 0.72rem; color: #94A3B8;">3 định dạng</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.75rem; color: #94A3B8; text-transform: uppercase; font-weight: 700;">Kiến Trúc IPO</div>
+                        <div style="font-size: 1.1rem; font-weight: 800; color: #FCA5A5; margin: 2px 0;">6 Phân Hệ</div>
+                        <div style="font-size: 0.72rem; color: #94A3B8;">25 mô đun khép kín</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 14px;">
+                    <a href="<%= user ? '/student' : '/login' %>" class="btn-playful btn-playful-primary magnet-btn" style="text-align: center; justify-content: center; padding: 14px 20px; font-size: 0.95rem;">
+                        Vào Không Gian Học Tập →
+                    </a>
+                    <a href="#courses" class="btn-playful btn-playful-outline magnet-btn" style="text-align: center; justify-content: center; padding: 12px 20px; background: #FFFFFF !important; color: #1E293B !important; font-weight: 700; border: 2px solid #0B0F19; font-size: 0.92rem; box-shadow: 4px 4px 0 var(--c-primary);">
+                        Khám Phá Lộ Trình →
+                    </a>
+                    <div style="text-align: center; font-size: 0.75rem; color: #94A3B8; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        <span class="telemetry-pulse"></span>
+                        HỆ THỐNG TRỰC TUYẾN 24/7
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+        </div>
+    </section>
+
+    <!-- 6. FOOTER 4 CỘT CHUẨN MỰC CHUYÊN NGHIỆP -->
+    <footer style="background: var(--c-dark-console); color: #94A3B8; border-top: 2px solid rgba(255,255,255,0.08); padding: 60px 0 30px; margin-top: 60px;">
+        <div class="nav-container">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; margin-bottom: 48px;">
+                <!-- Cột 1: Thông tin hệ thống -->
+                <div>
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                        <div class="nav-brand-symbol" style="background: var(--c-primary); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px;">
+                            <svg viewBox="0 0 24 24" width="20" height="20" stroke="#FFF" fill="none" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <div style="font-family: var(--f-heading); font-size: 1.2rem; font-weight: 800; color: #FFFFFF;">
+                            STEM Robotic
+                        </div>
+                    </div>
+                    <p style="font-size: 0.88rem; line-height: 1.6; color: #94A3B8; margin-bottom: 16px;">
+                        Nền tảng Giáo dục Kỹ thuật STEM Robotics trực tuyến, tích hợp máy chấm tự động Judge Engine và quy trình kiểm duyệt video thực tế.
+                    </p>
+                    <div style="font-size: 0.82rem; color: #64748B;">
+                        Phiên bản hệ thống: <strong>v1.0.0 (STEM_RoboticDB)</strong>
+                    </div>
+                </div>
+
+                <!-- Cột 2: Lộ trình đào tạo -->
+                <div>
+                    <div style="font-family: var(--f-heading); font-size: 1rem; font-weight: 700; color: #FFFFFF; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">
+                        Lộ Trình Đào Tạo
+                    </div>
+                    <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;">
+                        <li><a href="<%= user ? '/student' : '/login' %>" style="color: #94A3B8;">1. Vi điều khiển Arduino &amp; I/O</a></li>
+                        <li><a href="<%= user ? '/student' : '/login' %>" style="color: #94A3B8;">2. Xe Tránh Vật Cản &amp; Cầu H L298N</a></li>
+                        <li><a href="<%= user ? '/student' : '/login' %>" style="color: #94A3B8;">3. Xe Cân Bằng 2 Bánh &amp; Thị Giác AI</a></li>
+                        <li><a href="/exam" style="color: #94A3B8;">4. Phòng Thi Trực Tuyến Đánh Giá Năng Lực</a></li>
+                    </ul>
+                </div>
+
+                <!-- Cột 3: Công nghệ & Tính năng -->
+                <div>
+                    <div style="font-family: var(--f-heading); font-size: 1rem; font-weight: 700; color: #FFFFFF; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">
+                        Công Nghệ &amp; Quy Chuẩn
+                    </div>
+                    <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;">
+                        <li><a href="#leaderboard" style="color: #94A3B8;">Bảng Xếp Hạng Thành Tích Lớp Học</a></li>
+                        <li><a href="#courses" style="color: #94A3B8;">Thư Viện Lộ Trình &amp; Học Liệu Số</a></li>
+                        <li><a href="javascript:void(0)" style="color: #94A3B8;">FastAPI Judge Engine Cô Lập</a></li>
+                        <li><a href="javascript:void(0)" style="color: #94A3B8;">7 Luồng Vận Hành Tự Động</a></li>
+                    </ul>
+                </div>
+
+                <!-- Cột 4: Đội ngũ & Đồ án -->
+                <div>
+                    <div style="font-family: var(--f-heading); font-size: 1rem; font-weight: 700; color: #FFFFFF; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">
+                        Đội Ngũ Đồ Án
+                    </div>
+                    <div style="font-size: 0.88rem; line-height: 1.6; color: #94A3B8;">
+                        <div style="color: #E2E8F0; font-weight: 700;">Nhóm Phát Triển A+</div>
+                        <div>• Trần Minh Nhật - Trưởng nhóm</div>
+                        <div>• Phạm Kỳ Hải - Đảm bảo chất lượng</div>
+                        <div>• Phạm Thị Hà Vy - Phân tích</div>
+                        <div>• Trần Thế Quân - Thiết kế</div>
+                        <div>• Nguyễn Thị Thanh Thảo - Chức năng</div>
+                        <div style="margin-top: 8px; color: #CBD5E1;">GVHD: <strong>TS. Đặng Hùng Vĩ</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dòng đáy Copyright & Trạng thái Server -->
+            <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 0.82rem;">
+                <div>
+                    STEM Robotic Edu © 2026. Chuẩn thiết kế Neo-Brutalist &amp; Bento Grid EdTech.
+                </div>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; color: #10B981; font-weight: 700;">
+                        <span class="telemetry-pulse"></span>
+                        HẠ TẦNG VẬN HÀNH 100%
+                    </span>
+                    <span>Port 3005 (Web) &amp; Port 5000 (Judge)</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Intersection Observer cho hiệu ứng nảy (Bouncy Reveal)
+        const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+        document.querySelectorAll('.bouncy-up').forEach(el => observer.observe(el));
+    </script>
+    <script src="/js/theme-engine.js"></script>
+</body>
+</html>
