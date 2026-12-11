@@ -186,7 +186,7 @@
       <!-- ========================================================================= -->
       <div id="view-project-workspace" class="dashboard-view" style="display: none;">
         <!-- Top Navigation: Breadcrumb & Nút Quay Lại -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
           <div style="font-size: 0.9rem; color: var(--c-text-dim); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <a href="javascript:void(0)" onclick="switchView('lotrinh')" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
@@ -201,6 +201,17 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             <span>← Quay Lại Danh Sách Lộ Trình</span>
           </button>
+        </div>
+
+        <!-- Thanh chọn nhanh Dự án thực hành ngay đầu Không gian làm bài duy nhất -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--c-surface); border: 2px solid var(--c-text-main); border-radius: 18px; padding: 14px 20px; margin-bottom: 22px; box-shadow: 3px 3px 0 var(--c-accent);">
+          <label for="selectProject" style="font-size: 0.9rem; font-weight: 800; color: var(--c-text-main); margin: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--c-primary)" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Chọn Dự án thực hành cần nộp:</span>
+          </label>
+          <select id="selectProject" name="maDuAn" class="form-control" style="flex: 1; min-width: 260px; font-weight: 700;" onchange="onProjectSelectChanged()">
+            <option value="">-- Đang tải danh sách dự án đã mở khóa --</option>
+          </select>
         </div>
 
         <!-- Thẻ Hero Bento Card: Thông Tin Dự Án -->
@@ -510,124 +521,6 @@
         <div id="libraryLecturesGrid" class="bento-grid" style="margin-bottom: 40px;">
           <p class="text-muted" style="grid-column: 1/-1; padding: 24px 0;">Đang nạp thư viện bài giảng video...</p>
         </div>
-      </div>
-
-      <!-- ========================================================================= -->
-      <!-- NỘP BÀI THỰC HÀNH ĐA PHƯƠNG TIỆN                                            -->
-      <!-- ========================================================================= -->
-      <div id="view-submission" class="dashboard-view">
-        <section id="submissionSection" class="card" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-text-main); margin-bottom: 40px;">
-          <div class="card-header">
-            <div>
-              <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: var(--c-primary); font-weight: 700; margin-bottom: 8px; display: inline-block;">
-                Không Gian Nộp Bài Thực Hành
-              </span>
-              <h2 class="card-title" style="font-size: 1.4rem;">Nộp Bài Thực Hành Đa Phương Tiện &amp; Thử Nghiệm Máy Chấm</h2>
-              <p class="card-subtitle">
-                Tải lên Tệp mã nguồn (.ino, .cpp, .py) hoặc dán code trực tiếp VÀ nhập Đường dẫn Video vận hành robot thực tế.
-              </p>
-            </div>
-            <span class="badge badge-primary">Auto Judge Engine</span>
-          </div>
-
-          <!-- Thanh Thao Tác Nhanh: Nạp Code Thử Nghiệm 1 Click -->
-          <div style="background: rgba(90, 82, 255, 0.05); border-bottom: 1.5px dashed rgba(11, 15, 25, 0.12); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--c-primary); display: flex; align-items: center; gap: 6px;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-                Phòng Lab Tự Học:
-              </span>
-              <span style="font-size: 0.82rem; color: var(--c-text-dim);">Nạp nhanh mã nguồn mẫu để thử nghiệm máy chấm</span>
-            </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="loadSampleCode(true)" style="background: rgba(4, 120, 87, 0.1); color: #047857; border-color: rgba(4, 120, 87, 0.3); font-weight: 700;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>Tải Code Mẫu Đạt 100%</span>
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="loadSampleCode(false)" style="background: rgba(220, 38, 38, 0.08); color: #DC2626; border-color: rgba(220, 38, 38, 0.25); font-weight: 700;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                <span>Tải Code Mẫu Lỗi (Test Bắt Lỗi)</span>
-              </button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="clearCodeWorkspace()" style="font-size: 0.8rem;">
-                <span>Xóa trắng</span>
-              </button>
-            </div>
-          </div>
-
-          <form id="submissionForm" enctype="multipart/form-data" style="padding: 24px;">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px;">
-              <div>
-                <div class="form-group">
-                  <label class="form-label" for="selectProject">1. Chọn Dự án thực hành cần nộp *</label>
-                  <select id="selectProject" name="maDuAn" class="form-control" required onchange="onProjectSelectChanged()">
-                    <option value="">-- Chọn dự án từ danh sách đã mở khóa --</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <div class="form-group">
-                  <label class="form-label" id="mainVideoUrlLabel" for="videoUrl">2. Đường dẫn Video vận hành robot thực tế *</label>
-                  <input type="url" id="videoUrl" name="videoUrl" class="form-control" placeholder="https://youtube.com/watch?v=... hoặc Google Drive / OneDrive" required>
-                  <div id="mainVideoLimitBadge" style="display:inline-block; margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim);">
-                    Không giới hạn thời gian nộp Video
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Bộ chọn ngôn ngữ lập trình cho Main Section 3 -->
-            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 16px; background: #F8FAFC; padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(11,15,25,0.08); flex-wrap: wrap;">
-              <span style="font-size: 0.82rem; font-weight: 800; color: var(--c-text-main);">Ngôn ngữ lập trình:</span>
-              <button type="button" id="mainLangBtn-py" class="btn btn-sm main-lang-btn" onclick="setMainLanguage('py')" style="padding: 4px 12px; font-weight: 700; border-radius: 20px; font-size: 0.78rem; background: var(--c-primary); color: #FFF; border: 1.5px solid var(--c-primary);">Python (.py)</button>
-              <button type="button" id="mainLangBtn-ino" class="btn btn-sm main-lang-btn" onclick="setMainLanguage('ino')" style="padding: 4px 12px; font-weight: 700; border-radius: 20px; font-size: 0.78rem; background: #FFF; color: var(--c-text-main); border: 1.5px solid rgba(11,15,25,0.15);">Arduino (.ino)</button>
-              <button type="button" id="mainLangBtn-cpp" class="btn btn-sm main-lang-btn" onclick="setMainLanguage('cpp')" style="padding: 4px 12px; font-weight: 700; border-radius: 20px; font-size: 0.78rem; background: #FFF; color: var(--c-text-main); border: 1.5px solid rgba(11,15,25,0.15);">C++ (.cpp)</button>
-            </div>
-
-            <!-- Khung Soạn Thảo & Tải Tệp Mã Nguồn Kết Hợp -->
-            <div class="form-group" style="margin-bottom: 20px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <label class="form-label" for="codeEditorArea" style="margin-bottom: 0;">
-                  3. Soạn thảo Mã Nguồn Hoặc Tải Tệp (.py / .ino / .cpp) *
-                </label>
-                <div style="display: flex; align-items: center; gap: 12px;">
-                  <span id="codeLangBadge" class="tech-chip" style="margin-bottom: 0; background: rgba(90, 82, 255, 0.12); color: var(--c-primary); font-size: 0.72rem;">Python 3.11</span>
-                  <label for="codeFile" class="btn btn-secondary btn-sm" style="cursor: pointer; margin-bottom: 0; font-size: 0.8rem; padding: 4px 12px;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    <span>Tải tệp từ máy...</span>
-                  </label>
-                  <input type="file" id="codeFile" name="codeFile" accept=".ino,.cpp,.py" style="display: none;" onchange="handleFileInputChanged(this)">
-                </div>
-              </div>
-
-              <!-- Editor Container -->
-              <div style="border: 2px solid var(--c-text-main); border-radius: var(--radius-input); overflow: hidden; background: #0B0F19;">
-                <div style="background: #151B28; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08);">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EF4444;"></span>
-                    <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #F59E0B;"></span>
-                    <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10B981;"></span>
-                    <span id="editorFilenameLabel" style="font-family: monospace; font-size: 0.78rem; color: #94A3B8; margin-left: 8px;">solution.py</span>
-                  </div>
-                  <span id="editorCharCount" style="font-family: monospace; font-size: 0.75rem; color: #64748B;">0 dòng · 0 ký tự</span>
-                </div>
-                <textarea id="codeEditorArea" name="codeText" class="form-control" rows="12" placeholder="// Viết mã nguồn Python / C++ / Arduino tại đây hoặc bấm 'Tải Code Mẫu' phía trên..." style="background: #0B0F19; color: #F4F6F8; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.92rem; line-height: 1.6; border: none; border-radius: 0; resize: vertical;" oninput="updateEditorStats()"></textarea>
-              </div>
-              <small id="fileSelectedNotice" style="display: block; margin-top: 6px; font-size: 0.8rem; color: var(--c-text-dim);">
-                Máy chấm Judge Engine (FastAPI cổng 5000) sẽ tự động biên dịch, chạy cô lập và đối chiếu toàn bộ TestCase (NFR-01 &lt; 10s).
-              </small>
-            </div>
-
-            <div id="submitAlert" style="display:none; padding: 14px 18px; border-radius: var(--radius-input); font-size: 0.88rem; margin-bottom: 20px;"></div>
-
-            <div>
-              <button type="submit" id="btnSubmit" class="btn-playful btn-playful-primary magnet-btn" style="width: 100%; padding: 16px; font-size: 1.05rem;">
-                <span>Gửi Bài Thực Hành &amp; Kích Hoạt Máy Chấm Tự Động</span>
-                <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-            </div>
-          </form>
-        </section>
       </div>
 
       <!-- ========================================================================= -->
@@ -1010,12 +903,19 @@
       'lotrinh': { elId: 'view-lotrinh', title: 'Lộ trình Đào tạo Robotics & Dự Án Thực Hành' },
       'project-workspace': { elId: 'view-project-workspace', title: 'Không Gian Bài Tập & Nộp Bài Chi Tiết' },
       'library': { elId: 'view-library', title: 'Thư Viện Bài Giảng Video & Code Mẫu' },
-      'submission': { elId: 'view-submission', title: 'Nộp Bài Thực Hành Đa Phương Tiện' },
+      'submission': { elId: 'view-project-workspace', title: 'Nộp Bài Thực Hành & Không Gian Làm Bài' },
       'judge': { elId: 'view-judge', title: 'Khoang Máy Chấm Tự Động & Log Lỗi' },
       'lookup': { elId: 'view-lookup', title: 'Trạm Tra Cứu Linh Kiện & Gỡ Lỗi Nhanh' },
       'history': { elId: 'view-history', title: 'Lịch Sử Nộp Bài & Bảng Điểm' },
       'exams': { elId: 'view-exams', title: 'Danh Sách Kỳ Thi Trực Tuyến (KTĐG.02)' }
     };
+
+    function getFirstUnlockedProjectId() {
+      const select = document.getElementById('selectProject');
+      if (!select) return null;
+      const firstValid = Array.from(select.options).find(opt => opt.value && !opt.disabled);
+      return firstValid ? parseInt(firstValid.value, 10) : null;
+    }
 
     function switchView(viewName) {
       if (!studentViews[viewName]) viewName = 'lotrinh';
@@ -1040,16 +940,17 @@
         breadcrumb.textContent = target.title;
       }
 
-      // 4. Tô sáng (highlight) menu bên trái
+      // 4. Tô sáng (highlight) menu bên trái (gộp project-workspace với mục Nộp bài thực hành)
+      const navMatchView = (viewName === 'project-workspace') ? 'submission' : viewName;
       document.querySelectorAll('.sidebar-nav-link').forEach(link => {
         link.classList.remove('active');
-        if (link.getAttribute('data-view') === viewName) {
+        if (link.getAttribute('data-view') === navMatchView) {
           link.classList.add('active');
         }
       });
       document.querySelectorAll('.sidebar-sub-link').forEach(subLink => {
         subLink.classList.remove('active');
-        if (subLink.getAttribute('data-view') === viewName) {
+        if (subLink.getAttribute('data-view') === navMatchView) {
           subLink.classList.add('active');
         }
       });
@@ -1060,6 +961,19 @@
       }
 
       // 6. Tải dữ liệu tương ứng nếu cần
+      if (viewName === 'submission') {
+        // Nếu học sinh bấm thẳng "Nộp bài thực hành" mà chưa mở dự án nào → tự mở dự án đang mở khóa đầu tiên
+        if (currentWsProjectData && currentWsProjectData.MaDuAn) {
+          const sel = document.getElementById('selectProject');
+          if (sel) sel.value = String(currentWsProjectData.MaDuAn);
+        } else {
+          const firstId = getFirstUnlockedProjectId();
+          if (firstId) {
+            openProjectWorkspace(firstId);
+            return;
+          }
+        }
+      }
       if (viewName === 'library' && typeof loadLibraryLectures === 'function') {
         loadLibraryLectures();
       }
@@ -1665,6 +1579,11 @@ else:
           document.getElementById('studentProgressBar').style.width = pct + '%';
         }
 
+        // Đồng bộ lựa chọn hiện tại trên thanh chọn dự án #selectProject
+        if (currentWsProjectData && currentWsProjectData.MaDuAn) {
+          select.value = String(currentWsProjectData.MaDuAn);
+        }
+
         // Chỉ tự động mở dự án từ tham số URL ?project=ID MỘT LẦN DUY NHẤT khi vừa tải trang
         // (tránh ghi đè kết quả chấm & khung nộp bổ sung Video khi làm mới danh sách nền)
         if (!window._handledInitialProjectParam) {
@@ -1676,6 +1595,9 @@ else:
             const pParam = urlParams.get('project');
             if (pParam) {
               openProjectWorkspace(pParam);
+            } else if (document.getElementById('view-project-workspace')?.classList.contains('active') && !currentWsProjectData) {
+              const firstId = getFirstUnlockedProjectId();
+              if (firstId) openProjectWorkspace(firstId);
             }
           }
         }
@@ -1931,28 +1853,37 @@ if __name__ == '__main__':
       });
     }
 
-    function injectHubCodeToSubmission() {
+    async function injectHubCodeToSubmission() {
       if (!activeHubMaterial || !activeHubMaterial._sampleCode) return;
+      const sampleCode = activeHubMaterial._sampleCode;
+      const sampleFile = activeHubMaterial._filename || 'solution.py';
+      const targetProjId = activeHubMaterial.MaDuAn || (currentWsProjectData && currentWsProjectData.MaDuAn) || getFirstUnlockedProjectId();
+      const matTitle = activeHubMaterial.TenHocLieu;
       closeLearningHubModal();
-      switchView('submission');
 
-      const editor = document.getElementById('codeEditorArea');
-      const filenameLabel = document.getElementById('editorFilenameLabel');
-      const videoInput = document.getElementById('videoUrl');
+      if (targetProjId) {
+        await openProjectWorkspace(targetProjId);
+      } else {
+        switchView('submission');
+      }
+
+      const editor = document.getElementById('wsCodeEditor');
+      const filenameLabel = document.getElementById('wsEditorFilename');
+      const videoInput = document.getElementById('wsVideoUrl');
 
       if (editor) {
-        editor.value = activeHubMaterial._sampleCode;
-        updateEditorStats();
+        editor.value = sampleCode;
+        updateWsEditorStats();
       }
       if (filenameLabel) {
-        filenameLabel.textContent = activeHubMaterial._filename || 'solution.py';
+        filenameLabel.textContent = sampleFile;
       }
       if (videoInput && !videoInput.value) {
         videoInput.value = 'https://youtu.be/sample-robot-demo-stem2026';
       }
 
       if (window.showToast) {
-        window.showToast(`Đã nạp mã nguồn "${activeHubMaterial.TenHocLieu}" vào khung nộp bài! Bạn có thể bấm gửi bài ngay.`, 'success');
+        window.showToast(`Đã nạp mã nguồn "${matTitle}" vào khung nộp bài! Bạn có thể bấm gửi bài ngay.`, 'success');
       }
     }
 
@@ -1971,7 +1902,6 @@ if __name__ == '__main__':
     // HỆ THỐNG MÃ NGUỒN MẪU ĐA NGÔN NGỮ (PYTHON, ARDUINO .INO, C++ .CPP)
     // =========================================================================
     let currentWsLang = 'py';
-    let currentMainLang = 'py';
 
     const ALL_PROJECT_SAMPLE_CODES = {
       1: {
@@ -2361,29 +2291,6 @@ int main() {
       }
     };
 
-    function setMainLanguage(lang) {
-      currentMainLang = lang || 'py';
-      ['py', 'ino', 'cpp'].forEach(l => {
-        const btn = document.getElementById('mainLangBtn-' + l);
-        if (btn) {
-          if (l === currentMainLang) {
-            btn.style.background = 'var(--c-primary)';
-            btn.style.color = '#FFF';
-            btn.style.borderColor = 'var(--c-primary)';
-          } else {
-            btn.style.background = '#FFF';
-            btn.style.color = 'var(--c-text-main)';
-            btn.style.borderColor = 'rgba(11,15,25,0.15)';
-          }
-        }
-      });
-      const langBadge = document.getElementById('codeLangBadge');
-      if (langBadge) {
-        langBadge.textContent = currentMainLang === 'py' ? 'Python 3.11' : (currentMainLang === 'ino' ? 'Arduino Uno (.ino)' : 'C++ 17 GCC');
-      }
-      loadSampleCode(true);
-    }
-
     function setWsLanguage(lang) {
       currentWsLang = lang || 'py';
       ['py', 'ino', 'cpp'].forEach(l => {
@@ -2403,107 +2310,10 @@ int main() {
       loadWsSampleCode(true);
     }
 
-    function loadSampleCode(isPass) {
-      const select = document.getElementById('selectProject');
-      const editor = document.getElementById('codeEditorArea');
-      const filenameLabel = document.getElementById('editorFilenameLabel');
-      const videoInput = document.getElementById('videoUrl');
-      const langBadge = document.getElementById('codeLangBadge');
-
-      const projId = select.value ? parseInt(select.value) : 1;
-      if (!select.value && select.options.length > 1) {
-        select.selectedIndex = 1;
-      }
-
-      const projectSamples = ALL_PROJECT_SAMPLE_CODES[projId] || ALL_PROJECT_SAMPLE_CODES[1];
-      const langSamples = projectSamples[currentMainLang] || projectSamples['py'];
-      const ext = currentMainLang === 'ino' ? 'ino' : (currentMainLang === 'cpp' ? 'cpp' : 'py');
-
-      if (editor) {
-        editor.value = isPass ? langSamples.pass : langSamples.fail;
-        updateEditorStats();
-      }
-      if (filenameLabel) {
-        filenameLabel.textContent = isPass ? `solution_project_${projId}.${ext}` : `error_test_project_${projId}.${ext}`;
-      }
-      if (videoInput && !videoInput.value) {
-        videoInput.value = 'https://youtu.be/sample-robot-demo-stem2026';
-      }
-      if (langBadge) {
-        langBadge.textContent = currentMainLang === 'py' ? 'Python 3.11' : (currentMainLang === 'ino' ? 'Arduino Uno (.ino)' : 'C++ 17 GCC');
-      }
-
-      if (window.showToast) {
-        window.showToast(isPass ? `Đã nạp Code Mẫu [${ext.toUpperCase()}] Đạt 100% TestCase! Bấm gửi bài để kiểm chứng.` : `Đã nạp Code Mẫu [${ext.toUpperCase()}] Lỗi! Bấm gửi bài để quan sát bộ phân tích lỗi DF-04.`, isPass ? 'success' : 'warning');
-      }
-    }
-
-    function clearCodeWorkspace() {
-      const editor = document.getElementById('codeEditorArea');
-      const fileInput = document.getElementById('codeFile');
-      const filenameLabel = document.getElementById('editorFilenameLabel');
-      const ext = currentMainLang === 'ino' ? 'ino' : (currentMainLang === 'cpp' ? 'cpp' : 'py');
-      if (editor) editor.value = '';
-      if (fileInput) fileInput.value = '';
-      if (filenameLabel) filenameLabel.textContent = `solution.${ext}`;
-      updateEditorStats();
-    }
-
-    function updateEditorStats() {
-      const editor = document.getElementById('codeEditorArea');
-      const stats = document.getElementById('editorCharCount');
-      if (!editor || !stats) return;
-      const text = editor.value;
-      const lines = text ? text.split('\\n').length : 0;
-      stats.textContent = `${lines} dòng · ${text.length} ký tự`;
-    }
-
-    function handleFileInputChanged(input) {
-      if (!input.files || input.files.length === 0) return;
-      const file = input.files[0];
-      const filenameLabel = document.getElementById('editorFilenameLabel');
-      const notice = document.getElementById('fileSelectedNotice');
-      if (filenameLabel) filenameLabel.textContent = file.name;
-      if (notice) notice.innerHTML = `Đã chọn tệp: <strong>${file.name}</strong> (${(file.size / 1024).toFixed(1)} KB). Nội dung tệp đã được đồng bộ vào khung soạn thảo bên dưới.`;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const editor = document.getElementById('codeEditorArea');
-        if (editor) {
-          editor.value = e.target.result;
-          updateEditorStats();
-        }
-      };
-      reader.readAsText(file);
-    }
-
     function onProjectSelectChanged() {
       const select = document.getElementById('selectProject');
-      const filenameLabel = document.getElementById('editorFilenameLabel');
-      const ext = currentMainLang === 'ino' ? 'ino' : (currentMainLang === 'cpp' ? 'cpp' : 'py');
-      if (select && filenameLabel) {
-        filenameLabel.textContent = `solution_project_${select.value || '1'}.${ext}`;
-      }
-      // Cập nhật chế độ giới hạn thời gian nộp Video cho form Nộp bài chính
-      const selectedOpt = select && select.options[select.selectedIndex];
-      const videoLimit = selectedOpt && selectedOpt.dataset.videoLimit ? parseInt(selectedOpt.dataset.videoLimit, 10) : 0;
-      const videoInput = document.getElementById('videoUrl');
-      const videoLabel = document.getElementById('mainVideoUrlLabel');
-      const videoBadge = document.getElementById('mainVideoLimitBadge');
-      if (videoLimit > 0) {
-        if (videoInput) videoInput.required = false;
-        if (videoLabel) videoLabel.textContent = `2. Đường dẫn Video vận hành robot (có thể nộp bổ sung trong ${videoLimit} phút sau khi Code đạt)`;
-        if (videoBadge) {
-          videoBadge.textContent = `Giới hạn nộp Video: ${videoLimit} phút (không bắt buộc dán ngay lúc nộp Code)`;
-          videoBadge.style.color = '#92400E';
-        }
-      } else {
-        if (videoInput) videoInput.required = true;
-        if (videoLabel) videoLabel.textContent = '2. Đường dẫn Video vận hành robot thực tế *';
-        if (videoBadge) {
-          videoBadge.textContent = 'Không giới hạn thời gian nộp Video (bắt buộc nộp kèm Video)';
-          videoBadge.style.color = 'var(--c-text-dim)';
-        }
+      if (select && select.value) {
+        openProjectWorkspace(select.value);
       }
     }
 
@@ -2693,6 +2503,12 @@ int main() {
 
         const p = data.project;
         currentWsProjectData = p;
+
+        // Đồng bộ thanh chọn dự án ở đầu Không gian làm bài
+        const projectSelector = document.getElementById('selectProject');
+        if (projectSelector) {
+          projectSelector.value = String(p.MaDuAn);
+        }
 
         // Cập nhật Breadcrumb & Header
         document.getElementById('wsLoTrinhBreadcrumb').textContent = `Lộ trình #${p.ThuTuHoc || 1}: ${p.TenLoTrinh || 'Robotics'}`;
@@ -2999,9 +2815,28 @@ int main() {
             });
           }
 
-          // Cập nhật lại điểm trên header workspace
+          // Cập nhật lại điểm trên header workspace & đồng bộ sang Khoang máy chấm
           document.getElementById('wsCurrentScore').textContent = (result.diemCode !== undefined ? result.diemCode : '--') + ' / 10đ';
           document.getElementById('wsCurrentStatus').textContent = result.trangThai || 'Đã nộp bài';
+
+          const metricScoreEl = document.getElementById('metricScore');
+          const metricResultEl = document.getElementById('metricResult');
+          const metricStatusEl = document.getElementById('metricStatus');
+          const consoleLogEl = document.getElementById('consoleLog');
+          const consoleBadgeEl = document.getElementById('consoleStatusBadge');
+          if (metricScoreEl) metricScoreEl.textContent = (result.diemCode !== undefined ? result.diemCode : '--') + ' / 10';
+          if (metricResultEl) metricResultEl.textContent = result.ketQuaCode || (isQualified ? 'Đạt' : 'Không đạt');
+          if (metricStatusEl) metricStatusEl.textContent = evalDisplayStatus;
+          if (consoleLogEl) consoleLogEl.textContent = result.logLoi || 'Biên dịch hoàn tất. Không có log lỗi cú pháp.';
+          if (consoleBadgeEl) {
+            consoleBadgeEl.className = isQualified ? 'badge badge-success' : 'badge badge-danger';
+            consoleBadgeEl.textContent = isQualified ? 'Đạt ngưỡng DF-01 (≥ 8.0đ)' : 'Chưa đạt ngưỡng';
+          }
+          if (result.choBoSungVideo && result.hanNopVideo) {
+            showVideoSupplementBox('judge', result.maBaiNop, result.hanNopVideo, result.thoiGianNopVideoPhut);
+          } else {
+            hideVideoSupplementBox('judge');
+          }
 
           loadLoTrinhAndProjects();
           loadMySubmissions();
@@ -3040,109 +2875,6 @@ int main() {
         performLookup(true);
       }
     }
-
-    // 2. Xử lý form nộp bài (XLBN.01 & DF-01)
-    document.getElementById('submissionForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const form = e.target;
-      const btn = document.getElementById('btnSubmit');
-      const alertBox = document.getElementById('submitAlert');
-      const codeEditor = document.getElementById('codeEditorArea');
-      const fileInput = document.getElementById('codeFile');
-      const select = document.getElementById('selectProject');
-
-      const formData = new FormData(form);
-
-      // Nếu học sinh gõ code trực tiếp và chưa chọn file rời trên máy tính
-      if (codeEditor && codeEditor.value.trim() && (!fileInput.files || fileInput.files.length === 0)) {
-        const pId = select.value || '1';
-        const filename = document.getElementById('editorFilenameLabel').textContent || `solution_${pId}.py`;
-        const blob = new Blob([codeEditor.value], { type: 'text/plain;charset=utf-8' });
-        formData.set('codeFile', blob, filename);
-      }
-
-      btn.disabled = true;
-      btn.innerHTML = 'Đang biên dịch &amp; chấm TestCase...';
-      alertBox.style.display = 'none';
-
-      const consoleBadge = document.getElementById('consoleStatusBadge');
-      consoleBadge.className = 'badge badge-warning';
-      consoleBadge.textContent = 'Máy chấm đang chạy...';
-
-      document.getElementById('metricScore').textContent = 'Chấm...';
-      document.getElementById('metricResult').textContent = 'Đang xử lý';
-      document.getElementById('metricStatus').textContent = 'Đang chấm';
-      document.getElementById('consoleLog').textContent = 'Đang chuyển mã nguồn tới Judge Engine (cổng 5000) và đối chiếu bộ TestCase...';
-
-      try {
-        const res = await fetch('/api/submissions', {
-          method: 'POST',
-          headers: { 'x-user-id': currentStudentId },
-          body: formData
-        });
-        const result = await res.json();
-
-        alertBox.style.display = 'block';
-
-        if (result.success) {
-          const isQualifiedMain = Boolean(result.datDieuKienCode ?? result.passedAll);
-          alertBox.style.background = isQualifiedMain ? 'var(--c-success-bg)' : 'var(--c-warning-bg)';
-          alertBox.style.color = isQualifiedMain ? '#047857' : '#B45309';
-          alertBox.style.border = '1px solid ' + (isQualifiedMain ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 184, 0, 0.3)');
-          alertBox.innerHTML = `<strong>${result.message}</strong>`;
-
-          document.getElementById('metricScore').textContent = (result.diemCode !== undefined ? result.diemCode : '--') + ' / 10';
-          document.getElementById('metricResult').textContent = result.ketQuaCode || (isQualifiedMain ? 'Đạt' : 'Không đạt');
-          const mainDisplayStatus = result.choBoSungVideo
-            ? 'Chờ bổ sung Video'
-            : (isQualifiedMain ? 'Chờ duyệt Video (DF-01)' : (result.trangThai || 'Chưa đạt — Cần sửa code'));
-          document.getElementById('metricStatus').textContent = mainDisplayStatus;
-
-          if (result.choBoSungVideo && result.hanNopVideo) {
-            showVideoSupplementBox('judge', result.maBaiNop, result.hanNopVideo, result.thoiGianNopVideoPhut);
-          } else {
-            hideVideoSupplementBox('judge');
-          }
-
-          if (isQualifiedMain) {
-            consoleBadge.className = 'badge badge-success';
-            consoleBadge.textContent = 'Đạt ngưỡng DF-01 (≥ 8.0đ)';
-          } else {
-            consoleBadge.className = 'badge badge-danger';
-            consoleBadge.textContent = 'Chưa đạt ngưỡng';
-          }
-
-          document.getElementById('consoleLog').textContent = result.logLoi || 'Biên dịch hoàn tất. Không có log lỗi cú pháp.';
-
-          loadLoTrinhAndProjects();
-          loadMySubmissions();
-
-          // Chuyển sang Khoang máy chấm hiển thị kết quả & Telemetry log
-          setTimeout(() => {
-            switchView('judge');
-            if (window.showToast) {
-              window.showToast(result.passedAll ? 'Mã nguồn đạt 100% TestCase!' : 'Chưa đạt TestCase, hãy xem chi tiết Log lỗi.', result.passedAll ? 'success' : 'warning');
-            }
-          }, 500);
-        } else {
-          alertBox.style.background = 'var(--c-error-bg)';
-          alertBox.style.color = 'var(--c-error)';
-          alertBox.style.border = '1px solid rgba(239, 68, 68, 0.3)';
-          alertBox.innerHTML = `<strong>Lỗi nộp bài:</strong> ${result.message}`;
-          consoleBadge.className = 'badge badge-danger';
-          consoleBadge.textContent = 'Lỗi nộp bài';
-        }
-
-      } catch (err) {
-        alertBox.style.display = 'block';
-        alertBox.style.background = 'var(--c-error-bg)';
-        alertBox.style.color = 'var(--c-error)';
-        alertBox.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `Gửi Bài Thực Hành &amp; Kích Hoạt Máy Chấm Tự Động <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-      }
-    });
 
     // 3. Tải lịch sử bài nộp của học sinh (KQBN.02)
     async function loadMySubmissions() {
