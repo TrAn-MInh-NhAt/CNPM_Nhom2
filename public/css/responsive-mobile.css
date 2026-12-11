@@ -270,7 +270,7 @@
     white-space: nowrap;
   }
 
-  /* --- 3.9 Bảng Vinh Danh (Wall of Fame) & rank-list --- */
+  /* --- 3.9 Bảng Xếp Hạng (Leaderboard) & rank-list --- */
   .rank-item {
     padding: 14px 0;
     flex-wrap: wrap;

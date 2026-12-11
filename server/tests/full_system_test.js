@@ -1,7 +1,7 @@
 /**
  * full_system_test.js
  * Kịch bản kiểm thử tự động toàn diện cho hệ thống STEM Robotic Edu.
- * Bao phủ 27/27 mô đun IPO và 7 luồng tự động hóa (DF-01 đến DF-07).
+ * Bao phủ 25/25 mô đun IPO và 7 luồng tự động hóa (DF-01 đến DF-07).
  *
  * Chạy lệnh:
  *   node server/tests/full_system_test.js
@@ -83,7 +83,7 @@ function makeHttpRequest(options, postData = null) {
 async function runAllTests() {
   console.log(`${C.bold}${C.magenta}========================================================================`);
   console.log(`       STEM ROBOTIC EDU — BỘ KIỂM THỬ KHÉP KÍN TOÀN HỆ THỐNG           `);
-  console.log(`                 27/27 MÔ ĐUN IPO & 7 LUỒNG TỰ ĐỘNG                     `);
+  console.log(`                 25/25 MÔ ĐUN IPO & 7 LUỒNG TỰ ĐỘNG                     `);
   console.log(`========================================================================${C.reset}`);
 
   let pool;

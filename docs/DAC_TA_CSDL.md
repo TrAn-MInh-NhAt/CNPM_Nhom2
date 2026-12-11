@@ -1,19 +1,19 @@
-# ĐẶC TẢ CƠ SỞ DỮ LIỆU — StemRoboticDB_V2
+# ĐẶC TẢ CƠ SỞ DỮ LIỆU — STEM_RoboticDB
 
-> **Môn học:** Lập trình Web  
-> **Trường:** Đại học Sư phạm – Đại học Đà Nẵng  
-> **Nhánh:** `feature/quan-csdl-hethong`  
-> **Tác giả:** Trần Thế Quân  
+> **Học phần:** Công nghệ phần mềm (`cnpm 23-0101 t2-1234`)  
+> **Trường:** Đại học Sư phạm – Đại học Đà Nẵng (Khoa Toán - Tin)  
+> **Giảng viên hướng dẫn:** **TS. Vũ Thị Trà**  
+> **Phụ trách CSDL:** Phạm Kỳ Hải — Nhóm 2 (`23SPT`)  
 > **Hệ quản trị:** Microsoft SQL Server (`localhost\SQLEXPRESS`)  
-> **Nguồn tham chiếu:** `database_schema.sql`, `Bang_Xac_Dinh_Phan_He_STEM_Robotic_Update_Format.pdf`
+> **Nguồn tham chiếu:** `database_schema.sql`, `PRODUCT.md`
 
 ---
 
 ## 1. Tổng quan lược đồ
 
 ```
-StemRoboticDB_V2 gồm 14 bảng (12 bảng nghiệp vụ chính + LopHoc + BinhLuanThaoLuan)
-Chuẩn hoá: BCNF — mọi phụ thuộc hàm đều bởi khoá chính
+STEM_RoboticDB gồm 12 bảng chuẩn hóa theo kiến trúc 25 mô-đun (11 bảng nghiệp vụ + LopHoc)
+Chuẩn hoá: BCNF — mọi phụ thuộc hàm đều xác định bởi khoá chính
 Mã hoá: NVARCHAR cho tiếng Việt, VARCHAR cho code/email/path
 ```
 
@@ -23,9 +23,11 @@ Mã hoá: NVARCHAR cho tiếng Việt, VARCHAR cho code/email/path
 NguoiDung ──< LopHoc (MaGiaoVienCN)
 NguoiDung ──< KhoaHocLoTrinh (MaNguoiTao)
 NguoiDung ──< HocLieu
+KhoaHocLoTrinh ──< HocLieu
 NguoiDung ──< DuAnBaiTap
-DuAnBaiTap ──< DuAnBaiTap (self-ref: MaDuAnTienQuyet)  ← QLDA.02
-DuAnBaiTap ──< TestCase (CASCADE DELETE)
+KhoaHocLoTrinh ──< DuAnBaiTap
+DuAnBaiTap ──< DuAnBaiTap (self-ref: MaDuAnTienQuyet)  ← QLDA.02 / DF-02
+DuAnBaiTap ──< TestCase (ON DELETE CASCADE)
 NguoiDung ──< BaiThi
 NguoiDung ──< BaiNop
 DuAnBaiTap ──< BaiNop
@@ -33,11 +35,6 @@ BaiThi ──< BaiNop
 BaiNop ──< KetQuaDiem (1:1 UNIQUE)
 MayCham ──< KetQuaDiem
 NguoiDung ──< KetQuaDiem (GV duyệt video)
-NguoiDung ──< NoiDungCongDong
-DuAnBaiTap ──< NoiDungCongDong
-BaiNop ──< NoiDungCongDong  ← Wall of Fame
-NoiDungCongDong ──< BinhLuanThaoLuan (CASCADE DELETE)
-NguoiDung ──< BinhLuanThaoLuan
 NguoiDung ──< HoTroThongBao  ← HTTB.01, HTTB.02
 NguoiDung ──< BaoCaoThongKe
 ```
@@ -142,6 +139,7 @@ NguoiDung ──< BaoCaoThongKe
 | `NgayGiao` | DATETIME | NOT NULL | `CURRENT_TIMESTAMP` | Ngày giao bài |
 | `HanNop` | DATETIME | NOT NULL | — | Deadline nộp bài |
 | `CapDo` | NVARCHAR(50) | NOT NULL | `'Cơ bản'` | Cơ bản / Nâng cao |
+| `ThoiGianNopVideoPhut` | INT | NULL | — | Số phút giới hạn nộp bổ sung Video sau khi Code đạt (không `DEFAULT`; `NULL`/`0` = không giới hạn) |
 | `TrangThai` | NVARCHAR(30) | NOT NULL | `'Đang mở'` | Đang mở / Đã đóng / Bị khoá |
 
 > **QLDA.02 — Mở khoá thử thách nâng cao (DF-02):**  
@@ -211,7 +209,8 @@ NguoiDung ──< BaoCaoThongKe
 | `VideoVanHanh` | VARCHAR(255) | NULL | — | Video vận hành robot (NULL với bài thi, bắt buộc dự án) |
 | `SoLanChuyenTabHS` | INT | NOT NULL | `0` | **DF-06:** Đếm số lần chuyển tab của từng HS |
 | `ThoiGianNop` | DATETIME | NOT NULL | `CURRENT_TIMESTAMP` | Thời điểm nộp |
-| `TrangThai` | NVARCHAR(30) | NOT NULL | `'Đang chấm'` | Đang chấm / Chờ duyệt Video / Đã chốt điểm |
+| `HanNopVideo` | DATETIME | NULL | — | Hạn chót nộp bổ sung Video (`DATEADD(MINUTE, ThoiGianNopVideoPhut, GETDATE())`) |
+| `TrangThai` | NVARCHAR(30) | NOT NULL | `'Đang chấm'` | Đang chấm / Chờ bổ sung Video / Chờ duyệt Video / Đã chốt điểm |
 
 ---
 
@@ -236,41 +235,7 @@ NguoiDung ──< BaoCaoThongKe
 
 ---
 
-### 2.11 `NoiDungCongDong` — Nội dung cộng đồng (ENT-09, ENT-10)
-
-**Liên quan mô đun:** TTCĐ.01, TTCĐ.02
-
-| Cột | Kiểu | Rỗng | Mặc định | Mô tả |
-|-----|------|------|----------|-------|
-| `MaNoiDung` | INT IDENTITY(1,1) | NOT NULL | — | **Khoá chính** |
-| `MaNguoiDung` | INT | NOT NULL | — | **FK → NguoiDung.MaNguoiDung** |
-| `MaDuAn` | INT | NULL | — | **FK → DuAnBaiTap.MaDuAn** |
-| `MaBaiNop` | INT | NULL | — | **FK → BaiNop.MaBaiNop** (Wall of Fame – TTCĐ.02) |
-| `TieuDe` | NVARCHAR(200) | NOT NULL | — | Tiêu đề topic / bài chia sẻ |
-| `NoiDung` | NVARCHAR(MAX) | NOT NULL | — | Nội dung (text, link video, code lỗi) |
-| `LoaiNoiDung` | NVARCHAR(50) | NOT NULL | `'Thảo luận'` | Thảo luận / Chia sẻ lỗi / Vinh danh |
-| `SoLuotBinhChon` | INT | NOT NULL | `0` | Số lượt bình chọn (chống vote ảo) |
-| `LuotThich` | INT | NOT NULL | `0` | Số lượt thích |
-| `TrangThai` | NVARCHAR(30) | NOT NULL | `'Đã duyệt'` | Chờ duyệt / Đã duyệt / Bị ẩn |
-| `NgayDang` | DATETIME | NOT NULL | `CURRENT_TIMESTAMP` | Ngày đăng |
-
----
-
-### 2.12 `BinhLuanThaoLuan` — Bình luận (ENT-10b)
-
-**Liên quan mô đun:** TTCĐ.01, TTCĐ.02
-
-| Cột | Kiểu | Rỗng | Mặc định | Mô tả |
-|-----|------|------|----------|-------|
-| `MaBinhLuan` | INT IDENTITY(1,1) | NOT NULL | — | **Khoá chính** |
-| `MaThaoLuan` | INT | NOT NULL | — | **FK → NoiDungCongDong.MaNoiDung** (ON DELETE CASCADE) |
-| `MaNguoiDung` | INT | NOT NULL | — | **FK → NguoiDung.MaNguoiDung** |
-| `NoiDung` | NVARCHAR(MAX) | NOT NULL | — | Nội dung bình luận |
-| `NgayTao` | DATETIME | NOT NULL | `CURRENT_TIMESTAMP` | Ngày tạo |
-
----
-
-### 2.13 `HoTroThongBao` — Hỗ trợ & Thông báo (ENT-11)
+### 2.11 `HoTroThongBao` — Hỗ trợ & Thông báo (ENT-11)
 
 **Liên quan mô đun:** **HTTB.01** (Quản lý Phản hồi Sự cố) + **HTTB.02** (Thông báo hệ thống)
 
@@ -291,7 +256,7 @@ NguoiDung ──< BaoCaoThongKe
 
 ---
 
-### 2.14 `BaoCaoThongKe` — Báo cáo / Thống kê (ENT-12)
+### 2.12 `BaoCaoThongKe` — Báo cáo / Thống kê (ENT-12)
 
 **Liên quan mô đun:** TKDL.01, TKDL.02, XBC.01, XBC.02
 
@@ -322,13 +287,11 @@ NguoiDung ──< BaoCaoThongKe
 | `MayCham` | `MaMayCham → tất cả; DiaChiAPI → tất cả` | `MaMayCham` | ✅ |
 | `BaiThi` | `MaBaiThi → tất cả cột` | `MaBaiThi` | ✅ |
 | `BaiNop` | `MaBaiNop → tất cả cột` | `MaBaiNop` | ✅ |
-| `KetQuaDiem` | `MaKetQua → tất cả; MaBaiNop → tất cả (UNIQUE)` | `MaKetQua` | ✅ |
-| `NoiDungCongDong` | `MaNoiDung → tất cả cột` | `MaNoiDung` | ✅ |
-| `BinhLuanThaoLuan` | `MaBinhLuan → tất cả cột` | `MaBinhLuan` | ✅ |
-| `HoTroThongBao` | `MaHoTro → tất cả cột` | `MaHoTro` | ✅ |
-| `BaoCaoThongKe` | `MaBaoCao → tất cả cột` | `MaBaoCao` | ✅ |
+| `KetQuaDiem` | `MaKetQua → tất cả; MaBaiNop → tất cả (UNIQUE)` | `MaKetQua` | Đạt |
+| `HoTroThongBao` | `MaHoTro → tất cả cột` | `MaHoTro` | Đạt |
+| `BaoCaoThongKe` | `MaBaoCao → tất cả cột` | `MaBaoCao` | Đạt |
 
-> **Kết luận:** Toàn bộ 14 bảng đạt chuẩn BCNF. Không có phụ thuộc bắc cầu hay phụ thuộc một phần. Mỗi thuộc tính phi khoá đều phụ thuộc đầy đủ vào khoá chính.
+> **Kết luận:** Toàn bộ 12 bảng trong `STEM_RoboticDB` đạt chuẩn BCNF. Không có phụ thuộc bắc cầu hay phụ thuộc một phần. Mỗi thuộc tính phi khoá đều phụ thuộc đầy đủ vào khoá chính.
 
 ---
 
@@ -382,12 +345,13 @@ ON DELETE CASCADE  -- Xoá dự án → tự xoá toàn bộ test case liên qua
 | MaNguoiDung | HoTen | Email | VaiTro | TrangThai |
 |-------------|-------|-------|--------|-----------|
 | 1 | Quản Trị Viên Hệ Thống | admin@stemrobotic.edu.vn | Admin | Đang hoạt động |
-| 2 | TS. Đặng Hùng Vĩ | gv.hungvi@stemrobotic.edu.vn | Giáo viên | Đang hoạt động |
+| 2 | TS. Vũ Thị Trà | vuthitra@stem.edu.vn | Giáo viên | Đang hoạt động |
 | 3 | Trần Minh Nhật | hs.minhnhat@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
 | 4 | Phạm Kỳ Hải | hs.kyhai@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
-| 5 | Phạm Thị Hà Vy | hs.havy@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
-| 6 | Trần Thế Quân | hs.thequan@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
-| 7 | Nguyễn Thị Thanh Thảo | hs.thanhthao@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
+| 5 | Hồ Khánh Quỳnh | hokhanhquynh@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
+| 6 | Phạm Thị Mỹ Lệ | phamthimyle@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
+| 7 | Nguyễn Thu Huyền | nguyenthuhuyen@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
+| 8 | Nguyễn Phú Hưng | nguyenphuhung@stemrobotic.edu.vn | Học sinh | Đang hoạt động |
 
 > Mật khẩu mặc định tất cả: `123456`
 
@@ -399,20 +363,22 @@ ON DELETE CASCADE  -- Xoá dự án → tự xoá toàn bộ test case liên qua
 
 ---
 
-## 6. Hướng dẫn chạy seed dữ liệu thông báo
+## 6. Hướng dẫn khởi tạo & nạp dữ liệu mẫu
 
 ```bash
-# Từ thư mục gốc dự án
-cd D:\tkw\StemRoboticEdu-main\StemRoboticEdu-main
-node server/seed_quan_thongbao.js
+# 1. Nạp lược đồ CSDL STEM_RoboticDB từ database_schema.sql
+sqlcmd -S "localhost\SQLEXPRESS" -E -i database_schema.sql
+
+# 2. Nạp giáo trình & tài khoản Nhóm 2 (23SPT)
+npm run seed
+node server/seed_team_data.js
 ```
 
 Script sẽ:
-1. Kết nối `StemRoboticDB_V2` trên `localhost\SQLEXPRESS`  
-2. Thêm 9 bản ghi mẫu vào `HoTroThongBao` (5 Thông báo + 4 Sự cố)  
-3. In bảng thống kê theo `LoaiThongTin` và `TrangThai`  
-4. An toàn với `IF NOT EXISTS` — chạy nhiều lần không bị lỗi trùng
+1. Kết nối `STEM_RoboticDB` trên `localhost\SQLEXPRESS`
+2. Nạp đầy đủ Lộ trình, Học liệu, Dự án, Test Case, Kỳ thi mẫu và tài khoản Nhóm 2 (`23SPT`)
+3. An toàn chạy lặp lại không bị trùng bản ghi
 
 ---
 
-*Tài liệu được tạo ngày 20/11/2026 — Trần Thế Quân — Nhánh `feature/quan-csdl-hethong`*
+*Tài liệu Đặc tả CSDL — Nhóm 2 (`23SPT`) — GVHD: TS. Vũ Thị Trà*

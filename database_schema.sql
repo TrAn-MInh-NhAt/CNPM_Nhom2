@@ -80,6 +80,7 @@ CREATE TABLE DuAnBaiTap (
     NgayGiao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     HanNop DATETIME NOT NULL,
     CapDo NVARCHAR(50) NOT NULL DEFAULT N'Cơ bản',
+    ThoiGianNopVideoPhut INT NULL, -- Số phút giới hạn nộp bổ sung Video sau khi Code đạt (NULL/0 = không giới hạn, KHÔNG đặt DEFAULT)
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đang mở'
 );
 
@@ -126,7 +127,8 @@ CREATE TABLE BaiNop (
     VideoVanHanh VARCHAR(255) NULL, -- [ĐÃ SỬA] Cho phép NULL khi làm Bài thi; bắt buộc qua API khi nộp Dự án (XLBN.01)
     SoLanChuyenTabHS INT NOT NULL DEFAULT 0, -- [ĐÃ SỬA] Đếm riêng số lần chuyển tab của từng học sinh (DF-06)
     ThoiGianNop DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đang chấm' -- Đang chấm, Chờ duyệt Video (DF-01), Đã chốt điểm
+    HanNopVideo DATETIME NULL, -- Hạn cuối nộp bổ sung Video (ThoiGianNop + ThoiGianNopVideoPhut * 60 * 1000) khi dự án cấu hình giới hạn
+    TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đang chấm' -- Đang chấm, Chờ bổ sung Video, Chờ duyệt Video (DF-01), Đã chốt điểm
 );
 
 -- 9. Bảng Kết quả / Điểm & Log Máy chấm (ENT-08)
@@ -176,7 +178,7 @@ GO
 -- ==========================================================
 INSERT INTO NguoiDung (HoTen, Email, MatKhau, VaiTro, Lop) VALUES
 (N'Quản Trị Viên Hệ Thống', 'admin@stemrobotic.edu.vn', '123456', N'Admin', NULL),
-(N'ThS. Vũ Thị Trà', 'vuthitra@stem.edu.vn', '123456', N'Giáo viên', NULL),
+(N'TS. Vũ Thị Trà', 'vuthitra@stem.edu.vn', '123456', N'Giáo viên', NULL),
 (N'Trần Minh Nhật', 'hs.minhnhat@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1'),
 (N'Phạm Kỳ Hải', 'hs.kyhai@stemrobotic.edu.vn', '123456', N'Học sinh', N'10/1'),
 (N'Hồ Khánh Quỳnh', 'hokhanhquynh@stem.edu.vn', '123456', N'Học sinh', N'10/1'),

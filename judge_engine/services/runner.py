@@ -1,3 +1,15 @@
+"""
+runner.py — Dịch vụ thực thi cô lập mã nguồn (STEM Robotic Judge Engine — cổng 5000).
+
+LƯU Ý PHÂN TÁCH TRÁCH NHIỆM KIẾN TRÚC:
+- Dịch vụ Python này CHỈ chịu trách nhiệm:
+    1. Nhận diện ngôn ngữ (.py / .ino / .cpp) và biên dịch / chạy cô lập từng Test Case
+       với giới hạn thời gian chuẩn `DEFAULT_TIME_LIMIT_MS = 3000` (3000 ms).
+    2. So sánh Output thực tế với Output chuẩn và trả về Log lỗi tiếng Việt dễ hiểu.
+- Điểm quyết định chính thức (`DiemCode`) và cờ đạt/chuyển bước `DF-01`
+  (`DiemCode >= 8.0`, không Error, không TLE > 3000ms) được tính tập trung và
+  thống nhất tại `src/services/codeSubmissionEvaluator.js` ở tầng Web Server Node.js.
+"""
 import asyncio
 import logging
 import os
@@ -7,8 +19,13 @@ import tempfile
 import time
 from typing import Any
 from services.error_analyzer import analyze
+from services.sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
+_sandbox = Sandbox()
+
+# Giới hạn thời gian chạy chuẩn đồng bộ với DEFAULT_TIME_LIMIT_MS = 3000 của codeSubmissionEvaluator.js
+DEFAULT_TIME_LIMIT_MS = 3000
 
 # ---------------------------------------------------------------------------
 # Language detection
@@ -31,63 +48,18 @@ def detect_language(filename: str) -> str:
 
 def run_python_code(code: str, input_data: str, time_limit_ms: int) -> dict:
     """
-    Chạy code Python với input_data, trả về {stdout, stderr, time_ms, success}.
-    Đảm bảo thời gian chạy tối đa < 10s (chống treo, timeout).
+    Chạy code Python trong Sandbox cô lập (chặn import os/subprocess/eval/open...)
+    với giới hạn thời gian chuẩn 3000ms (tối đa 10000ms theo NFR-01).
     """
-    # Ràng buộc timeout tối đa 10000ms theo đặc tả yêu cầu NFR-01
     capped_timeout_ms = min(max(time_limit_ms, 1000), 10000)
     timeout_seconds = capped_timeout_ms / 1000.0
-
-    result: dict[str, Any] = {
-        "stdout": "",
-        "stderr": "",
-        "time_ms": 0,
-        "success": False,
+    sb = _sandbox.run(code=code, lang="python", stdin=input_data, timeout=timeout_seconds)
+    return {
+        "stdout": sb.get("stdout", ""),
+        "stderr": sb.get("stderr", ""),
+        "time_ms": sb.get("time_ms", 0),
+        "success": bool(sb.get("success", False)),
     }
-
-    tmp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            suffix=".py",
-            delete=False,
-            encoding="utf-8",
-        ) as tmp:
-            tmp.write(code)
-            tmp_path = tmp.name
-
-        start = time.monotonic()
-        proc = subprocess.run(
-            ["python", tmp_path],
-            input=input_data,
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            encoding="utf-8",
-            errors="replace",
-        )
-        elapsed_ms = int((time.monotonic() - start) * 1000)
-
-        result["stdout"] = proc.stdout
-        result["stderr"] = proc.stderr
-        result["time_ms"] = elapsed_ms
-        result["success"] = (proc.returncode == 0)
-
-    except subprocess.TimeoutExpired:
-        result["stderr"] = f"Lỗi Time Limit Exceeded: Mã nguồn chạy quá thời gian cho phép ({capped_timeout_ms} ms)."
-        result["success"] = False
-        result["time_ms"] = capped_timeout_ms
-    except Exception as exc:
-        result["stderr"] = f"Lỗi thực thi (Runtime Error): {exc}"
-        result["success"] = False
-    finally:
-        if tmp_path and os.path.exists(tmp_path):
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
-
-    return result
 
 
 # ---------------------------------------------------------------------------
@@ -213,11 +185,11 @@ async def run_code(
     file_content: bytes,
     filename: str,
     test_cases: list[dict],
-    time_limit_ms: int = 5000,
+    time_limit_ms: int = DEFAULT_TIME_LIMIT_MS,
 ) -> dict:
     """
-    Chấm bài: detect ngôn ngữ → chạy từng test case → tính điểm → trả JSON kết quả.
-    Đạt chuẩn DF-01 & DF-04: Lưu LogLoi chi tiết, xác định passed_all (100% test case pass).
+    Thực thi cô lập từng Test Case và trả JSON kết quả + Log lỗi tiếng Việt.
+    Điểm quyết định chính thức & điều hướng DF-01 được tính thống nhất tại codeSubmissionEvaluator.js.
     """
     language = detect_language(filename)
     logs: list[str] = [f"=== STEM JUDGE ENGINE ==="]
@@ -315,14 +287,14 @@ async def run_code(
             }
         )
 
-    # Tính điểm theo cơ chế cộng dồn điểm trực tiếp từng Test Case đạt
+    # Điểm tham khảo theo từng Test Case đạt (điểm quyết định chính thức tính tại codeSubmissionEvaluator.js)
     max_score = round(total_weight, 2) if total_weight > 0 else 10.0
     total_score = round(passed_weight, 2)
     passed_all = (len(results) > 0 and all(r["passed"] for r in results))
 
     total_time_ms = sum(r["time_ms"] for r in results)
 
-    summary_log = f"\n=== KẾT QUẢ CHẤM: {total_score}/{max_score} điểm | {'ĐẠT 100% TEST CASE (Kích hoạt DF-01)' if passed_all else 'CHƯA ĐẠT 100%'} ==="
+    summary_log = f"\n=== KẾT QUẢ THỰC THI SANDBOX: {total_score}/{max_score} điểm ({sum(1 for r in results if r['passed'])}/{len(results)} Test Case đạt, giới hạn {time_limit_ms}ms) ==="
     logs.append(summary_log)
     full_log_str = "\n".join(logs)
 

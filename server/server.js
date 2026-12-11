@@ -40,6 +40,7 @@ app.use(session({
 }));
 
 // Static files
+app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use('/public', express.static(path.join(__dirname, '../public')));
 app.use('/css', express.static(path.join(__dirname, '../public/css')));
 app.use('/js', express.static(path.join(__dirname, '../public/js')));
@@ -49,6 +50,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/exam', examRoutes);
+app.use('/api/exams', examRoutes);
 app.use('/api/materials', materialsRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/judge', judgeProxyRoutes);
@@ -64,10 +66,21 @@ process.on('unhandledRejection', (reason, promise) => {
   console.error('⚠️ [Cảnh báo Hệ thống] Đã bắt UnhandledRejection:', reason);
 });
 
+// Tự động đảm bảo 2 cột giới hạn thời gian nộp Video tồn tại trên CSDL hiện có (an toàn, không mất dữ liệu)
+async function ensureVideoDeadlineSchema(pool) {
+  await pool.request().query(`
+    IF COL_LENGTH('dbo.DuAnBaiTap', 'ThoiGianNopVideoPhut') IS NULL
+      ALTER TABLE dbo.DuAnBaiTap ADD ThoiGianNopVideoPhut INT NULL;
+    IF COL_LENGTH('dbo.BaiNop', 'HanNopVideo') IS NULL
+      ALTER TABLE dbo.BaiNop ADD HanNopVideo DATETIME NULL;
+  `);
+}
+
 // Start server after DB connection
 (async () => {
   try {
-    await connectDB();
+    const pool = await connectDB();
+    await ensureVideoDeadlineSchema(pool);
     console.log('✅ Kết nối SQL Server thành công!');
     app.listen(PORT, () => {
       console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);

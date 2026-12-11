@@ -53,6 +53,17 @@ def analyze(
             "hint_vi": "",
         }
 
+    # --- Ưu tiên hiển thị trực tiếp thông báo Lỗi Bảo mật từ Sandbox ---
+    if re.search(r"Lỗi Bảo mật|Security Error", stderr, re.IGNORECASE):
+        sec_lines = [line.strip() for line in stderr.splitlines() if re.search(r"Lỗi Bảo mật|Security Error", line, re.IGNORECASE)]
+        message_vi = sec_lines[-1] if sec_lines else stderr.strip()
+        return {
+            "is_correct": False,
+            "score_pct": 0,
+            "message_vi": message_vi,
+            "hint_vi": hint or "Không sử dụng các thư viện/hàm thao tác hệ thống (os, subprocess, open, eval...) trong bài tập lập trình.",
+        }
+
     # --- Tìm thông báo lỗi phù hợp ---
     error_table = _PYTHON_ERRORS if lang == "python" else _CPP_ERRORS
     message_vi = ""

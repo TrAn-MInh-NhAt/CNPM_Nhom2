@@ -85,9 +85,15 @@
           </a>
         </li>
         <li class="sidebar-nav-item">
-          <a href="/exam" class="sidebar-nav-link" style="color: var(--c-secondary);">
+          <a href="javascript:void(0)" onclick="switchTeacherView('examManager')" data-view="examManager" class="sidebar-nav-link" style="color: var(--c-secondary);">
             <svg viewBox="0 0 24 24" style="stroke: var(--c-secondary);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Giám sát kỳ thi</span>
+            <span>Tổ chức &amp; Giám sát kỳ thi</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="openTeacherIssueModal()" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Báo cáo sự cố kỹ thuật</span>
           </a>
         </li>
 
@@ -352,6 +358,12 @@
               </div>
 
               <div class="form-group">
+                <label class="form-label" for="thoiGianNopVideoPhut">Giới hạn thời gian nộp Video (phút — tùy chỉnh)</label>
+                <input type="number" id="thoiGianNopVideoPhut" name="thoiGianNopVideoPhut" class="form-control" min="0" step="1" value="" placeholder="Nhập số phút tùy chỉnh (vd: 5, 10, 15...) hoặc để trống = không giới hạn">
+                <small style="font-size: 0.78rem; color: var(--c-text-dim);">Để trống (hoặc 0) = không giới hạn thời gian nộp Video. Nếu nhập số phút &gt; 0, học sinh được nộp Code trước và bổ sung Video trong đúng thời gian quy định sau khi Code đạt ≥ 8.0đ.</small>
+              </div>
+
+              <div class="form-group">
                 <label class="form-label" for="yeuCauDuAn">Yêu cầu &amp; Hướng dẫn thực hiện dự án *</label>
                 <textarea id="yeuCauDuAn" name="yeuCauDuAn" class="form-control" rows="4" placeholder="Mô tả chi tiết nguyên lý hoạt động, sơ đồ nối dây cảm biến, định dạng dữ liệu đầu vào và đầu ra cần xuất qua Serial/Console..." required></textarea>
               </div>
@@ -408,6 +420,38 @@
             </button>
           </div>
         </form>
+      </section>
+
+      <!-- Danh sách Dự án / Bài tập đã giao kèm nút Mở nhận bài / Đóng bài tập (QLDA.01) -->
+      <section class="card bouncy-up visible" style="border: 2px solid var(--c-text-main); margin-top: 24px;">
+        <div class="card-header">
+          <div>
+            <span class="tech-chip" style="background: rgba(4, 120, 87, 0.12); color: #047857; font-weight: 700; margin-bottom: 6px; display: inline-block;">Phân hệ 3 · Quản Lý Dự Án (QLDA.01)</span>
+            <h3 class="card-title">Danh Sách Bài Tập / Dự Án Đã Giao</h3>
+            <p class="card-subtitle">Chủ động Mở nhận bài hoặc Đóng bài tập (khóa chức năng nộp bài của học sinh) theo tiến độ giảng dạy.</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeacherProjectsTable()">Làm mới</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchTeacherView('examManager')">Sang Tổ chức Kỳ thi →</button>
+          </div>
+        </div>
+        <div class="table-responsive" style="margin-top: 12px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Tên Bài Tập / Dự Án</th>
+                <th>Cấp Độ</th>
+                <th>Hạn Nộp</th>
+                <th>Trạng Thái</th>
+                <th style="text-align: right;">Đóng / Mở Nhận Bài</th>
+              </tr>
+            </thead>
+            <tbody id="teacherProjectsTableBody">
+              <tr><td colspan="6" class="text-muted" style="text-align:center; padding: 20px;">Đang tải danh sách bài tập đã giao...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
 
@@ -683,7 +727,7 @@
               Lớp 10/1 · Chuyên STEM Robotic (2025 - 2026)
             </h2>
             <p style="font-size: 0.95rem; color: #E0E7FF; margin-bottom: 0;">
-              Giáo viên chủ nhiệm: <strong>ThS. Vũ Thị Trà</strong> · Đơn vị: Trường THPT Chuyên STEM
+              Giáo viên chủ nhiệm: <strong>TS. Vũ Thị Trà</strong> · Đơn vị: Trường THPT Chuyên STEM
             </p>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="loadClassRoster()">
@@ -712,7 +756,7 @@
         </div>
         <div class="bento-card" style="padding: 20px;">
           <div style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase;">Xác thực thẻ học sinh</div>
-          <div id="classCardVerifiedCount" style="font-size: 2rem; font-weight: 800; color: #047857; margin: 6px 0;">5 / 5 thẻ</div>
+          <div id="classCardVerifiedCount" style="font-size: 2rem; font-weight: 800; color: #047857; margin: 6px 0;">6 / 6 thẻ</div>
           <div style="font-size: 0.8rem; color: #047857; font-weight: 600;">Đã xác thực hợp lệ</div>
         </div>
       </div>
@@ -757,6 +801,120 @@
               <tr>
                 <td colspan="7" class="text-muted" style="text-align:center; padding: 24px;">Đang tải danh sách học sinh lớp 10/1...</td>
               </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- PHÂN HỆ TỔ CHỨC & GIÁM SÁT KỲ THI TRỰC TUYẾN (KTĐG.02 & DF-06)           -->
+    <!-- ========================================================================= -->
+    <div id="view-examManager" class="dashboard-view" style="display:none;">
+      <section class="card bouncy-up visible" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-primary); margin-bottom: 24px;">
+        <div class="card-header">
+          <div>
+            <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: #3730A3; font-weight: 700; margin-bottom: 8px; display: inline-block;">Mô đun KTĐG.02 &amp; Giám Sát DF-06</span>
+            <h2 class="card-title" style="font-size: 1.35rem;">Tạo &amp; Mở Kỳ Thi Trực Tuyến</h2>
+            <p class="card-subtitle">Thiết lập đề thi thực hành, khung giờ mở phòng thi và giới hạn chuyển tab chống gian lận.</p>
+          </div>
+        </div>
+        <form id="teacherCreateExamForm" style="margin-top: 16px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+            <div class="form-group">
+              <label class="form-label" for="examTenBaiThi">Tên kỳ thi *</label>
+              <input type="text" id="examTenBaiThi" class="form-control" placeholder="Ví dụ: Kiểm tra thực hành Arduino giữa kỳ" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="examThoiLuong">Thời lượng (phút) *</label>
+              <input type="number" id="examThoiLuong" class="form-control" value="45" min="5" max="180" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="examTrangThai">Trạng thái ban đầu</label>
+              <select id="examTrangThai" class="form-control">
+                <option value="Đang mở">Đang mở (Cho phép vào thi ngay)</option>
+                <option value="Chưa mở">Chưa mở (Lưu nháp, mở sau)</option>
+                <option value="Đã đóng">Đã đóng</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="examThoiGianBatDau">Thời gian bắt đầu *</label>
+              <input type="datetime-local" id="examThoiGianBatDau" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="examThoiGianKetThuc">Thời gian kết thúc *</label>
+              <input type="datetime-local" id="examThoiGianKetThuc" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="examMaxTab">Giới hạn chuyển tab (DF-06)</label>
+              <input type="number" id="examMaxTab" class="form-control" value="3" min="1" max="10">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="examMaDuAn">Bài tập thực hành đính kèm (tùy chọn)</label>
+              <select id="examMaDuAn" class="form-control">
+                <option value="">-- Không đính kèm bài tập --</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 10px;">
+            <label class="form-label" for="examNoiDungDeThi">Nội dung đề thi &amp; yêu cầu kỹ thuật *</label>
+            <textarea id="examNoiDungDeThi" class="form-control" rows="4" placeholder="Nhập yêu cầu bài thi lập trình cảm biến, điều khiển động cơ..." required></textarea>
+          </div>
+          <div id="teacherExamAlert" style="display:none; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; font-size: 0.9rem;"></div>
+          <button type="submit" id="btnCreateExam" class="btn-playful btn-playful-primary">Tạo &amp; Lưu Kỳ Thi Trực Tuyến</button>
+        </form>
+      </section>
+
+      <section class="card bouncy-up visible" style="border: 2px solid var(--c-text-main); margin-bottom: 24px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Danh Sách Kỳ Thi Đã Tạo</h3>
+            <p class="card-subtitle">Chuyển đổi trạng thái mở/đóng phòng thi theo thời gian thực.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeacherExams()">Làm mới</button>
+        </div>
+        <div class="table-responsive" style="margin-top: 12px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Tên Kỳ Thi</th>
+                <th>Khung Giờ &amp; Thời Lượng</th>
+                <th>Lượt Thi / Vi Phạm DF-06</th>
+                <th>Trạng Thái</th>
+                <th style="text-align: right;">Điều Khiển Trạng Thái</th>
+              </tr>
+            </thead>
+            <tbody id="teacherExamsTableBody">
+              <tr><td colspan="6" class="text-muted" style="text-align:center; padding: 20px;">Đang tải danh sách kỳ thi...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card bouncy-up visible" style="border: 2px solid var(--c-text-main);">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Bảng Theo Dõi Bài Nộp Thi &amp; Cảnh Báo Vi Phạm DF-06</h3>
+            <p class="card-subtitle">Danh sách học sinh đã tham gia làm bài thi, điểm số và số lần chuyển tab rời màn hình.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadTeacherExamSubmissions()">Làm mới bài nộp</button>
+        </div>
+        <div class="table-responsive" style="margin-top: 12px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Học Sinh</th>
+                <th>Kỳ Thi</th>
+                <th>Điểm Tổng / Code</th>
+                <th>Chuyển Tab (DF-06)</th>
+                <th>Trạng Thái Bài Thi</th>
+                <th>Thời Điểm Nộp</th>
+                <th style="text-align: right;">Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="teacherExamSubsTableBody">
+              <tr><td colspan="7" class="text-muted" style="text-align:center; padding: 20px;">Đang tải dữ liệu bài nộp thi...</td></tr>
             </tbody>
           </table>
         </div>
@@ -918,7 +1076,8 @@
       'createProject': { elId: 'view-createProject', title: 'Giao Dự Án Thực Hành & Thiết Lập TestCase' },
       'materials': { elId: 'view-materials', title: 'Quản Lý Học Liệu, Bài Giảng & Linh Kiện Robotic' },
       'allSubs': { elId: 'view-allSubs', title: 'Tất Cả Bài Nộp Của Học Sinh & Báo Cáo Đào Tạo' },
-      'analytics': { elId: 'view-analytics', title: 'Thống Kê Kết Quả, Log Lỗi & Chủ Đề Nổi Bật' }
+      'analytics': { elId: 'view-analytics', title: 'Thống Kê Kết Quả, Log Lỗi & Chủ Đề Nổi Bật' },
+      'examManager': { elId: 'view-examManager', title: 'Tổ Chức & Giám Sát Kỳ Thi Trực Tuyến (KTĐG.02)' }
     };
 
     function switchTeacherView(viewName) {
@@ -970,9 +1129,249 @@
       if (viewName === 'analytics' && typeof loadTeacherAnalytics === 'function') {
         loadTeacherAnalytics();
       }
+      if (viewName === 'createProject' && typeof loadTeacherProjectsTable === 'function') {
+        loadTeacherProjectsTable();
+      }
+      if (viewName === 'examManager' && typeof loadTeacherExams === 'function') {
+        initExamDateDefaults();
+        loadTeacherExams();
+        loadTeacherExamSubmissions();
+      }
 
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
+
+    // =========================================================================
+    // QUẢN LÝ ĐÓNG/MỞ DỰ ÁN (QLDA.01) & TỔ CHỨC KỲ THI TRỰC TUYẾN (KTĐG.02)
+    // =========================================================================
+    async function loadTeacherProjectsTable() {
+      const tbody = document.getElementById('teacherProjectsTableBody');
+      if (!tbody) return;
+      try {
+        const res = await fetch('/api/projects');
+        const data = await res.json();
+        if (!data.success || !data.projects || data.projects.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-muted" style="text-align:center; padding: 20px;">Chưa có dự án nào được giao.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.projects.map(p => {
+          const isClosed = p.TrangThai === 'Đã đóng';
+          const badgeCls = isClosed ? 'badge-danger' : 'badge-success';
+          const videoLimitText = (p.ThoiGianNopVideoPhut && Number(p.ThoiGianNopVideoPhut) > 0)
+            ? `Giới hạn nộp Video: ${p.ThoiGianNopVideoPhut} phút`
+            : 'Không giới hạn thời gian nộp Video';
+          const btnHtml = isClosed
+            ? `<button type="button" class="btn btn-sm btn-primary" onclick="toggleProjectStatus(${p.MaDuAn}, 'Đang mở')">Mở nhận bài</button>`
+            : `<button type="button" class="btn btn-sm btn-secondary" style="color:#DC2626;" onclick="toggleProjectStatus(${p.MaDuAn}, 'Đã đóng')">Đóng bài tập</button>`;
+          return `
+            <tr>
+              <td><strong>#${p.MaDuAn}</strong></td>
+              <td><strong>${p.TenDuAn}</strong><br><small class="text-muted">${videoLimitText}</small></td>
+              <td><span class="badge badge-primary">${p.CapDo || 'Cơ bản'}</span></td>
+              <td style="font-size: 0.82rem;">${p.HanNop ? new Date(p.HanNop).toLocaleString('vi-VN') : '--'}</td>
+              <td><span class="badge ${badgeCls}">${p.TrangThai || 'Đang mở'}</span></td>
+              <td style="text-align: right;">${btnHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#DC2626; text-align:center;">Lỗi tải danh sách bài tập: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function toggleProjectStatus(projectId, trangThai) {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trangThai })
+        });
+        const data = await res.json();
+        if (data.success) {
+          loadTeacherProjectsTable();
+          if (typeof loadFormDropdowns === 'function') loadFormDropdowns();
+        } else {
+          alert(data.message || 'Không thể cập nhật trạng thái bài tập');
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
+    function initExamDateDefaults() {
+      const startEl = document.getElementById('examThoiGianBatDau');
+      const endEl = document.getElementById('examThoiGianKetThuc');
+      if (startEl && !startEl.value) {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        startEl.value = fmt(now);
+        endEl.value = fmt(new Date(now.getTime() + 2 * 3600 * 1000));
+      }
+    }
+
+    async function loadTeacherExams() {
+      const tbody = document.getElementById('teacherExamsTableBody');
+      if (!tbody) return;
+      try {
+        const res = await fetch('/api/exam/teacher/exams');
+        const data = await res.json();
+        if (!data.success || !data.exams || data.exams.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-muted" style="text-align:center; padding: 20px;">Chưa có kỳ thi nào được tạo.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.exams.map(ex => {
+          const badgeCls = ex.TrangThai === 'Đang mở' ? 'badge-success' : (ex.TrangThai === 'Chưa mở' ? 'badge-warning' : 'badge-locked');
+          const startStr = ex.ThoiGianBatDau ? new Date(ex.ThoiGianBatDau).toLocaleString('vi-VN') : '--';
+          const endStr = ex.ThoiGianKetThuc ? new Date(ex.ThoiGianKetThuc).toLocaleString('vi-VN') : '--';
+          return `
+            <tr>
+              <td><strong>#${ex.MaBaiThi}</strong></td>
+              <td><strong>${ex.TenBaiThi}</strong></td>
+              <td style="font-size: 0.82rem;">${startStr} → ${endStr}<br><span class="text-muted">Thời lượng: ${ex.ThoiLuong} phút</span></td>
+              <td>${ex.TongLuotThi || 0} lượt · <strong style="color:${(ex.SoViPhamDF06 || 0) > 0 ? '#DC2626' : '#047857'};">${ex.SoViPhamDF06 || 0} vi phạm</strong></td>
+              <td><span class="badge ${badgeCls}">${ex.TrangThai}</span></td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="updateExamStatus(${ex.MaBaiThi}, 'Chưa mở')">Chưa mở</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="updateExamStatus(${ex.MaBaiThi}, 'Đang mở')">Mở thi</button>
+                <button type="button" class="btn btn-sm btn-secondary" style="color:#DC2626;" onclick="updateExamStatus(${ex.MaBaiThi}, 'Đã đóng')">Đóng</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#DC2626; text-align:center;">Lỗi tải danh sách kỳ thi: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function updateExamStatus(examId, trangThai) {
+      try {
+        const res = await fetch(`/api/exams/${examId}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trangThai })
+        });
+        const data = await res.json();
+        if (data.success) {
+          loadTeacherExams();
+        } else {
+          alert(data.message || 'Không thể cập nhật trạng thái kỳ thi');
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
+    async function loadTeacherExamSubmissions() {
+      const tbody = document.getElementById('teacherExamSubsTableBody');
+      if (!tbody) return;
+      try {
+        const res = await fetch('/api/exam/teacher/submissions');
+        const data = await res.json();
+        if (!data.success || !data.submissions || data.submissions.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center; padding: 20px;">Chưa có học sinh nào nộp bài thi trực tuyến.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.submissions.map(s => {
+          const warnHtml = s.isViolationDF06
+            ? `<span class="badge badge-danger">VI PHẠM DF-06 (${s.SoLanChuyenTabHS || 0}/${s.GioiHanChuyenTab || 3})</span>`
+            : `<span class="badge badge-success">${s.SoLanChuyenTabHS || 0}/${s.GioiHanChuyenTab || 3} lần</span>`;
+          const scoreText = (s.TongDiem !== null && s.TongDiem !== undefined)
+            ? `<strong>${s.TongDiem}/10</strong> <span class="text-muted">(Code: ${s.DiemCode ?? '--'}/6)</span>`
+            : '--';
+          const statusCls = s.isViolationDF06
+            ? 'badge-danger'
+            : (s.TrangThaiBaiNop === 'Cho phép thi lại' ? 'badge-warning' : 'badge-primary');
+          const safeName = String(s.HoTen || 'Học sinh').replace(/'/g, "\\'");
+          const actionHtml = (s.canReopen || s.isViolationDF06)
+            ? `<button type="button" class="btn btn-primary btn-sm" onclick="reopenExamSubmission(${s.MaBaiNop}, '${safeName}', this)" style="display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
+                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                 <span>Cho phép thi lại</span>
+               </button>`
+            : '<span class="text-muted" style="font-size: 0.78rem;">--</span>';
+          return `
+            <tr style="${s.isViolationDF06 ? 'background: rgba(220, 38, 38, 0.05);' : ''}">
+              <td><strong>${s.HoTen}</strong><br><small class="text-muted">${s.MaDinhDanhHS || ('#' + s.MaNguoiDung)} · ${s.Lop || '10/1'} · ${s.Email}</small></td>
+              <td>${s.TenBaiThi} <small class="text-muted">(#${s.MaBaiThi})</small></td>
+              <td>${scoreText}</td>
+              <td>${warnHtml}</td>
+              <td><span class="badge ${statusCls}">${s.TrangThaiBaiNop || '--'}</span></td>
+              <td style="font-size: 0.82rem;">${s.ThoiGianNop ? new Date(s.ThoiGianNop).toLocaleString('vi-VN') : '--'}</td>
+              <td style="text-align: right;">${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:#DC2626; text-align:center;">Lỗi tải bài nộp thi: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function reopenExamSubmission(maBaiNop, studentName, btn) {
+      if (!confirm(`Xác nhận mở khóa vi phạm DF-06 và cho phép học sinh "${studentName}" thi lại bài kiểm tra này?`)) return;
+      try {
+        if (btn) btn.disabled = true;
+        const res = await fetch(`/api/exam/teacher/submissions/${maBaiNop}/reopen`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Không thể mở khóa bài thi.');
+        }
+        alert(data.message || 'Đã cho phép học sinh thi lại!');
+        await loadTeacherExamSubmissions();
+        await loadTeacherExams();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const examForm = document.getElementById('teacherCreateExamForm');
+      if (examForm) {
+        examForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const alertBox = document.getElementById('teacherExamAlert');
+          const btn = document.getElementById('btnCreateExam');
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/exams', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                tenBaiThi: document.getElementById('examTenBaiThi').value.trim(),
+                noiDungDeThi: document.getElementById('examNoiDungDeThi').value.trim(),
+                thoiGianBatDau: document.getElementById('examThoiGianBatDau').value,
+                thoiGianKetThuc: document.getElementById('examThoiGianKetThuc').value,
+                thoiLuong: parseInt(document.getElementById('examThoiLuong').value, 10) || 45,
+                soLanChuyenTab: parseInt(document.getElementById('examMaxTab').value, 10) || 3,
+                trangThai: document.getElementById('examTrangThai').value,
+                maDuAn: document.getElementById('examMaDuAn')?.value || null
+              })
+            });
+            const data = await res.json();
+            alertBox.style.display = 'block';
+            if (data.success) {
+              alertBox.style.background = 'rgba(4, 120, 87, 0.1)';
+              alertBox.style.color = '#047857';
+              alertBox.textContent = data.message;
+              examForm.reset();
+              initExamDateDefaults();
+              loadTeacherExams();
+            } else {
+              alertBox.style.background = 'rgba(220, 38, 38, 0.1)';
+              alertBox.style.color = '#DC2626';
+              alertBox.textContent = data.message || 'Tạo kỳ thi thất bại';
+            }
+          } catch (err) {
+            alertBox.style.display = 'block';
+            alertBox.style.color = '#DC2626';
+            alertBox.textContent = 'Lỗi kết nối: ' + err.message;
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+    });
 
     function syncTeacherViewFromHash() {
       const urlParams = new URLSearchParams(window.location.search);
@@ -1260,10 +1659,14 @@
         if (daData.success) {
           const tqSelect = document.getElementById('maDuAnTienQuyet');
           const editProjSelect = document.getElementById('selectEditProject');
+          const examProjSelect = document.getElementById('examMaDuAn');
 
           tqSelect.innerHTML = '<option value="">-- Không có (Mở khóa mặc định) --</option>';
           if (editProjSelect) {
             editProjSelect.innerHTML = '<option value="">-- Chọn dự án cần sửa TestCase --</option>';
+          }
+          if (examProjSelect) {
+            examProjSelect.innerHTML = '<option value="">-- Không đính kèm bài tập --</option>';
           }
 
           daData.projects.forEach(da => {
@@ -1277,6 +1680,12 @@
               opt2.value = da.MaDuAn;
               opt2.textContent = `${da.TenDuAn} (${da.CapDo})`;
               editProjSelect.appendChild(opt2);
+            }
+            if (examProjSelect) {
+              const opt3 = document.createElement('option');
+              opt3.value = da.MaDuAn;
+              opt3.textContent = `[#${da.MaDuAn}] ${da.TenDuAn} (${da.TrangThai || 'Đang mở'})`;
+              examProjSelect.appendChild(opt3);
             }
           });
         }
@@ -1307,6 +1716,8 @@
         editWrap.style.display = 'none';
         hiddenId.value = '';
         form.reset();
+        const vidLimitEl = document.getElementById('thoiGianNopVideoPhut');
+        if (vidLimitEl) vidLimitEl.value = '';
         document.getElementById('selectEditProject').value = '';
         submitBtn.innerHTML = `Khởi tạo &amp; Giao Dự án Thực hành <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         
@@ -1354,6 +1765,12 @@
           document.getElementById('hanNop').value = d.toISOString().split('T')[0];
         } else {
           document.getElementById('hanNop').value = '';
+        }
+        const vidLimitEl = document.getElementById('thoiGianNopVideoPhut');
+        if (vidLimitEl) {
+          vidLimitEl.value = (data.project.ThoiGianNopVideoPhut !== null && data.project.ThoiGianNopVideoPhut !== undefined && Number(data.project.ThoiGianNopVideoPhut) > 0)
+            ? data.project.ThoiGianNopVideoPhut
+            : '';
         }
         document.getElementById('yeuCauDuAn').value = data.project.YeuCauDuAn || '';
 
@@ -1436,12 +1853,17 @@
         }
       });
 
+      const rawVideoLimit = document.getElementById('thoiGianNopVideoPhut')
+        ? document.getElementById('thoiGianNopVideoPhut').value.trim()
+        : '';
+
       const payload = {
         tenDuAn: document.getElementById('tenDuAn').value.trim(),
         maLoTrinh: document.getElementById('maLoTrinh').value,
         maDuAnTienQuyet: document.getElementById('maDuAnTienQuyet').value || null,
         capDo: document.getElementById('capDo').value,
         hanNop: document.getElementById('hanNop').value || null,
+        thoiGianNopVideoPhut: rawVideoLimit === '' ? null : Number(rawVideoLimit),
         yeuCauDuAn: document.getElementById('yeuCauDuAn').value.trim(),
         testCases
       };
@@ -1469,6 +1891,7 @@
             form.reset();
           }
           loadFormDropdowns();
+          loadTeacherProjectsTable();
           alertBox.scrollIntoView({ behavior: 'smooth' });
         } else {
           alertBox.style.background = 'var(--c-error-bg)';
@@ -1797,6 +2220,9 @@
             html += '</ul>';
             list.innerHTML = html;
           }
+        } else {
+          const alertBox = document.getElementById('df05Alert');
+          if (alertBox) alertBox.style.display = 'none';
         }
       } catch (e) {
         console.error('Lỗi kiểm tra DF-05:', e);
@@ -2190,6 +2616,7 @@
     loadSubmissions();
     loadClassRoster();
     loadFormDropdowns();
+    loadTeacherProjectsTable();
     loadMaterials();
     checkDF05QualityAlert();
     loadSystemBroadcasts();

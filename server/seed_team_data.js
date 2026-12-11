@@ -16,7 +16,7 @@ async function seed() {
 
   // 2. Chuẩn hóa tên và thông tin giáo viên & 6 thành viên nhóm CNPM
   await pool.request().query(`
-    UPDATE NguoiDung SET HoTen = N'ThS. Vũ Thị Trà', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'vuthitra@stem.edu.vn';
+    UPDATE NguoiDung SET HoTen = N'TS. Vũ Thị Trà', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'vuthitra@stem.edu.vn';
     UPDATE NguoiDung SET HoTen = N'Trần Minh Nhật', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.minhnhat@stemrobotic.edu.vn';
     UPDATE NguoiDung SET HoTen = N'Phạm Kỳ Hải', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.kyhai@stemrobotic.edu.vn';
     UPDATE NguoiDung SET HoTen = N'Hồ Khánh Quỳnh', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hokhanhquynh@stem.edu.vn';

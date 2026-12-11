@@ -291,7 +291,7 @@ router.post('/classes', requireAdmin, async (req, res) => {
       .input('tenLop', sql.NVarChar, tenLop.trim())
       .input('khoiLop', sql.Int, parseInt(khoiLop) || 10)
       .input('nienKhoa', sql.NVarChar, nienKhoa || '2025-2026')
-      .input('maGiaoVienCN', sql.Int, maGiaoVienCN ? parseInt(maGiaoVienCN) : 2) // Mặc định ThS. Vũ Thị Trà
+      .input('maGiaoVienCN', sql.Int, maGiaoVienCN ? parseInt(maGiaoVienCN) : 2) // Mặc định TS. Vũ Thị Trà
       .input('moTa', sql.NVarChar, moTa || `Lớp học STEM Robotics ${tenLop}`)
       .query(`
         INSERT INTO LopHoc (TenLop, KhoiLop, NienKhoa, MaGiaoVienCN, MoTa)

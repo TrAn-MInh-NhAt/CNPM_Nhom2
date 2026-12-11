@@ -1,13 +1,14 @@
-# Hệ thống Học tập STEM Robotic cấp Trung học (Phiên bản rút gọn — Nhóm 2)
+# Hệ thống Học tập STEM Robotic cấp Trung học (Phiên bản Nhóm 2 — 23SPT)
 
-> Phiên bản rút gọn **6 phân hệ — 11 nhóm chức năng — 25 mô-đun nghiệp vụ** phục vụ học phần **Công nghệ phần mềm**.
+> Phiên bản chuẩn hóa **6 phân hệ — 11 nhóm chức năng — 25 mô-đun nghiệp vụ — 7 luồng dữ liệu tự động (`DF-01` → `DF-07`)** phục vụ học phần **Công nghệ phần mềm**.
 
 ## 1. Thông tin Học phần
 
-- **Tên đề tài:** Hệ thống Học tập STEM Robotic cấp Trung học (Phiên bản rút gọn — Nhóm 2)
+- **Tên đề tài:** Hệ thống Học tập STEM Robotic cấp Trung học
 - **Học phần:** Công nghệ phần mềm (`cnpm 23-0101 t2-1234`)
-- **Giảng viên hướng dẫn (GVHD):** ThS. Vũ Thị Trà
-- **Lớp:** `23SPT` — Khoa Toán - Tin, Trường Đại học Sư phạm - Đại học Đà Nẵng
+- **Giảng viên hướng dẫn (GVHD):** **TS. Vũ Thị Trà**
+- **Đơn vị:** Lớp `23SPT` — Khoa Toán - Tin, Trường Đại học Sư phạm - Đại học Đà Nẵng
+- **Hồ sơ nộp cuối kỳ (4 gói):** Xem chi tiết tại [`RELEASE_NOTES.md`](./RELEASE_NOTES.md)
 
 ## 2. Danh sách Thành viên Nhóm 2 (`23SPT`)
 
@@ -21,9 +22,9 @@
 | 6 | **Nguyễn Phú Hưng** | 23SPT | Tích hợp Judge Engine, Hỗ trợ kỹ thuật & Tài liệu | 16% |
 | | **Tổng cộng** | | **06 thành viên** | **100%** |
 
-## 3. Kiến trúc Rút gọn (6 Phân hệ — 11 Nhóm chức năng — 25 Mô-đun)
+## 3. Kiến trúc Hệ thống (6 Phân hệ — 11 Nhóm chức năng — 25 Mô-đun)
 
-Phiên bản `CNPM_Nhom2` cô lập hoàn toàn phân hệ Cộng đồng (`TTCĐ.01`, `TTCĐ.02`) để tập trung trọn vẹn vào **25 mô-đun nghiệp vụ cốt lõi** và **7 luồng vận hành tự động (`DF-01` → `DF-07`)**:
+Hệ thống tập trung trọn vẹn vào **25 mô-đun nghiệp vụ cốt lõi** và **7 luồng vận hành tự động (`DF-01` → `DF-07`)**:
 
 | STT | Phân hệ | Nhóm chức năng (11 nhóm) | Mô-đun nghiệp vụ (25 mô-đun) |
 | :-: | :--- | :--- | :--- |
@@ -34,47 +35,36 @@ Phiên bản `CNPM_Nhom2` cô lập hoàn toàn phân hệ Cộng đồng (`TTC�
 | 5 | **Báo cáo, Thống kê** | 5.1 Thống kê Hiệu suất & Lỗi<br>5.2 Xuất Báo cáo | `TKDL.01`, `TKDL.02`, `XBC.01`, `XBC.02` |
 | 6 | **Hỗ trợ Kỹ thuật & Thông báo** | 6.1 Hỗ trợ Kỹ thuật & Thông báo | `HTTB.01`, `HTTB.02` |
 
-- **Cơ sở dữ liệu:** Microsoft SQL Server — `STEM_RoboticDB` (12 bảng chuẩn hóa theo `database_schema.sql`).
-- **Cổng Web mặc định:** `3005` (`http://localhost:3005`).
-- **Công nghệ chính:** Node.js, Express, EJS, Microsoft SQL Server (`mssql` / `msnodesqlv8`), Python FastAPI Judge Engine (cổng `5000`).
+- **Cơ sở dữ liệu:** Microsoft SQL Server — `STEM_RoboticDB` (12 bảng chuẩn hóa BCNF theo [`database_schema.sql`](./database_schema.sql)).
+- **Web Server (Node.js/Express + EJS):** Cổng `3005` (`http://localhost:3005`).
+- **Máy chấm tự động (Python FastAPI Judge Engine):** Cổng `5000` (`http://localhost:5000`), giới hạn thực thi chuẩn `3000ms`/Test Case, điểm quyết định tập trung tại [`src/services/codeSubmissionEvaluator.js`](./src/services/codeSubmissionEvaluator.js).
 
-## 4. Cài đặt & Khởi chạy trên cổng `3005`
+## 4. Cài đặt & Khởi chạy Nhanh (1-Click trên Windows)
 
-### Bước 1: Khởi tạo Cơ sở dữ liệu SQL Server
-Mở SQL Server Management Studio (SSMS) hoặc `sqlcmd`, chạy file [`database_schema.sql`](./database_schema.sql) để tạo CSDL `STEM_RoboticDB` và dữ liệu mẫu ban đầu.
+### Cách 1: Cài đặt & Chạy tự động 1-Click (Khuyến nghị)
+1. Nhấp đúp tệp [`Cai_Dat_He_Thong.bat`](./Cai_Dat_He_Thong.bat) để tự động:
+   - Tạo tệp `.env` (`PORT=3005`, `DB_NAME=STEM_RoboticDB`, `DB_SERVER=localhost\SQLEXPRESS`).
+   - Cài đặt thư viện Node.js (`server/`) và môi trường ảo Python (`judge_engine/venv`).
+   - Khởi tạo CSDL `STEM_RoboticDB` từ `database_schema.sql` và nạp dữ liệu mẫu (`npm run seed`).
+2. Nhấp đúp tệp [`Start_STEM_Robotic.bat`](./Start_STEM_Robotic.bat) để khởi chạy đồng thời Judge Engine (`:5000`) và Web Server (`:3005`).
+3. Mở trình duyệt truy cập: `http://localhost:3005`
 
-### Bước 2: Cấu hình biến môi trường
-Sao chép `.env.example` thành `.env` tại thư mục gốc và kiểm tra thông số:
-```env
-PORT=3005
-DB_SERVER=ADMIN-PC\SQLEXPRESS
-DB_NAME=STEM_RoboticDB
-DB_USER=sa
-DB_PASSWORD=your_password_here
-DB_TRUST_CERT=true
-JUDGE_URL=http://localhost:5000
-SESSION_SECRET=cnpm_nhom2_stem_robotic_secret_2026
-```
-
-### Bước 3: Cài đặt thư viện & Khởi chạy Web Server
+### Cách 2: Cài đặt thủ công qua dòng lệnh
+1. Chạy [`database_schema.sql`](./database_schema.sql) trên SQL Server (`STEM_RoboticDB`).
+2. Sao chép `.env.example` thành `.env` và kiểm tra thông số kết nối (`PORT=3005`, `DB_NAME=STEM_RoboticDB`).
+3. Cài đặt và khởi chạy:
 ```bash
-cd server
-npm install
-cd ..
-npm start
-```
-Truy cập hệ thống tại: `http://localhost:3005`
-
-*(Tùy chọn)* Nạp thêm dữ liệu giáo trình mẫu:
-```bash
+cd server && npm install && cd ..
 npm run seed
+npm start
 ```
 
 ## 5. Chạy Kiểm thử Đơn vị (Unit Test)
 
-Bộ kiểm thử chấm điểm mã nguồn (`src/services/codeSubmissionEvaluator.js`, mô-đun `XLBN.02` - `XLBN.03`) sử dụng `node:test` tích hợp sẵn của Node.js:
+Bộ kiểm thử dịch vụ chấm điểm tự động ([`src/services/codeSubmissionEvaluator.js`](./src/services/codeSubmissionEvaluator.js), mô-đun `XLBN.02` - `XLBN.03`) sử dụng `node:test` tích hợp sẵn của Node.js:
 
 ```bash
-node --test tests/codeSubmissionEvaluator.test.js
+npm test
 ```
+
 Kết quả kỳ vọng: **10/10 test cases PASS** (`UT-01` → `UT-10`).

@@ -79,9 +79,15 @@
           </a>
         </li>
         <li class="sidebar-nav-item">
-          <a href="/exam" class="sidebar-nav-link" style="color: var(--c-secondary);">
+          <a href="javascript:void(0)" onclick="switchView('exams')" data-view="exams" class="sidebar-nav-link" style="color: var(--c-secondary);">
             <svg viewBox="0 0 24 24" style="stroke: var(--c-secondary);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Phòng thi trực tuyến</span>
+            <span>Kỳ thi trực tuyến</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="javascript:void(0)" onclick="openReportIssueModal()" id="btnSidebarReportIssue" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Báo cáo sự cố</span>
           </a>
         </li>
 
@@ -204,6 +210,7 @@
               <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
                 <span id="wsStageBadge" class="tech-chip" style="background: rgba(90,82,255,0.15); color: #3730A3; font-weight: 800;">LỘ TRÌNH 1</span>
                 <span id="wsLevelBadge" class="tech-chip">Cơ bản</span>
+                <span id="wsVideoLimitBadge" class="tech-chip" style="background: rgba(11,15,25,0.06); color: var(--c-text-dim); font-weight: 700;">Không giới hạn thời gian nộp Video</span>
                 <span id="wsStatusBadge" class="badge badge-primary">Sẵn sàng nộp bài</span>
               </div>
               <h1 id="wsProjectTitle" style="font-size: clamp(1.6rem, 2.8vw, 2.2rem); font-weight: 800; line-height: 1.25; margin-bottom: 8px;">
@@ -356,7 +363,7 @@
 
             <!-- Chỗ nộp video vận hành -->
             <div class="form-group" style="margin-bottom: 24px;">
-              <label class="form-label" for="wsVideoUrl" style="font-weight: 800;">
+              <label class="form-label" id="wsVideoUrlLabel" for="wsVideoUrl" style="font-weight: 800;">
                 B. Liên kết Video ghi lại quá trình robot vận hành thực tế *
               </label>
               <div style="display: flex; gap: 10px;">
@@ -365,8 +372,8 @@
                   Dán video mẫu
                 </button>
               </div>
-              <small class="form-text" style="color: var(--c-text-dim); margin-top: 6px; display: block;">
-                Thầy cô sẽ trực tiếp xem video này để nghiệm thu hoạt động cơ khí và chốt điểm chính thức sau khi code của em đạt 100% TestCase.
+              <small id="wsVideoUrlHint" class="form-text" style="color: var(--c-text-dim); margin-top: 6px; display: block;">
+                Thầy cô sẽ trực tiếp xem video này để nghiệm thu hoạt động cơ khí và chốt điểm chính thức sau khi code đạt chuẩn DF-01.
               </small>
             </div>
 
@@ -378,6 +385,29 @@
               <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </form>
+
+          <!-- Khung Nộp Bổ Sung Video Kèm Đồng Hồ Đếm Ngược (chỉ hiện khi dự án có ThoiGianNopVideoPhut > 0 và trạng thái 'Chờ bổ sung Video') -->
+          <div id="wsVideoSupplementBox" style="display: none; border-top: 2px dashed var(--c-accent); background: #FFFBEB; padding: 22px 24px;">
+            <input type="hidden" id="wsSupplementSubId" value="">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 14px;">
+              <div>
+                <span class="badge badge-warning" style="margin-bottom: 6px; display: inline-block;">Chờ bổ sung Video minh chứng</span>
+                <h4 style="font-size: 1.1rem; font-weight: 800; color: #92400E; margin: 0;">Mã nguồn đã đạt chuẩn! Hãy nộp bổ sung Video vận hành trước khi hết giờ</h4>
+                <div id="wsSupplementDeadlineText" style="font-size: 0.84rem; color: #78350F; margin-top: 4px;">Hạn chót nộp Video: --</div>
+              </div>
+              <div style="background: #0B0F19; color: #FFB800; padding: 10px 18px; border-radius: 16px; border: 2px solid var(--c-text-main); text-align: center; min-width: 132px;">
+                <div style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: #94A3B8; font-weight: 700;">Còn lại</div>
+                <div id="wsVideoCountdown" style="font-family: 'Consolas', monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 2px;">--:--</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <input type="url" id="wsSupplementVideoUrl" class="form-control" style="flex: 1; min-width: 260px;" placeholder="Dán liên kết Video minh chứng (YouTube / Google Drive)...">
+              <button type="button" id="btnWsSubmitSupplementVideo" class="btn-playful btn-playful-primary" onclick="submitSupplementVideo('ws')" style="padding: 11px 22px; white-space: nowrap;">
+                Nộp Video minh chứng
+              </button>
+            </div>
+            <div id="wsSupplementAlert" style="display: none; margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 600;"></div>
+          </div>
 
           <!-- Vùng Hiển Thị Kết Quả Chấm Tức Thì -->
           <div id="wsEvaluationBox" style="display: none; border-top: 2px solid var(--c-text-main); background: #0B0F19; color: #F4F6F8; padding: 24px;">
@@ -537,11 +567,11 @@
 
               <div>
                 <div class="form-group">
-                  <label class="form-label" for="videoUrl">2. Đường dẫn Video vận hành robot thực tế *</label>
+                  <label class="form-label" id="mainVideoUrlLabel" for="videoUrl">2. Đường dẫn Video vận hành robot thực tế *</label>
                   <input type="url" id="videoUrl" name="videoUrl" class="form-control" placeholder="https://youtube.com/watch?v=... hoặc Google Drive / OneDrive" required>
-                  <small style="display:block; margin-top: 4px; font-size: 0.8rem; color: var(--c-text-dim);">
-                    Minh chứng phần cứng: Video quay rõ bo mạch, mô hình và chuyển động thực tế.
-                  </small>
+                  <div id="mainVideoLimitBadge" style="display:inline-block; margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim);">
+                    Không giới hạn thời gian nộp Video
+                  </div>
                 </div>
               </div>
             </div>
@@ -667,6 +697,28 @@
               Nhật Ký Thực Thi &amp; Phân Tích Lỗi Chi Tiết:
             </div>
             <div class="console-screen" id="consoleLog">Chưa có dữ liệu chấm bài. Hãy chọn dự án và nộp file code để chạy máy chấm tự động.</div>
+
+            <!-- Khung Nộp Bổ Sung Video tại Khoang Máy Chấm -->
+            <div id="judgeVideoSupplementBox" style="display: none; margin-top: 20px; background: rgba(255, 184, 0, 0.12); border: 1.5px solid #FFB800; border-radius: 16px; padding: 18px;">
+              <input type="hidden" id="judgeSupplementSubId" value="">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div>
+                  <strong style="color: #FDE68A; font-size: 1rem;">Chờ bổ sung Video minh chứng trong hạn</strong>
+                  <div id="judgeSupplementDeadlineText" style="font-size: 0.82rem; color: #E2E8F0; margin-top: 3px;">Hạn nộp Video: --</div>
+                </div>
+                <div style="background: #111827; padding: 8px 16px; border-radius: 12px; border: 1px solid rgba(255,184,0,0.4); text-align: center;">
+                  <div style="font-size: 0.68rem; color: #94A3B8; text-transform: uppercase;">Đếm ngược</div>
+                  <div id="judgeVideoCountdown" style="font-family: monospace; font-size: 1.4rem; font-weight: 800; color: #FFB800;">--:--</div>
+                </div>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="url" id="judgeSupplementVideoUrl" class="form-control" style="flex: 1; min-width: 240px;" placeholder="Dán liên kết Video vận hành robot (YouTube / Google Drive)...">
+                <button type="button" id="btnJudgeSubmitSupplementVideo" class="btn-playful btn-playful-primary" onclick="submitSupplementVideo('judge')" style="padding: 10px 20px; white-space: nowrap;">
+                  Nộp Video minh chứng
+                </button>
+              </div>
+              <div id="judgeSupplementAlert" style="display: none; margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -770,6 +822,25 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- PHÂN HỆ 6: DANH SÁCH KỲ THI TRỰC TUYẾN & XEM ĐIỂM THI (KTĐG.02 & DF-06)  -->
+      <!-- ========================================================================= -->
+      <div id="view-exams" class="dashboard-view" style="display: none;">
+        <section class="card bouncy-up visible" style="border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-secondary);">
+          <div class="card-header">
+            <div>
+              <span class="tech-chip" style="background: rgba(255, 94, 94, 0.12); color: #B91C1C; font-weight: 700; margin-bottom: 8px; display: inline-block;">Mô đun KTĐG.02 · Phòng Thi Trực Tuyến</span>
+              <h2 class="card-title" style="font-size: 1.4rem;">Danh Sách Kỳ Thi Trực Tuyến</h2>
+              <p class="card-subtitle">Các kỳ thi đang mở và trong khung giờ làm bài sẽ hiển thị nút Vào phòng thi. Sau khi nộp bài, học sinh có thể bấm Xem điểm thi và giải thích đáp án.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="loadStudentExams()">Làm mới</button>
+          </div>
+          <div id="studentExamsContainer" style="margin-top: 20px; display: grid; gap: 16px;">
+            <p class="text-muted" style="text-align: center; padding: 24px;">Đang tải danh sách kỳ thi trực tuyến...</p>
           </div>
         </section>
       </div>
@@ -910,7 +981,7 @@
         <div id="hubFileSection" style="padding-top: 16px; border-top: 1.5px dashed rgba(11, 15, 25, 0.12); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
             <div style="font-size: 0.85rem; font-weight: 700; color: var(--c-text-main);">Tài liệu đính kèm phục vụ nghiên cứu:</div>
-            <div id="hubFileNotice" style="font-size: 0.8rem; color: var(--c-text-dim);">Được biên soạn bởi ThS. Vũ Thị Trà &amp; Bộ môn Sư phạm Tin.</div>
+            <div id="hubFileNotice" style="font-size: 0.8rem; color: var(--c-text-dim);">Được biên soạn bởi TS. Vũ Thị Trà &amp; Bộ môn Sư phạm Tin.</div>
           </div>
           <button type="button" id="btnDownloadHubFile" class="btn btn-outline btn-sm" onclick="downloadHubFile()" style="border-radius: 50px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -942,7 +1013,8 @@
       'submission': { elId: 'view-submission', title: 'Nộp Bài Thực Hành Đa Phương Tiện' },
       'judge': { elId: 'view-judge', title: 'Khoang Máy Chấm Tự Động & Log Lỗi' },
       'lookup': { elId: 'view-lookup', title: 'Trạm Tra Cứu Linh Kiện & Gỡ Lỗi Nhanh' },
-      'history': { elId: 'view-history', title: 'Lịch Sử Nộp Bài & Bảng Điểm' }
+      'history': { elId: 'view-history', title: 'Lịch Sử Nộp Bài & Bảng Điểm' },
+      'exams': { elId: 'view-exams', title: 'Danh Sách Kỳ Thi Trực Tuyến (KTĐG.02)' }
     };
 
     function switchView(viewName) {
@@ -1000,8 +1072,119 @@
       if (viewName === 'judge') {
         checkJudgeEngineHealth();
       }
+      if (viewName === 'exams' && typeof loadStudentExams === 'function') {
+        loadStudentExams();
+      }
 
       window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // =========================================================================
+    // DANH SÁCH KỲ THI TRỰC TUYẾN & XEM ĐIỂM THI (KTĐG.02 & DF-06)
+    // =========================================================================
+    async function loadStudentExams() {
+      const container = document.getElementById('studentExamsContainer');
+      if (!container) return;
+      try {
+        const res = await fetch('/api/exam/list', {
+          headers: { 'x-user-id': currentStudentId }
+        });
+        const data = await res.json();
+        if (!data.success || !data.exams || data.exams.length === 0) {
+          container.innerHTML = '<p class="text-muted" style="text-align:center; padding: 24px;">Hiện chưa có kỳ thi trực tuyến nào được tạo.</p>';
+          return;
+        }
+        container.innerHTML = data.exams.map(ex => {
+          const startStr = ex.ThoiGianBatDau ? new Date(ex.ThoiGianBatDau).toLocaleString('vi-VN') : '--';
+          const endStr = ex.ThoiGianKetThuc ? new Date(ex.ThoiGianKetThuc).toLocaleString('vi-VN') : '--';
+          const badgeCls = ex.canEnter
+            ? 'badge-success'
+            : (ex.statusLabel.includes('khóa') ? 'badge-danger' : (ex.statusLabel.includes('Đã nộp') ? 'badge-primary' : 'badge-locked'));
+          const subId = ex.maBaiNop || (ex.mySubmission && ex.mySubmission.MaBaiNop) || null;
+          const hasSubmitted = Boolean(ex.hasSubmitted || (ex.statusLabel && (ex.statusLabel.includes('Đã nộp') || ex.statusLabel.includes('khóa'))));
+          const viewResultBtn = (hasSubmitted && subId)
+            ? `<button type="button" class="btn btn-primary btn-sm" onclick="viewStudentExamResult(${subId})" style="padding: 8px 14px; font-weight: 700;">Xem điểm thi</button>`
+            : '';
+          const actionHtml = ex.canEnter
+            ? `<a href="/exam?id=${ex.MaBaiThi}" class="btn-playful btn-playful-primary" style="padding: 10px 20px; text-decoration: none;">Vào phòng thi →</a>`
+            : `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                 ${viewResultBtn}
+                 <button type="button" class="btn btn-secondary" disabled style="opacity: 0.65; cursor: not-allowed;">${ex.statusLabel}</button>
+               </div>`;
+          return `
+            <div style="border: 2px solid var(--c-text-main); border-radius: 20px; padding: 20px; background: #FFF; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 260px;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                  <span class="badge ${badgeCls}">${ex.statusLabel}</span>
+                  <span class="badge badge-warning">${ex.ThoiLuong} phút</span>
+                  <span style="font-size: 0.8rem; color: var(--c-text-dim);">Tối đa ${ex.SoLanChuyenTab || 3} lần rời tab (DF-06)</span>
+                </div>
+                <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; color: var(--c-text-main);">${ex.TenBaiThi}</h3>
+                <p style="font-size: 0.85rem; color: var(--c-text-dim); margin: 0;">Khung giờ: ${startStr} → ${endStr}</p>
+                ${ex.blockReason ? `<p style="font-size: 0.84rem; color: #B91C1C; font-weight: 600; margin-top: 6px;">${ex.blockReason}</p>` : ''}
+              </div>
+              <div>${actionHtml}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = `<p style="color:#DC2626; text-align:center;">Lỗi tải danh sách kỳ thi: ${err.message}</p>`;
+      }
+    }
+
+    async function viewStudentExamResult(maBaiNop) {
+      if (!maBaiNop) return;
+      try {
+        const res = await fetch(`/api/exam/result/${maBaiNop}`, {
+          headers: { 'x-user-id': currentStudentId }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.result) {
+          alert(data.message || 'Không thể tải kết quả bài thi.');
+          return;
+        }
+        const r = data.result;
+        let modal = document.getElementById('studentExamResultModal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'studentExamResultModal';
+          modal.style.cssText = 'position:fixed; inset:0; background:rgba(11,15,25,0.65); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px;';
+          modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.style.display = 'none'; });
+          document.body.appendChild(modal);
+        }
+        const tongDiem = r.TongDiem !== null && r.TongDiem !== undefined ? r.TongDiem : '--';
+        const diemCode = r.DiemCode !== null && r.DiemCode !== undefined ? r.DiemCode : '--';
+        modal.innerHTML = `
+          <div style="background:#FFF; border:2px solid #0B0F19; border-radius:24px; box-shadow:6px 6px 0 #5A52FF; max-width:640px; width:100%; max-height:85vh; overflow-y:auto; padding:24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+              <h3 style="margin:0; font-size:1.2rem; font-weight:800; color:#0B0F19;">Kết Quả Thi: ${r.TenBaiThi || ('Bài thi #' + r.MaBaiThi)}</h3>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('studentExamResultModal').style.display='none'">Đóng</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;">
+              <div style="background:#F4F6F8; padding:12px; border-radius:14px; text-align:center;">
+                <div style="font-size:0.75rem; color:#505F79; font-weight:700;">TỔNG ĐIỂM</div>
+                <div style="font-size:1.4rem; font-weight:800; color:#5A52FF;">${tongDiem} / 10</div>
+              </div>
+              <div style="background:#F4F6F8; padding:12px; border-radius:14px; text-align:center;">
+                <div style="font-size:0.75rem; color:#505F79; font-weight:700;">ĐIỂM CODE</div>
+                <div style="font-size:1.4rem; font-weight:800; color:#047857;">${diemCode} / 6</div>
+              </div>
+              <div style="background:#F4F6F8; padding:12px; border-radius:14px; text-align:center;">
+                <div style="font-size:0.75rem; color:#505F79; font-weight:700;">CHUYỂN TAB (DF-06)</div>
+                <div style="font-size:1.4rem; font-weight:800; color:${(r.SoLanChuyenTabHS || 0) > 3 ? '#DC2626' : '#0B0F19'};">${r.SoLanChuyenTabHS || 0} lần</div>
+              </div>
+            </div>
+            <div style="margin-bottom:12px; font-size:0.9rem;">
+              <strong>Trạng thái:</strong> ${r.TrangThaiBaiNop || '--'}
+              ${r.NhanXet ? `<div style="margin-top:6px; color:#334155; white-space:pre-line;"><strong>Chi tiết điểm &amp; giải thích:</strong>\n${r.NhanXet}</div>` : ''}
+            </div>
+            <div style="background:#0B0F19; color:#F4F6F8; border-radius:16px; padding:14px; font-family:monospace; font-size:0.82rem; white-space:pre-wrap; max-height:240px; overflow-y:auto;">${r.LogLoi || 'Không có log lỗi chấm tự động.'}</div>
+          </div>
+        `;
+        modal.style.display = 'flex';
+      } catch (err) {
+        alert('Lỗi tra cứu điểm thi: ' + err.message);
+      }
     }
 
     async function checkJudgeEngineHealth() {
@@ -1393,11 +1576,14 @@ else:
                 completedProjects++;
               }
 
+              const isClosedProject = da.TrangThai === 'Đã đóng' || (da.HanNop && new Date(da.HanNop) < new Date());
               const item = document.createElement('div');
-              item.className = 'mission-card ' + (da.isUnlocked ? 'unlocked' : 'locked');
+              item.className = 'mission-card ' + ((da.isUnlocked && !isClosedProject) ? 'unlocked' : 'locked');
 
               let badgeHtml = '';
-              if (da.TrangThaiBaiNopHienTai === 'Đã chốt điểm') {
+              if (isClosedProject) {
+                badgeHtml = `<span class="badge badge-danger">Đã đóng</span>`;
+              } else if (da.TrangThaiBaiNopHienTai === 'Đã chốt điểm') {
                 badgeHtml = `<span class="badge badge-success">Hoàn thành (${da.DiemHienTai}/10)</span>`;
               } else if (da.TrangThaiBaiNopHienTai === 'Chờ duyệt Video') {
                 badgeHtml = `<span class="badge badge-warning" style="background: rgba(245, 158, 11, 0.15); color: #B45309; border: 1px solid rgba(245, 158, 11, 0.3);">Chờ duyệt Video (${da.DiemHienTai !== null ? da.DiemHienTai : 10}/10)</span>`;
@@ -1421,32 +1607,50 @@ else:
                   <div class="mission-chips" style="margin-bottom: 12px;">
                     <span class="tech-chip">${da.CapDo || 'Cơ bản'}</span>
                     <span class="tech-chip">C++ / Python</span>
-                    <span class="tech-chip" style="background: rgba(4,120,87,0.1); color: #047857; font-weight: 700;">3 TestCases</span>
+                    ${(da.ThoiGianNopVideoPhut && Number(da.ThoiGianNopVideoPhut) > 0)
+                      ? `<span class="tech-chip" style="background: rgba(255,184,0,0.18); color: #92400E; font-weight: 700;">Giới hạn nộp Video: ${da.ThoiGianNopVideoPhut} phút</span>`
+                      : `<span class="tech-chip" style="background: rgba(11,15,25,0.06); color: var(--c-text-dim);">Không giới hạn thời gian nộp Video</span>`}
                   </div>
                   <p style="font-size: 0.88rem; color: var(--c-text-dim); line-height: 1.5; margin-bottom: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" title="${da.YeuCauDuAn}">
                     ${da.YeuCauDuAn}
                   </p>
                   <div style="border-top: 1.5px dashed rgba(11, 15, 25, 0.1); padding-top: 14px; margin-top: auto;">
-                    ${da.isUnlocked
-                      ? `<button type="button" class="btn btn-primary" onclick="openProjectWorkspace(${da.MaDuAn})" style="width: 100%; justify-content: center; font-weight: 800; font-size: 0.92rem; padding: 10px 16px;">
-                          ${(da.TrangThaiBaiNopHienTai === 'Đã chốt điểm' || da.TrangThaiBaiNopHienTai === 'Chờ duyệt Video') ? 'Xem Bài Nộp &amp; Nộp Lại →' : 'Vào Không Gian Làm Bài →'}
+                    ${isClosedProject
+                      ? `<button type="button" class="btn btn-secondary" disabled style="width: 100%; justify-content: center; opacity: 0.7; font-size: 0.84rem; padding: 10px 12px; cursor: not-allowed;">
+                          Bài tập đã đóng
                          </button>`
-                      : `<button type="button" class="btn btn-secondary" disabled style="width: 100%; justify-content: center; opacity: 0.75; font-size: 0.8rem; padding: 10px 12px; white-space: normal; line-height: 1.35; height: auto; text-align: center; border-style: dashed; display: flex; align-items: center; gap: 6px;">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                          <span>${da.TenDuAnTienQuyet ? 'Cần hoàn thành ' + da.TenDuAnTienQuyet : 'Chưa mở khóa'}</span>
-                         </button>`
+                      : (da.isUnlocked
+                          ? `<button type="button" class="btn btn-primary" onclick="openProjectWorkspace(${da.MaDuAn})" style="width: 100%; justify-content: center; font-weight: 800; font-size: 0.92rem; padding: 10px 16px;">
+                              ${da.TrangThaiBaiNopHienTai === 'Chờ bổ sung Video'
+                                ? 'Nộp Video minh chứng →'
+                                : ((da.TrangThaiBaiNopHienTai === 'Đã chốt điểm' || da.TrangThaiBaiNopHienTai === 'Chờ duyệt Video') ? 'Xem Bài Nộp &amp; Nộp Lại →' : 'Vào Không Gian Làm Bài →')}
+                             </button>`
+                          : `<button type="button" class="btn btn-secondary" disabled style="width: 100%; justify-content: center; opacity: 0.75; font-size: 0.8rem; padding: 10px 12px; white-space: normal; line-height: 1.35; height: auto; text-align: center; border-style: dashed; display: flex; align-items: center; gap: 6px;">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                              <span>${da.TenDuAnTienQuyet ? 'Cần hoàn thành ' + da.TenDuAnTienQuyet : 'Chưa mở khóa'}</span>
+                             </button>`)
                     }
                   </div>
                 </div>
               `;
               grid.appendChild(item);
 
-              if (da.isUnlocked) {
-                const opt = document.createElement('option');
-                opt.value = da.MaDuAn;
+              window.studentProjectsById = window.studentProjectsById || {};
+              window.studentProjectsById[da.MaDuAn] = da;
+
+              const opt = document.createElement('option');
+              opt.value = da.MaDuAn;
+              opt.dataset.videoLimit = (da.ThoiGianNopVideoPhut && Number(da.ThoiGianNopVideoPhut) > 0) ? String(da.ThoiGianNopVideoPhut) : '';
+              if (isClosedProject) {
+                opt.disabled = true;
+                opt.textContent = `[#${da.MaDuAn}] ${da.TenDuAn} (Đã đóng)`;
+              } else if (!da.isUnlocked) {
+                opt.disabled = true;
+                opt.textContent = `[Đang khóa DF-02] [#${da.MaDuAn}] ${da.TenDuAn} (${da.CapDo || 'Nâng cao'}) — Cần đạt ${da.TenDuAnTienQuyet || 'bài trước'}`;
+              } else {
                 opt.textContent = `[#${da.MaDuAn}] ${da.TenDuAn} (${da.CapDo || 'Cơ bản'})`;
-                select.appendChild(opt);
               }
+              select.appendChild(opt);
             });
           }
 
@@ -1461,14 +1665,18 @@ else:
           document.getElementById('studentProgressBar').style.width = pct + '%';
         }
 
-        // Tự động mở dự án nếu có tham số serverActiveProjectId hoặc ?project=ID
-        if (serverActiveProjectId) {
-          openProjectWorkspace(serverActiveProjectId);
-        } else {
-          const urlParams = new URLSearchParams(window.location.search);
-          const pParam = urlParams.get('project');
-          if (pParam) {
-            openProjectWorkspace(pParam);
+        // Chỉ tự động mở dự án từ tham số URL ?project=ID MỘT LẦN DUY NHẤT khi vừa tải trang
+        // (tránh ghi đè kết quả chấm & khung nộp bổ sung Video khi làm mới danh sách nền)
+        if (!window._handledInitialProjectParam) {
+          window._handledInitialProjectParam = true;
+          if (serverActiveProjectId) {
+            openProjectWorkspace(serverActiveProjectId);
+          } else {
+            const urlParams = new URLSearchParams(window.location.search);
+            const pParam = urlParams.get('project');
+            if (pParam) {
+              openProjectWorkspace(pParam);
+            }
           }
         }
 
@@ -2276,6 +2484,176 @@ int main() {
       if (select && filenameLabel) {
         filenameLabel.textContent = `solution_project_${select.value || '1'}.${ext}`;
       }
+      // Cập nhật chế độ giới hạn thời gian nộp Video cho form Nộp bài chính
+      const selectedOpt = select && select.options[select.selectedIndex];
+      const videoLimit = selectedOpt && selectedOpt.dataset.videoLimit ? parseInt(selectedOpt.dataset.videoLimit, 10) : 0;
+      const videoInput = document.getElementById('videoUrl');
+      const videoLabel = document.getElementById('mainVideoUrlLabel');
+      const videoBadge = document.getElementById('mainVideoLimitBadge');
+      if (videoLimit > 0) {
+        if (videoInput) videoInput.required = false;
+        if (videoLabel) videoLabel.textContent = `2. Đường dẫn Video vận hành robot (có thể nộp bổ sung trong ${videoLimit} phút sau khi Code đạt)`;
+        if (videoBadge) {
+          videoBadge.textContent = `Giới hạn nộp Video: ${videoLimit} phút (không bắt buộc dán ngay lúc nộp Code)`;
+          videoBadge.style.color = '#92400E';
+        }
+      } else {
+        if (videoInput) videoInput.required = true;
+        if (videoLabel) videoLabel.textContent = '2. Đường dẫn Video vận hành robot thực tế *';
+        if (videoBadge) {
+          videoBadge.textContent = 'Không giới hạn thời gian nộp Video (bắt buộc nộp kèm Video)';
+          videoBadge.style.color = 'var(--c-text-dim)';
+        }
+      }
+    }
+
+    // Quản lý bộ đếm ngược nộp bổ sung Video (mm:ss)
+    const videoCountdownTimers = { ws: null, judge: null };
+
+    function stopVideoCountdown(scope) {
+      if (videoCountdownTimers[scope]) {
+        clearInterval(videoCountdownTimers[scope]);
+        videoCountdownTimers[scope] = null;
+      }
+    }
+
+    function hideVideoSupplementBox(scope) {
+      stopVideoCountdown(scope);
+      const box = document.getElementById(scope === 'ws' ? 'wsVideoSupplementBox' : 'judgeVideoSupplementBox');
+      if (box) box.style.display = 'none';
+    }
+
+    function showVideoSupplementBox(scope, maBaiNop, hanNopVideoIso, thoiGianNopVideoPhut) {
+      stopVideoCountdown(scope);
+      const isWs = scope === 'ws';
+      const box = document.getElementById(isWs ? 'wsVideoSupplementBox' : 'judgeVideoSupplementBox');
+      const subIdEl = document.getElementById(isWs ? 'wsSupplementSubId' : 'judgeSupplementSubId');
+      const deadlineTextEl = document.getElementById(isWs ? 'wsSupplementDeadlineText' : 'judgeSupplementDeadlineText');
+      const countdownEl = document.getElementById(isWs ? 'wsVideoCountdown' : 'judgeVideoCountdown');
+      const urlInput = document.getElementById(isWs ? 'wsSupplementVideoUrl' : 'judgeSupplementVideoUrl');
+      const submitBtn = document.getElementById(isWs ? 'btnWsSubmitSupplementVideo' : 'btnJudgeSubmitSupplementVideo');
+      const alertEl = document.getElementById(isWs ? 'wsSupplementAlert' : 'judgeSupplementAlert');
+
+      if (!box || !maBaiNop || !hanNopVideoIso) return;
+      const deadlineMs = new Date(hanNopVideoIso).getTime();
+      if (isNaN(deadlineMs)) return;
+
+      box.style.display = 'block';
+      if (subIdEl) subIdEl.value = String(maBaiNop);
+      if (urlInput) { urlInput.value = ''; urlInput.disabled = false; }
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Nộp Video minh chứng'; }
+      if (alertEl) { alertEl.style.display = 'none'; alertEl.textContent = ''; }
+      if (deadlineTextEl) {
+        const phutNote = thoiGianNopVideoPhut ? ` (Giới hạn nộp Video: ${thoiGianNopVideoPhut} phút)` : '';
+        deadlineTextEl.textContent = `Bài nộp #${maBaiNop} · Hạn chót nộp Video: ${new Date(deadlineMs).toLocaleString('vi-VN')}${phutNote}`;
+      }
+
+      const tick = () => {
+        const remainSec = Math.floor((deadlineMs - Date.now()) / 1000);
+        if (remainSec <= 0) {
+          stopVideoCountdown(scope);
+          if (countdownEl) {
+            countdownEl.textContent = '00:00';
+            countdownEl.style.color = '#EF4444';
+          }
+          if (submitBtn) submitBtn.disabled = true;
+          if (urlInput) urlInput.disabled = true;
+          if (alertEl) {
+            alertEl.style.display = 'block';
+            alertEl.style.background = '#FEE2E2';
+            alertEl.style.color = '#991B1B';
+            alertEl.textContent = 'Đã hết thời gian nộp Video quy định (00:00). Nút nộp đã được tự động khóa.';
+          }
+          return;
+        }
+        const mm = String(Math.floor(remainSec / 60)).padStart(2, '0');
+        const ss = String(remainSec % 60).padStart(2, '0');
+        if (countdownEl) {
+          countdownEl.textContent = `${mm}:${ss}`;
+          countdownEl.style.color = remainSec <= 60 ? '#EF4444' : '#FFB800';
+        }
+      };
+
+      tick();
+      videoCountdownTimers[scope] = setInterval(tick, 1000);
+    }
+
+    async function submitSupplementVideo(scope) {
+      const isWs = scope === 'ws';
+      const maBaiNop = document.getElementById(isWs ? 'wsSupplementSubId' : 'judgeSupplementSubId').value;
+      const urlInput = document.getElementById(isWs ? 'wsSupplementVideoUrl' : 'judgeSupplementVideoUrl');
+      const btn = document.getElementById(isWs ? 'btnWsSubmitSupplementVideo' : 'btnJudgeSubmitSupplementVideo');
+      const alertEl = document.getElementById(isWs ? 'wsSupplementAlert' : 'judgeSupplementAlert');
+      const videoUrl = urlInput ? urlInput.value.trim() : '';
+
+      if (!videoUrl) {
+        if (alertEl) {
+          alertEl.style.display = 'block';
+          alertEl.style.background = '#FEE2E2';
+          alertEl.style.color = '#991B1B';
+          alertEl.textContent = 'Vui lòng dán đường dẫn Video minh chứng trước khi gửi.';
+        }
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi Video...'; }
+      try {
+        const res = await fetch(`/api/submissions/${maBaiNop}/video`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-user-id': currentStudentId
+          },
+          body: JSON.stringify({ videoUrl })
+        });
+        const result = await res.json();
+        if (alertEl) alertEl.style.display = 'block';
+
+        if (res.ok && result.success) {
+          stopVideoCountdown(scope);
+          if (alertEl) {
+            alertEl.style.background = 'rgba(4, 120, 87, 0.14)';
+            alertEl.style.color = '#047857';
+            alertEl.textContent = result.message || 'Đã nộp Video minh chứng thành công! Chuyển sang Chờ duyệt Video.';
+          }
+          if (isWs) {
+            const wsEvalStatus = document.getElementById('wsEvalStatus');
+            const wsCurStatus = document.getElementById('wsCurrentStatus');
+            const wsStatusBadge = document.getElementById('wsStatusBadge');
+            if (wsEvalStatus) wsEvalStatus.textContent = 'Chờ duyệt Video (DF-01)';
+            if (wsCurStatus) wsCurStatus.textContent = 'Chờ duyệt Video';
+            if (wsStatusBadge) { wsStatusBadge.className = 'badge badge-warning'; wsStatusBadge.textContent = 'Chờ Giáo Viên Duyệt Video'; }
+          } else {
+            const metricStatus = document.getElementById('metricStatus');
+            if (metricStatus) metricStatus.textContent = 'Chờ duyệt Video (DF-01)';
+          }
+          loadLoTrinhAndProjects();
+          loadMySubmissions();
+        } else {
+          if (alertEl) {
+            alertEl.style.background = '#FEE2E2';
+            alertEl.style.color = '#991B1B';
+            alertEl.textContent = result.message || 'Không thể nộp Video bổ sung.';
+          }
+          if (res.status === 403 && result.expired) {
+            stopVideoCountdown(scope);
+            const countdownEl = document.getElementById(isWs ? 'wsVideoCountdown' : 'judgeVideoCountdown');
+            if (countdownEl) { countdownEl.textContent = '00:00'; countdownEl.style.color = '#EF4444'; }
+            if (urlInput) urlInput.disabled = true;
+            if (btn) btn.disabled = true;
+            return;
+          }
+          if (btn) { btn.disabled = false; btn.textContent = 'Nộp Video minh chứng'; }
+        }
+      } catch (err) {
+        if (alertEl) {
+          alertEl.style.display = 'block';
+          alertEl.style.background = '#FEE2E2';
+          alertEl.style.color = '#991B1B';
+          alertEl.textContent = 'Lỗi kết nối khi nộp Video: ' + err.message;
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Nộp Video minh chứng'; }
+      }
     }
 
     function selectProjectForSubmission(maDuAn, tenDuAn) {
@@ -2324,11 +2702,38 @@ int main() {
         document.getElementById('wsProjectTitle').textContent = p.TenDuAn;
         document.getElementById('wsDeadline').textContent = p.HanNop ? new Date(p.HanNop).toLocaleDateString('vi-VN') : 'Không giới hạn';
 
+        // Hiển thị chế độ giới hạn thời gian nộp Video tùy chỉnh
+        const videoLimitMin = (p.ThoiGianNopVideoPhut && Number(p.ThoiGianNopVideoPhut) > 0) ? Number(p.ThoiGianNopVideoPhut) : 0;
+        const wsVideoLimitBadge = document.getElementById('wsVideoLimitBadge');
+        const wsVideoUrlInput = document.getElementById('wsVideoUrl');
+        const wsVideoUrlLabel = document.getElementById('wsVideoUrlLabel');
+        const wsVideoUrlHint = document.getElementById('wsVideoUrlHint');
+        if (videoLimitMin > 0) {
+          if (wsVideoLimitBadge) {
+            wsVideoLimitBadge.textContent = `Giới hạn nộp Video: ${videoLimitMin} phút`;
+            wsVideoLimitBadge.style.background = 'rgba(255, 184, 0, 0.2)';
+            wsVideoLimitBadge.style.color = '#92400E';
+          }
+          if (wsVideoUrlInput) wsVideoUrlInput.required = false;
+          if (wsVideoUrlLabel) wsVideoUrlLabel.textContent = `B. Liên kết Video vận hành robot (tùy chọn lúc nộp Code — bổ sung trong ${videoLimitMin} phút sau khi Code đạt ≥ 8.0đ)`;
+          if (wsVideoUrlHint) wsVideoUrlHint.textContent = `Dự án này có giới hạn nộp Video ${videoLimitMin} phút: em có thể nộp Code trước, khi Code đạt ≥ 8.0đ đồng hồ đếm ngược sẽ mở để em nộp bổ sung Video.`;
+        } else {
+          if (wsVideoLimitBadge) {
+            wsVideoLimitBadge.textContent = 'Không giới hạn thời gian nộp Video';
+            wsVideoLimitBadge.style.background = 'rgba(11, 15, 25, 0.06)';
+            wsVideoLimitBadge.style.color = 'var(--c-text-dim)';
+          }
+          if (wsVideoUrlInput) wsVideoUrlInput.required = true;
+          if (wsVideoUrlLabel) wsVideoUrlLabel.textContent = 'B. Liên kết Video ghi lại quá trình robot vận hành thực tế *';
+          if (wsVideoUrlHint) wsVideoUrlHint.textContent = 'Không giới hạn thời gian nộp Video — bắt buộc nộp kèm Video vận hành thực tế cùng mã nguồn.';
+        }
+
         // Cập nhật trạng thái và điểm
         const statusBadge = document.getElementById('wsStatusBadge');
         const scoreText = document.getElementById('wsCurrentScore');
         const statusText = document.getElementById('wsCurrentStatus');
 
+        hideVideoSupplementBox('ws');
         if (p.latestSubmission) {
           const sub = p.latestSubmission;
           scoreText.textContent = (sub.TongDiem !== null ? sub.TongDiem : (sub.DiemCode !== null ? sub.DiemCode : '--')) + ' / 10đ';
@@ -2336,10 +2741,16 @@ int main() {
 
           if (sub.TrangThai === 'Đã chốt điểm') {
             statusBadge.className = 'badge badge-success';
-            statusBadge.textContent = `✓ Đã Hoàn Thành (${sub.TongDiem || 10}/10đ)`;
+            statusBadge.textContent = `Đã Hoàn Thành (${sub.TongDiem || 10}/10đ)`;
+          } else if (sub.TrangThai === 'Chờ bổ sung Video') {
+            statusBadge.className = 'badge badge-warning';
+            statusBadge.textContent = 'Chờ bổ sung Video';
+            if (sub.HanNopVideo) {
+              showVideoSupplementBox('ws', sub.MaBaiNop, sub.HanNopVideo, videoLimitMin);
+            }
           } else if (sub.TrangThai === 'Chờ duyệt Video') {
             statusBadge.className = 'badge badge-warning';
-            statusBadge.textContent = '⏳ Chờ Giáo Viên Duyệt Video';
+            statusBadge.textContent = 'Chờ Giáo Viên Duyệt Video';
           } else {
             statusBadge.className = 'badge badge-primary';
             statusBadge.textContent = sub.TrangThai;
@@ -2498,7 +2909,8 @@ int main() {
         return;
       }
 
-      if (!videoInput.value.trim()) {
+      const hasCustomVideoLimit = Boolean(currentWsProjectData && Number(currentWsProjectData.ThoiGianNopVideoPhut) > 0);
+      if (!hasCustomVideoLimit && !videoInput.value.trim()) {
         alertBox.style.display = 'block';
         alertBox.style.background = '#FFF5F5';
         alertBox.style.color = '#DC2626';
@@ -2530,26 +2942,36 @@ int main() {
         evalBox.style.display = 'block';
 
         if (result.success) {
-          alertBox.style.background = result.passedAll ? 'rgba(4, 120, 87, 0.1)' : 'rgba(245, 158, 11, 0.1)';
-          alertBox.style.color = result.passedAll ? '#047857' : '#B45309';
-          alertBox.style.border = '1.5px solid ' + (result.passedAll ? 'rgba(4, 120, 87, 0.3)' : 'rgba(245, 158, 11, 0.3)');
+          const isQualified = Boolean(result.datDieuKienCode ?? result.passedAll);
+          alertBox.style.background = isQualified ? 'rgba(4, 120, 87, 0.1)' : 'rgba(245, 158, 11, 0.1)';
+          alertBox.style.color = isQualified ? '#047857' : '#B45309';
+          alertBox.style.border = '1.5px solid ' + (isQualified ? 'rgba(4, 120, 87, 0.3)' : 'rgba(245, 158, 11, 0.3)');
           alertBox.innerHTML = `<strong>${result.message}</strong>`;
 
           document.getElementById('wsEvalScore').textContent = (result.diemCode !== undefined ? result.diemCode : '--') + ' / 10';
-          const evalDisplayStatus = result.passedAll 
-            ? 'Chờ duyệt Video (DF-01)' 
-            : (result.diemCode < 10 ? 'Chưa đạt — Cần sửa code' : (result.trangThai || 'Chưa đạt'));
+          const evalDisplayStatus = result.choBoSungVideo
+            ? 'Chờ bổ sung Video'
+            : (isQualified ? 'Chờ duyệt Video (DF-01)' : (result.trangThai || 'Chưa đạt — Cần sửa code'));
           document.getElementById('wsEvalStatus').textContent = evalDisplayStatus;
           document.getElementById('wsCurrentStatus').textContent = evalDisplayStatus;
           document.getElementById('wsEvalTime').textContent = result.thoiGianChay_ms ? (result.thoiGianChay_ms / 1000).toFixed(2) + 's' : '0.04s';
 
+          const wsStatusBadge = document.getElementById('wsStatusBadge');
+          if (result.choBoSungVideo && result.hanNopVideo) {
+            if (wsStatusBadge) { wsStatusBadge.className = 'badge badge-warning'; wsStatusBadge.textContent = 'Chờ bổ sung Video'; }
+            showVideoSupplementBox('ws', result.maBaiNop, result.hanNopVideo, result.thoiGianNopVideoPhut);
+          } else {
+            hideVideoSupplementBox('ws');
+            if (wsStatusBadge && isQualified) { wsStatusBadge.className = 'badge badge-warning'; wsStatusBadge.textContent = 'Chờ Giáo Viên Duyệt Video'; }
+          }
+
           const judgeBadge = document.getElementById('wsJudgeBadge');
-          if (result.passedAll) {
+          if (isQualified) {
             judgeBadge.className = 'badge badge-success';
-            judgeBadge.textContent = 'ĐẠT 100% TESTCASES';
+            judgeBadge.textContent = 'ĐẠT NGƯỠNG DF-01 (≥ 8.0đ)';
           } else {
             judgeBadge.className = 'badge badge-danger';
-            judgeBadge.textContent = 'CHƯA ĐẠT TESTCASES';
+            judgeBadge.textContent = 'CHƯA ĐẠT NGƯỠNG (< 8.0đ / LỖI)';
           }
 
           document.getElementById('wsEvalLog').textContent = result.logLoi || 'Mã nguồn đã biên dịch và thực thi hoàn hảo trên máy chấm.';
@@ -2663,24 +3085,31 @@ int main() {
         alertBox.style.display = 'block';
 
         if (result.success) {
-          alertBox.style.background = result.passedAll ? 'var(--c-success-bg)' : 'var(--c-warning-bg)';
-          alertBox.style.color = result.passedAll ? '#047857' : '#B45309';
-          alertBox.style.border = '1px solid ' + (result.passedAll ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 184, 0, 0.3)');
+          const isQualifiedMain = Boolean(result.datDieuKienCode ?? result.passedAll);
+          alertBox.style.background = isQualifiedMain ? 'var(--c-success-bg)' : 'var(--c-warning-bg)';
+          alertBox.style.color = isQualifiedMain ? '#047857' : '#B45309';
+          alertBox.style.border = '1px solid ' + (isQualifiedMain ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 184, 0, 0.3)');
           alertBox.innerHTML = `<strong>${result.message}</strong>`;
 
           document.getElementById('metricScore').textContent = (result.diemCode !== undefined ? result.diemCode : '--') + ' / 10';
-          document.getElementById('metricResult').textContent = result.ketQuaCode || (result.passedAll ? 'Đạt' : 'Không đạt');
-          const mainDisplayStatus = result.passedAll 
-            ? 'Chờ duyệt Video (DF-01)' 
-            : (result.diemCode < 10 ? 'Chưa đạt — Cần sửa code' : (result.trangThai || 'Chưa đạt'));
+          document.getElementById('metricResult').textContent = result.ketQuaCode || (isQualifiedMain ? 'Đạt' : 'Không đạt');
+          const mainDisplayStatus = result.choBoSungVideo
+            ? 'Chờ bổ sung Video'
+            : (isQualifiedMain ? 'Chờ duyệt Video (DF-01)' : (result.trangThai || 'Chưa đạt — Cần sửa code'));
           document.getElementById('metricStatus').textContent = mainDisplayStatus;
 
-          if (result.passedAll) {
+          if (result.choBoSungVideo && result.hanNopVideo) {
+            showVideoSupplementBox('judge', result.maBaiNop, result.hanNopVideo, result.thoiGianNopVideoPhut);
+          } else {
+            hideVideoSupplementBox('judge');
+          }
+
+          if (isQualifiedMain) {
             consoleBadge.className = 'badge badge-success';
-            consoleBadge.textContent = 'Đạt 100% TestCase';
+            consoleBadge.textContent = 'Đạt ngưỡng DF-01 (≥ 8.0đ)';
           } else {
             consoleBadge.className = 'badge badge-danger';
-            consoleBadge.textContent = 'Chưa đạt TestCase';
+            consoleBadge.textContent = 'Chưa đạt ngưỡng';
           }
 
           document.getElementById('consoleLog').textContent = result.logLoi || 'Biên dịch hoàn tất. Không có log lỗi cú pháp.';
@@ -2734,16 +3163,20 @@ int main() {
           const tr = document.createElement('tr');
           let statusBadgeClass = 'badge-locked';
           if (sub.TrangThai === 'Đã chốt điểm') statusBadgeClass = 'badge-success';
-          if (sub.TrangThai === 'Chờ duyệt Video') statusBadgeClass = 'badge-warning';
+          if (sub.TrangThai === 'Chờ duyệt Video' || sub.TrangThai === 'Chờ bổ sung Video') statusBadgeClass = 'badge-warning';
+
+          const videoCellHtml = sub.VideoVanHanh
+            ? `<a href="${sub.VideoVanHanh}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Xem Video ↗</a>`
+            : (sub.TrangThai === 'Chờ bổ sung Video' && sub.MaDuAn
+                ? `<button type="button" class="btn btn-primary btn-sm" onclick="openProjectWorkspace(${sub.MaDuAn})">Nộp Video</button>`
+                : '<span class="text-muted">Chưa có</span>');
 
           tr.innerHTML = `
             <td><strong>#${sub.MaBaiNop}</strong></td>
             <td><strong>${sub.TenDuAn || 'Dự án'}</strong></td>
             <td>${new Date(sub.ThoiGianNop).toLocaleString('vi-VN')}</td>
             <td><strong style="color:var(--c-primary);">${sub.DiemCode !== null ? sub.DiemCode : '--'}</strong></td>
-            <td>
-              ${sub.VideoVanHanh ? `<a href="${sub.VideoVanHanh}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Xem Video ↗</a>` : '<span class="text-muted">Chưa có</span>'}
-            </td>
+            <td>${videoCellHtml}</td>
             <td>${sub.KetQuaVideo || '<span class="text-muted">Chờ duyệt</span>'}</td>
             <td><strong style="font-size:1.1rem; color:${sub.TongDiem >= 8 ? '#047857' : (sub.TongDiem >= 5 ? '#B45309' : '#DC2626')};">${sub.TongDiem !== null ? sub.TongDiem + ' / 10' : '--'}</strong></td>
             <td><span class="badge ${statusBadgeClass}">${sub.TrangThai}</span></td>

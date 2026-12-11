@@ -6,7 +6,12 @@ const multer = require('multer');
 const axios = require('axios');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
-const { evaluateCodeSubmission } = require('../../src/services/codeSubmissionEvaluator');
+const {
+  evaluateCodeSubmission,
+  lamTronHaiChuSo,
+  DEFAULT_TIME_LIMIT_MS,
+  DEFAULT_PASS_THRESHOLD
+} = require('../../src/services/codeSubmissionEvaluator');
 
 // Cấu hình thư mục lưu file nộp bài
 const uploadDir = path.join(__dirname, '../uploads/submissions');
@@ -51,7 +56,45 @@ function getTeacherId(req) {
   if (req.session && req.session.user && req.session.user.VaiTro === 'Giáo viên') {
     return req.session.user.MaNguoiDung;
   }
-  return req.body.maGiaoVien || req.headers['x-teacher-id'] || 2; // ThS. Vũ Thị Trà
+  return req.body.maGiaoVien || req.headers['x-teacher-id'] || 2; // TS. Vũ Thị Trà
+}
+
+/**
+ * Chuẩn hóa cấu hình Giới hạn thời gian nộp Video (tính theo phút) từ form Giáo viên.
+ * QUY TẮC TÙY CHỈNH HOÀN TOÀN (KHÔNG ĐẶT GIÁ TRỊ MẶC ĐỊNH):
+ * - Để trống / null / undefined / 0 → trả về `null` (Không giới hạn thời gian nộp Video).
+ * - Số âm (< 0) hoặc không phải số nguyên hợp lệ → báo lỗi `400 Bad Request`.
+ * - Số nguyên dương (> 0) → lưu đúng số phút giáo viên đã nhập.
+ */
+function chuanHoaThoiGianNopVideo(rawValue) {
+  if (rawValue === undefined || rawValue === null) {
+    return { ok: true, value: null };
+  }
+  const text = String(rawValue).trim();
+  if (text === '') {
+    return { ok: true, value: null };
+  }
+  const num = Number(text);
+  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
+    return {
+      ok: false,
+      message: 'Thời gian nộp Video phải là số nguyên không âm (>= 0 phút) hoặc để trống để không giới hạn.'
+    };
+  }
+  return { ok: true, value: num === 0 ? null : num };
+}
+
+/**
+ * CÔNG THỨC TÍNH HẠN NỘP VIDEO BỔ SUNG:
+ *   HanNopVideo = ThoiGianNop + ThoiGianNopVideoPhut * 60 * 1000 (ms)
+ * Chỉ áp dụng khi Giáo viên cấu hình ThoiGianNopVideoPhut > 0 và Code đã đạt chuẩn DF-01.
+ */
+function tinhHanNopVideo(thoiGianNop, thoiGianNopVideoPhut) {
+  const soPhut = Number(thoiGianNopVideoPhut);
+  if (!Number.isFinite(soPhut) || soPhut <= 0) {
+    return null;
+  }
+  return new Date(thoiGianNop.getTime() + soPhut * 60 * 1000);
 }
 
 // =========================================================================
@@ -67,16 +110,28 @@ router.get('/projects', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           da.MaDuAn, da.TenDuAn, da.YeuCauDuAn, da.NgayGiao, da.HanNop, da.CapDo, 
-          da.TrangThai, da.MaDuAnTienQuyet,
+          da.ThoiGianNopVideoPhut, da.TrangThai, da.MaDuAnTienQuyet,
           tq.TenDuAn AS TenDuAnTienQuyet,
           lt.TenLoTrinh,
-          -- Kiểm tra bài nộp của học sinh đối với dự án này
+          -- Kiểm tra bài nộp mới nhất của học sinh đối với dự án này
+          (
+            SELECT TOP 1 bn.MaBaiNop
+            FROM BaiNop bn
+            WHERE bn.MaDuAn = da.MaDuAn AND bn.MaNguoiDung = @studentId
+            ORDER BY bn.MaBaiNop DESC
+          ) AS MaBaiNopHienTai,
           (
             SELECT TOP 1 bn.TrangThai 
             FROM BaiNop bn 
             WHERE bn.MaDuAn = da.MaDuAn AND bn.MaNguoiDung = @studentId 
             ORDER BY bn.MaBaiNop DESC
           ) AS TrangThaiBaiNopHienTai,
+          (
+            SELECT TOP 1 bn.HanNopVideo
+            FROM BaiNop bn
+            WHERE bn.MaDuAn = da.MaDuAn AND bn.MaNguoiDung = @studentId
+            ORDER BY bn.MaBaiNop DESC
+          ) AS HanNopVideoHienTai,
           (
             SELECT TOP 1 ISNULL(kq.TongDiem, kq.DiemCode) 
             FROM BaiNop bn 
@@ -157,7 +212,7 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           da.MaDuAn, da.TenDuAn, da.YeuCauDuAn, da.NgayGiao, da.HanNop, da.CapDo, 
-          da.TrangThai, da.MaDuAnTienQuyet, da.MaLoTrinh,
+          da.ThoiGianNopVideoPhut, da.TrangThai, da.MaDuAnTienQuyet, da.MaLoTrinh,
           tq.TenDuAn AS TenDuAnTienQuyet,
           lt.TenLoTrinh, lt.ThuTuHoc, lt.ChuDe
         FROM DuAnBaiTap da
@@ -218,13 +273,23 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
       .input('studentId', sql.Int, studentId)
       .query(`
         SELECT TOP 1 
-          bn.MaBaiNop, bn.MaNguon, bn.VideoVanHanh, bn.TrangThai, bn.ThoiGianNop,
+          bn.MaBaiNop, bn.MaNguon, bn.VideoVanHanh, bn.TrangThai, bn.ThoiGianNop, bn.HanNopVideo,
+          CASE WHEN bn.HanNopVideo IS NOT NULL THEN DATEDIFF(SECOND, GETDATE(), bn.HanNopVideo) ELSE NULL END AS ConLaiGiayVideo,
           kq.TongDiem, kq.DiemCode, kq.KetQuaCode, kq.KetQuaVideo, kq.NhanXet, kq.NgayChotDiem
         FROM BaiNop bn
         LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
         WHERE bn.MaDuAn = @id AND bn.MaNguoiDung = @studentId
         ORDER BY bn.MaBaiNop DESC
       `);
+
+    let latestSubmission = subRes.recordset[0] || null;
+    if (latestSubmission && latestSubmission.ConLaiGiayVideo !== null && latestSubmission.ConLaiGiayVideo !== undefined) {
+      // Chuẩn hóa mốc HanNopVideo sang ISO UTC theo số giây còn lại từ GETDATE() của SQL Server (tránh lệch múi giờ UTC/+07)
+      latestSubmission = {
+        ...latestSubmission,
+        HanNopVideo: new Date(Date.now() + Number(latestSubmission.ConLaiGiayVideo) * 1000).toISOString()
+      };
+    }
 
     // 5. Học liệu gợi ý liên quan TRỰC TIẾP tới dự án này (chỉ hiển thị tài liệu phục vụ đề bài)
     let materials = [];
@@ -250,7 +315,7 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
         isUnlocked,
         unlockReason,
         testCases: tcRes.recordset,
-        latestSubmission: subRes.recordset[0] || null,
+        latestSubmission,
         materials
       }
     });
@@ -262,236 +327,487 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
 });
 
 // =========================================================================
+// 4 HÀM CON XỬ LÝ LUỒNG NỘP BÀI & CHẤM ĐIỂM TỰ ĐỘNG (XLBN.01 → XLBN.03, DF-01, DF-04)
+// =========================================================================
+
+/**
+ * Bước 1: Tiếp nhận mã nguồn nộp bài (.py / .ino / .cpp, tối đa 10MB)
+ * Hỗ trợ cả 2 hình thức: tải tệp từ máy (multipart) hoặc dán code trực tiếp.
+ */
+function docMaNguonNop(req) {
+  const maDuAn = parseInt(req.body.maDuAn, 10);
+  if (req.file) {
+    return {
+      fileContent: fs.readFileSync(req.file.path, 'utf8'),
+      originalName: req.file.originalname,
+      relativeFilePath: 'uploads/submissions/' + req.file.filename,
+      savedFilePath: req.file.path,
+      laTepTamTuSinh: false
+    };
+  }
+
+  const codeTrucTiep = (req.body.code || req.body.codeDirect || '').trim();
+  if (!codeTrucTiep) {
+    return { fileContent: '', originalName: 'solution.py', relativeFilePath: '', savedFilePath: '', laTepTamTuSinh: false };
+  }
+
+  const originalName = req.body.filename || req.body.fileName || `solution_${maDuAn || 1}.py`;
+  const ext = path.extname(originalName).toLowerCase() || '.py';
+  if (!['.py', '.ino', '.cpp'].includes(ext)) {
+    throw Object.assign(new Error('Chỉ chấp nhận các tệp mã nguồn (.ino, .cpp, .py)'), { statusCode: 400 });
+  }
+
+  const generatedName = `sub-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+  const savedFilePath = path.join(uploadDir, generatedName);
+  fs.writeFileSync(savedFilePath, codeTrucTiep, 'utf8');
+
+  return {
+    fileContent: codeTrucTiep,
+    originalName,
+    relativeFilePath: 'uploads/submissions/' + generatedName,
+    savedFilePath,
+    laTepTamTuSinh: true
+  };
+}
+
+/**
+ * Bước 2: Kiểm tra dự án tồn tại, đang mở, còn hạn nộp (QLDA.01)
+ * và học sinh đã hoàn thành dự án tiên quyết (DF-02).
+ */
+async function kiemTraDieuKienDuAn(pool, maDuAn, maNguoiDung) {
+  const projectRes = await pool.request()
+    .input('maDuAn', sql.Int, maDuAn)
+    .query(`SELECT MaDuAn, TenDuAn, MaDuAnTienQuyet, TrangThai, HanNop, ThoiGianNopVideoPhut FROM DuAnBaiTap WHERE MaDuAn = @maDuAn`);
+
+  if (projectRes.recordset.length === 0) {
+    return { ok: false, status: 404, message: 'Dự án không tồn tại' };
+  }
+
+  const project = projectRes.recordset[0];
+  if (project.TrangThai === 'Đã đóng' || (project.HanNop && new Date(project.HanNop) < new Date())) {
+    return {
+      ok: false,
+      status: 403,
+      expired: true,
+      message: `Dự án '${project.TenDuAn}' đã đóng hoặc hết hạn nộp bài (Deadline: ${project.HanNop ? new Date(project.HanNop).toLocaleString('vi-VN') : 'Đã đóng'}). Hệ thống đã khóa chức năng nộp bài (QLDA.01).`
+    };
+  }
+
+  if (project.MaDuAnTienQuyet) {
+    const prereqCheck = await pool.request()
+      .input('prereqId', sql.Int, project.MaDuAnTienQuyet)
+      .input('studentId', sql.Int, maNguoiDung)
+      .query(`
+        SELECT TOP 1 bn.MaBaiNop
+        FROM BaiNop bn
+        JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+        WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
+          AND (
+            (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
+            OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= 8.0))
+          )
+      `);
+
+    if (prereqCheck.recordset.length === 0) {
+      return {
+        ok: false,
+        status: 403,
+        message: `Dự án '${project.TenDuAn}' đang bị khóa. Bạn phải hoàn thành đạt dự án tiên quyết trước (DF-02)!`
+      };
+    }
+  }
+
+  return { ok: true, project };
+}
+
+/**
+ * Bước 3: Gửi mã nguồn sang Judge Engine (:5000, giới hạn 3000ms/Test Case),
+ * sau đó tính điểm & quyết định chuyển bước DF-01 tập trung qua evaluateCodeSubmission().
+ *
+ * Quy tắc đồng bộ 100% với Unit Test (UT-01 → UT-10):
+ *  - Mỗi Test Case đạt (Pass & <= 3000ms) được cộng trực tiếp `TrongSoDiem`.
+ *  - Điểm tổng làm tròn 2 chữ số thập phân khớp `DECIMAL(5,2)`.
+ *  - Quyết định duy nhất: `evalSummary.DatDieuKienCode` (`DiemCode >= 8.0`, không Error, không TLE > 3000ms).
+ */
+async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCases, maDuAn, maNguoiDung) {
+  const judgeUrl = mayCham.DiaChiAPI.replace('localhost', '127.0.0.1') + '-json';
+
+  let judgeResult;
+  try {
+    const resp = await axios.post(
+      judgeUrl,
+      {
+        code: fileContent,
+        filename: originalName,
+        test_cases: testCases,
+        time_limit_ms: DEFAULT_TIME_LIMIT_MS
+      },
+      { timeout: Math.max(15000, testCases.length * (DEFAULT_TIME_LIMIT_MS + 1500)) }
+    );
+    judgeResult = resp.data;
+  } catch (jErr) {
+    console.error('Lỗi kết nối máy chấm tự động:', jErr.message);
+    throw Object.assign(
+      new Error('Không thể kết nối tới dịch vụ Máy chấm tự động (Judge Engine cổng 5000). Vui lòng đảm bảo judge engine đang chạy.'),
+      { statusCode: 502 }
+    );
+  }
+
+  const judgeResults = judgeResult.results || [];
+  const runtimeSyntaxRegex = /(Security Error|Lỗi Bảo mật|Syntax Error|Runtime Error|Lỗi cú pháp|Lỗi thụt lề|Lỗi tên biến|Lỗi kiểu dữ liệu|Lỗi chia cho 0|Lỗi chỉ số|Lỗi giá trị|Lỗi đệ quy|Lỗi nhập thư viện|Lỗi liên kết|Lỗi thực thi|Chương trình gặp lỗi khi chạy)/i;
+  const tleRegex = /(Time Limit Exceeded|quá thời gian)/i;
+
+  const danhSachKetQuaTest = testCases.map((tc, idx) => {
+    const r = judgeResults[idx] || {};
+    const errLog = r.error_log || '';
+    const rawTimeMs = Number(r.time_ms) || 0;
+    const isTle = !r.passed && (tleRegex.test(errLog) || rawTimeMs > DEFAULT_TIME_LIMIT_MS);
+    const isRuntimeSyntaxErr = !r.passed && !isTle && runtimeSyntaxRegex.test(errLog);
+
+    return {
+      MaTestCase: String(tc.MaTestCase),
+      TrongSoDiem: Number(tc.TrongSoDiem) || 0,
+      ThoiGianChay_ms: isTle ? Math.max(rawTimeMs, DEFAULT_TIME_LIMIT_MS + 1) : rawTimeMs,
+      TrangThai: r.passed ? 'Pass' : (isRuntimeSyntaxErr ? 'Error' : 'Fail'),
+      LogLoi: errLog
+    };
+  });
+
+  const evalSummary = evaluateCodeSubmission(
+    {
+      MaBaiNop: `SUB_${maDuAn}_${maNguoiDung}_${Date.now()}`,
+      MaHocSinh: String(maNguoiDung),
+      MaBaiTap: String(maDuAn)
+    },
+    danhSachKetQuaTest,
+    { gioiHanThoiGian_ms: DEFAULT_TIME_LIMIT_MS, nguongDiemDat: DEFAULT_PASS_THRESHOLD }
+  );
+
+  // Kết quả quyết định DUY NHẤT từ bộ đánh giá chuẩn (khớp UT-02: 8.0đ vẫn đạt DF-01)
+  const datDieuKienCode = evalSummary.DatDieuKienCode;
+  const diemCode = evalSummary.DiemTong;
+  const ketQuaCode = datDieuKienCode ? 'Đạt' : 'Không đạt';
+  const trangThaiBaiNop = datDieuKienCode ? 'Chờ duyệt Video' : 'Chưa đạt — Cần sửa code';
+  const evalLogExtra = evalSummary.DanhSachLogLoi.length > 0
+    ? `\n[BỘ ĐÁNH GIÁ CHUẨN DF-01]\n${evalSummary.DanhSachLogLoi.join('\n')}`
+    : '';
+  const logLoi = `${judgeResult.log || ''}${evalLogExtra}`.trim();
+
+  return {
+    judgeResult,
+    evalSummary,
+    datDieuKienCode,
+    diemCode,
+    ketQuaCode,
+    trangThaiBaiNop,
+    logLoi,
+    totalTimeMs: judgeResult.total_time_ms || 0
+  };
+}
+
+/**
+ * Bước 4: Lưu bản ghi bài nộp vào bảng BaiNop (ENT-06)
+ * và lưu điểm + Log lỗi vào bảng KetQuaDiem (ENT-08, DF-04).
+ */
+async function luuKetQuaBaiNop(pool, payload) {
+  const {
+    maNguoiDung,
+    maDuAn,
+    relativeFilePath,
+    videoUrl,
+    soPhutHanVideo,
+    trangThaiBaiNop,
+    maMayCham,
+    diemCode,
+    ketQuaCode,
+    logLoi,
+    totalTimeMs
+  } = payload;
+
+  // Dùng GETDATE() trực tiếp trong SQL Server cho cả ThoiGianNop và HanNopVideo = DATEADD(MINUTE, @soPhut, GETDATE())
+  // để đồng nhất 100% múi giờ hệ thống khi kiểm tra hạn nộp Video (tránh sai lệch UTC vs giờ địa phương +07:00).
+  const insertBaiNop = await pool.request()
+    .input('maNguoiDung', sql.Int, maNguoiDung)
+    .input('maDuAn', sql.Int, maDuAn)
+    .input('maNguon', sql.VarChar(255), relativeFilePath)
+    .input('videoVanHanh', sql.VarChar(255), videoUrl || null)
+    .input('soPhutHanVideo', sql.Int, soPhutHanVideo || null)
+    .input('trangThai', sql.NVarChar(30), trangThaiBaiNop)
+    .query(`
+      INSERT INTO BaiNop (MaNguoiDung, MaDuAn, MaNguon, VideoVanHanh, ThoiGianNop, HanNopVideo, TrangThai)
+      OUTPUT INSERTED.MaBaiNop
+      VALUES (
+        @maNguoiDung,
+        @maDuAn,
+        @maNguon,
+        @videoVanHanh,
+        GETDATE(),
+        CASE WHEN @soPhutHanVideo IS NOT NULL AND @soPhutHanVideo > 0 THEN DATEADD(MINUTE, @soPhutHanVideo, GETDATE()) ELSE NULL END,
+        @trangThai
+      )
+    `);
+
+  const maBaiNop = insertBaiNop.recordset[0].MaBaiNop;
+
+  await pool.request()
+    .input('maBaiNop', sql.Int, maBaiNop)
+    .input('maMayCham', sql.Int, maMayCham)
+    .input('diemCode', sql.Decimal(5, 2), diemCode)
+    .input('ketQuaCode', sql.NVarChar(30), ketQuaCode)
+    .input('logLoi', sql.NVarChar(sql.MAX), logLoi)
+    .input('thoiGianChay', sql.Int, totalTimeMs)
+    .query(`
+      INSERT INTO KetQuaDiem (MaBaiNop, MaMayCham, DiemCode, KetQuaCode, LogLoi, ThoiGianChay_ms)
+      VALUES (@maBaiNop, @maMayCham, @diemCode, @ketQuaCode, @logLoi, @thoiGianChay)
+    `);
+
+  return maBaiNop;
+}
+
+// =========================================================================
 // 2. POST /api/submissions - Học sinh nộp bài đa phương tiện (XLBN.01, DF-01, DF-04)
 // =========================================================================
 router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile'), async (req, res) => {
   const pool = getPool();
   try {
-    const maDuAn = parseInt(req.body.maDuAn);
+    const maDuAn = parseInt(req.body.maDuAn, 10);
     const videoUrl = (req.body.videoUrl || req.body.VideoVanHanh || req.body.videoVanHanh || '').trim();
-    const maNguoiDung = parseInt(getStudentId(req));
+    const maNguoiDung = parseInt(getStudentId(req), 10);
 
-    // Tiếp nhận mã nguồn: Hỗ trợ cả tải lên File VÀ nhập/dán code trực tiếp trên trình soạn thảo web
-    let fileContent = '';
-    let originalName = 'solution.py';
-    let relativeFilePath = '';
-    let savedFilePath = '';
+    // Bước 1: Tiếp nhận mã nguồn nộp bài (.py / .ino / .cpp)
+    const nguonNop = docMaNguonNop(req);
+    const donDepTepTam = () => {
+      if (nguonNop.savedFilePath && nguonNop.laTepTamTuSinh && fs.existsSync(nguonNop.savedFilePath)) {
+        try { fs.unlinkSync(nguonNop.savedFilePath); } catch (e) {}
+      }
+    };
 
-    if (req.file) {
-      savedFilePath = req.file.path;
-      originalName = req.file.originalname;
-      relativeFilePath = 'uploads/submissions/' + req.file.filename;
-      fileContent = fs.readFileSync(savedFilePath, 'utf8');
-    } else if (req.body.code || req.body.codeDirect) {
-      fileContent = (req.body.code || req.body.codeDirect || '').trim();
-      originalName = req.body.filename || req.body.fileName || `solution_${maDuAn || 1}.py`;
-      const ext = path.extname(originalName) || '.py';
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      const generatedName = 'sub-' + uniqueSuffix + ext;
-      savedFilePath = path.join(uploadDir, generatedName);
-      relativeFilePath = 'uploads/submissions/' + generatedName;
-      fs.writeFileSync(savedFilePath, fileContent, 'utf8');
+    if (!nguonNop.fileContent) {
+      donDepTepTam();
+      return res.status(400).json({
+        success: false,
+        message: 'Lỗi nộp bài: Vui lòng tải tệp hoặc nhập Mã nguồn (.ino, .cpp, .py)!'
+      });
     }
 
-    // RÀNG BUỘC NGHIỆP VỤ XLBN.01: Bắt buộc cả Mã nguồn VÀ Link Video
-    if (!fileContent || !videoUrl) {
-      if (savedFilePath && fs.existsSync(savedFilePath) && !req.file) {
-        try { fs.unlinkSync(savedFilePath); } catch (e) {}
-      }
+    if (!maDuAn) {
+      donDepTepTam();
+      return res.status(400).json({ success: false, message: 'Thiếu mã dự án (maDuAn)' });
+    }
+    if (!maNguoiDung) {
+      donDepTepTam();
+      return res.status(401).json({ success: false, message: 'Chưa xác thực danh tính học sinh' });
+    }
+
+    // Bước 2: Kiểm tra dự án đang mở, còn hạn (QLDA.01) & đã qua bài tiên quyết (DF-02)
+    const dk = await kiemTraDieuKienDuAn(pool, maDuAn, maNguoiDung);
+    if (!dk.ok) {
+      donDepTepTam();
+      return res.status(dk.status).json({ success: false, expired: Boolean(dk.expired), message: dk.message });
+    }
+
+    // Kiểm tra chế độ nộp Video theo cấu hình tùy chỉnh của Giáo viên (không đặt giá trị mặc định):
+    // - ThoiGianNopVideoPhut là NULL/0 (không giới hạn) → bắt buộc nộp đủ cả Code + Video ngay lúc nộp (XLBN.01).
+    // - ThoiGianNopVideoPhut > 0 → cho phép nộp Code trước; khi Code đạt chuẩn (>= 8.0đ), mở đồng hồ nộp Video trong X phút.
+    const gioiHanVideoPhut = Number(dk.project.ThoiGianNopVideoPhut) > 0
+      ? Number(dk.project.ThoiGianNopVideoPhut)
+      : null;
+
+    if (!gioiHanVideoPhut && !videoUrl) {
+      donDepTepTam();
       return res.status(400).json({
         success: false,
         message: 'Lỗi nộp bài: Bắt buộc phải có Mã nguồn (.ino, .cpp, .py) VÀ nhập Liên kết Video vận hành robot thực tế!'
       });
     }
 
-    if (!maDuAn) {
-      return res.status(400).json({ success: false, message: 'Thiếu mã dự án (maDuAn)' });
-    }
-
-    if (!maNguoiDung) {
-      return res.status(401).json({ success: false, message: 'Chưa xác thực danh tính học sinh' });
-    }
-
-    // Kiểm tra dự án, hạn nộp (QLDA.01) và điều kiện tiên quyết (DF-02)
-    const projectRes = await pool.request()
-      .input('maDuAn', sql.Int, maDuAn)
-      .query(`SELECT MaDuAn, TenDuAn, MaDuAnTienQuyet, TrangThai, HanNop FROM DuAnBaiTap WHERE MaDuAn = @maDuAn`);
-
-    if (projectRes.recordset.length === 0) {
-      return res.status(404).json({ success: false, message: 'Dự án không tồn tại' });
-    }
-
-    const project = projectRes.recordset[0];
-    if (project.TrangThai === 'Đã đóng' || (project.HanNop && new Date(project.HanNop) < new Date())) {
-      return res.status(403).json({
-        success: false,
-        expired: true,
-        message: `Dự án '${project.TenDuAn}' đã hết hạn nộp bài (Deadline: ${project.HanNop ? new Date(project.HanNop).toLocaleString('vi-VN') : 'Đã đóng'}). Hệ thống đã khóa chức năng nộp bài (QLDA.01).`
-      });
-    }
-    if (project.MaDuAnTienQuyet) {
-      const prereqCheck = await pool.request()
-        .input('prereqId', sql.Int, project.MaDuAnTienQuyet)
-        .input('studentId', sql.Int, maNguoiDung)
-        .query(`
-          SELECT TOP 1 bn.MaBaiNop 
-          FROM BaiNop bn
-          JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-          WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
-            AND (
-              -- 1. Đã chốt điểm: Điểm tổng >= 5 hoặc Video đạt
-              (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
-              -- 2. Hoặc đang chờ duyệt video nhưng máy chấm tự động chấm Code đã Đạt (DF-01, DF-02)
-              OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= 5.0))
-            )
-        `);
-
-      if (prereqCheck.recordset.length === 0) {
-        return res.status(403).json({
-          success: false,
-          message: `Dự án này đang bị khóa. Bạn phải hoàn thành đạt bài '${project.TenDuAn}' ở dự án tiên quyết trước (DF-02)!`
-        });
-      }
-    }
-
-    // 1. Lấy danh sách TestCase của Dự án từ SQL Server
+    // Lấy bộ TestCase của dự án & máy chấm đang hoạt động
     const tcRes = await pool.request()
       .input('maDuAn', sql.Int, maDuAn)
-      .query(`
-        SELECT MaTestCase, DuLieuDauVao, KetQuaDauRa, TrongSoDiem, GoiYSuaLoi
-        FROM TestCase
-        WHERE MaDuAn = @maDuAn
-      `);
+      .query(`SELECT MaTestCase, DuLieuDauVao, KetQuaDauRa, TrongSoDiem, GoiYSuaLoi FROM TestCase WHERE MaDuAn = @maDuAn ORDER BY MaTestCase ASC`);
 
     const testCases = tcRes.recordset;
     if (testCases.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Dự án này chưa có bộ TestCase kiểm thử từ giáo viên.'
-      });
+      donDepTepTam();
+      return res.status(400).json({ success: false, message: 'Dự án này chưa có bộ TestCase kiểm thử từ giáo viên.' });
     }
 
-    // 2. Lấy cấu hình máy chấm từ bảng MayCham (DiaChiAPI)
     const judgeRes = await pool.request().query(`
-      SELECT TOP 1 MaMayCham, TenMayCham, DiaChiAPI, NgonNguHoTro 
-      FROM MayCham 
+      SELECT TOP 1 MaMayCham, TenMayCham, DiaChiAPI, NgonNguHoTro
+      FROM MayCham
       WHERE TrangThai = N'Đang hoạt động'
     `);
+    const mayCham = judgeRes.recordset[0] || { MaMayCham: 1, DiaChiAPI: 'http://127.0.0.1:5000/api/judge' };
 
-    const mayCham = judgeRes.recordset[0] || {
-      MaMayCham: 1,
-      DiaChiAPI: 'http://127.0.0.1:5000/api/judge'
-    };
-
-    // 3. Gọi Máy chấm tự động (Python FastAPI)
-    const judgeUrl = mayCham.DiaChiAPI.replace('localhost', '127.0.0.1') + '-json';
-
-    let judgeResult;
-    try {
-      const resp = await axios.post(judgeUrl, {
-        code: fileContent,
-        filename: originalName,
-        test_cases: testCases,
-        time_limit_ms: 5000
-      }, { timeout: 12000 });
-      judgeResult = resp.data;
-    } catch (jErr) {
-      console.error('Lỗi kết nối máy chấm tự động:', jErr.message);
-      return res.status(502).json({
-        success: false,
-        message: 'Không thể kết nối tới dịch vụ Máy chấm tự động (Judge Engine cổng 5000). Vui lòng đảm bảo judge engine đang chạy.'
-      });
-    }
-
-    const judgeResults = judgeResult.results || [];
-    const danhSachKetQuaTest = testCases.map((tc, idx) => {
-      const r = judgeResults[idx] || {};
-      const errLog = r.error_log || '';
-      const isRuntimeSyntaxErr = !r.passed && /(Syntax Error|Runtime Error|Lỗi cú pháp|Lỗi thực thi)/i.test(errLog);
-      return {
-        MaTestCase: String(tc.MaTestCase),
-        TrongSoDiem: Number(tc.TrongSoDiem) || 0,
-        ThoiGianChay_ms: Number(r.time_ms) || 0,
-        TrangThai: r.passed ? 'Pass' : (isRuntimeSyntaxErr ? 'Error' : 'Fail'),
-        LogLoi: errLog
-      };
-    });
-
-    const evalSummary = evaluateCodeSubmission(
-      {
-        MaBaiNop: `SUB_${maDuAn}_${maNguoiDung}_${Date.now()}`,
-        MaHocSinh: String(maNguoiDung),
-        MaBaiTap: String(maDuAn)
-      },
-      danhSachKetQuaTest,
-      { gioiHanThoiGian_ms: 5000, nguongDiemDat: 8.0 }
+    // Bước 3: Chạy TestCase trên Judge Engine (:5000) & tính điểm tập trung bằng evaluateCodeSubmission()
+    const ketQuaCham = await goiMayChamVaTinhDiem(
+      mayCham,
+      nguonNop.fileContent,
+      nguonNop.originalName,
+      testCases,
+      maDuAn,
+      maNguoiDung
     );
 
-    const diemCode = evalSummary.DiemTong;
-    const passedAll = Boolean(judgeResult.passed_all) && evalSummary.DatDieuKienCode;
-    const ketQuaCode = passedAll ? 'Đạt' : 'Không đạt';
-    const logLoi = judgeResult.log || '';
-    const totalTimeMs = judgeResult.total_time_ms || 0;
+    // Xác định trạng thái & hạn nộp bổ sung Video (HanNopVideo = ThoiGianNop + ThoiGianNopVideoPhut * 60 * 1000)
+    const thoiGianNop = new Date();
+    let trangThaiBaiNop = ketQuaCham.trangThaiBaiNop;
+    let hanNopVideo = null;
+    let soPhutHanVideo = null;
 
-    // THỰC THI CHUẨN NGHIỆP VỤ DF-01:
-    // Nếu đạt 100% Test Case & đạt ngưỡng điểm -> 'Chờ duyệt Video', nếu chưa đạt -> 'Chưa đạt — Cần sửa code'
-    let trangThaiBaiNop = passedAll ? 'Chờ duyệt Video' : 'Chưa đạt — Cần sửa code';
+    if (ketQuaCham.datDieuKienCode && gioiHanVideoPhut && !videoUrl) {
+      trangThaiBaiNop = 'Chờ bổ sung Video';
+      soPhutHanVideo = gioiHanVideoPhut;
+      hanNopVideo = tinhHanNopVideo(thoiGianNop, gioiHanVideoPhut);
+    }
 
-    // 4. Lưu bài nộp vào bảng BaiNop (ENT-06)
-    const insertBaiNop = await pool.request()
-      .input('maNguoiDung', sql.Int, maNguoiDung)
-      .input('maDuAn', sql.Int, maDuAn)
-      .input('maNguon', sql.VarChar(255), relativeFilePath)
-      .input('videoVanHanh', sql.VarChar(255), videoUrl)
-      .input('trangThai', sql.NVarChar(30), trangThaiBaiNop)
-      .query(`
-        INSERT INTO BaiNop (MaNguoiDung, MaDuAn, MaNguon, VideoVanHanh, TrangThai)
-        OUTPUT INSERTED.MaBaiNop
-        VALUES (@maNguoiDung, @maDuAn, @maNguon, @videoVanHanh, @trangThai)
-      `);
+    // Bước 4: Lưu bản ghi bài nộp (BaiNop) và kết quả chấm + Log lỗi (KetQuaDiem, DF-04)
+    const maBaiNop = await luuKetQuaBaiNop(pool, {
+      maNguoiDung,
+      maDuAn,
+      relativeFilePath: nguonNop.relativeFilePath,
+      videoUrl: videoUrl || null,
+      soPhutHanVideo,
+      trangThaiBaiNop,
+      maMayCham: mayCham.MaMayCham,
+      diemCode: ketQuaCham.diemCode,
+      ketQuaCode: ketQuaCham.ketQuaCode,
+      logLoi: ketQuaCham.logLoi,
+      totalTimeMs: ketQuaCham.totalTimeMs
+    });
 
-    const maBaiNop = insertBaiNop.recordset[0].MaBaiNop;
+    const { datDieuKienCode, diemCode, ketQuaCode, logLoi, totalTimeMs, judgeResult, evalSummary } = ketQuaCham;
+    const choBoSungVideo = trangThaiBaiNop === 'Chờ bổ sung Video';
 
-    // 5. THỰC THI CHUẨN NGHIỆP VỤ DF-04: Lưu toàn bộ LogLoi vào bảng KetQuaDiem
-    await pool.request()
-      .input('maBaiNop', sql.Int, maBaiNop)
-      .input('maMayCham', sql.Int, mayCham.MaMayCham)
-      .input('diemCode', sql.Decimal(5, 2), diemCode)
-      .input('ketQuaCode', sql.NVarChar(30), ketQuaCode)
-      .input('logLoi', sql.NVarChar(sql.MAX), logLoi)
-      .input('thoiGianChay', sql.Int, totalTimeMs)
-      .query(`
-        INSERT INTO KetQuaDiem (MaBaiNop, MaMayCham, DiemCode, KetQuaCode, LogLoi, ThoiGianChay_ms)
-        VALUES (@maBaiNop, @maMayCham, @diemCode, @ketQuaCode, @logLoi, @thoiGianChay)
-      `);
+    let thongBaoKetQua;
+    if (choBoSungVideo) {
+      thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ). Vui lòng nộp bổ sung Video minh chứng trong vòng ${gioiHanVideoPhut} phút (hạn cuối: ${hanNopVideo.toLocaleTimeString('vi-VN')}).`;
+    } else if (datDieuKienCode) {
+      thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ, không lỗi thực thi/TLE > ${DEFAULT_TIME_LIMIT_MS}ms). Trạng thái tự động chuyển sang "Chờ duyệt Video" (DF-01).`;
+    } else {
+      thongBaoKetQua = `Code chưa đạt ngưỡng ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ hoặc có lỗi thực thi / quá thời gian ${DEFAULT_TIME_LIMIT_MS}ms (${diemCode}/10.0đ). Vui lòng xem Log lỗi và nộp lại (XLBN.03).`;
+    }
 
     return res.json({
       success: true,
       maBaiNop,
       diemCode,
       ketQuaCode,
-      passedAll,
+      datDieuKienCode,
+      passedAll: datDieuKienCode, // Tương thích ngược giao diện: true khi đạt ngưỡng DF-01 (>= 8.0đ, không Error/TLE)
       trangThai: trangThaiBaiNop,
+      choBoSungVideo,
+      thoiGianNopVideoPhut: gioiHanVideoPhut,
+      hanNopVideo: hanNopVideo ? hanNopVideo.toISOString() : null,
+      buocTiepTheo: choBoSungVideo ? 'BO_SUNG_VIDEO' : evalSummary.BuocTiepTheo,
       logLoi,
+      danhSachLogLoi: evalSummary.DanhSachLogLoi,
       thoiGianChay_ms: totalTimeMs,
-      ketQuaChiTiet: (judgeResult.results || []).map(r => ({
+      ketQuaChiTiet: (judgeResult.results || []).map((r, idx) => ({
         test_case_id: r.test_case_id,
+        input: testCases[idx] ? testCases[idx].DuLieuDauVao : '',
         status: r.passed ? 'PASS' : 'FAIL',
         actual_output: r.actual_output,
         expected_output: r.expected_output,
         time_ms: r.time_ms,
         error_log: r.error_log
       })),
-      message: passedAll 
-        ? 'Mã nguồn đã vượt qua 100% Test Case. Trạng thái bài nộp đã tự động chuyển sang "Chờ duyệt Video" (DF-01).' 
-        : `Code của bạn chưa vượt qua 100% Test Case (${diemCode}/10.0). Vui lòng xem Log lỗi và nộp lại.`
+      message: thongBaoKetQua
     });
-
   } catch (err) {
     console.error('Lỗi xử lý nộp bài:', err);
-    return res.status(500).json({ success: false, message: 'Lỗi server khi nộp bài: ' + err.message });
+    return res.status(err.statusCode || 500).json({
+      success: false,
+      message: err.statusCode ? err.message : 'Lỗi server khi nộp bài: ' + err.message
+    });
   }
 });
+
+// =========================================================================
+// 2.0 PATCH & POST /api/submissions/:id/video - Học sinh nộp bổ sung Video trong hạn (DF-01)
+// -------------------------------------------------------------------------
+// QUY TẮC KIỂM TRA HẠN NỘP VIDEO:
+//  - Phải đúng chủ bài nộp (`sub.MaNguoiDung === maNguoiDung`) và `videoUrl` không rỗng.
+//  - Code phải đạt chuẩn (`KetQuaCode === 'Đạt'`).
+//  - Kiểm tra cứng thời điểm hiện tại <= HanNopVideo:
+//      + Nếu quá hạn (now > HanNopVideo) → trả 403 Forbidden (chặn tuyệt đối).
+//      + Nếu còn hạn → lưu `VideoVanHanh` và chuyển trạng thái sang `Chờ duyệt Video` (DF-01).
+// =========================================================================
+const handleSubmitVideoSupplement = async (req, res) => {
+  try {
+    const pool = getPool();
+    const maBaiNop = parseInt(req.params.id, 10);
+    const maNguoiDung = parseInt(getStudentId(req), 10);
+    const videoUrl = (req.body.videoUrl || req.body.VideoVanHanh || req.body.videoVanHanh || '').trim();
+
+    if (!maBaiNop || isNaN(maBaiNop)) {
+      return res.status(400).json({ success: false, message: 'Mã bài nộp không hợp lệ.' });
+    }
+    if (!videoUrl) {
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập đường dẫn Video minh chứng vận hành robot.' });
+    }
+
+    const subRes = await pool.request()
+      .input('id', sql.Int, maBaiNop)
+      .query(`
+        SELECT bn.MaBaiNop, bn.MaNguoiDung, bn.MaDuAn, bn.TrangThai, bn.HanNopVideo,
+               CASE WHEN bn.HanNopVideo IS NOT NULL AND GETDATE() > bn.HanNopVideo THEN 1 ELSE 0 END AS DaQuaHanVideo,
+               da.ThoiGianNopVideoPhut, kq.KetQuaCode, kq.DiemCode
+        FROM BaiNop bn
+        LEFT JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
+        LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+        WHERE bn.MaBaiNop = @id
+      `);
+
+    if (subRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy bài nộp.' });
+    }
+
+    const sub = subRes.recordset[0];
+    if (sub.MaNguoiDung !== maNguoiDung) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền bổ sung Video cho bài nộp của học sinh khác.' });
+    }
+    if (sub.TrangThai === 'Đã chốt điểm') {
+      return res.status(400).json({ success: false, message: 'Bài nộp này đã được giáo viên chốt điểm.' });
+    }
+    if (sub.KetQuaCode !== 'Đạt') {
+      return res.status(403).json({ success: false, message: 'Mã nguồn chưa đạt chuẩn DF-01 nên chưa đủ điều kiện nộp bổ sung Video.' });
+    }
+
+    // Kiểm tra cứng thời hạn nộp Video trực tiếp theo đồng hồ SQL Server (GETDATE() > HanNopVideo)
+    if (Boolean(sub.DaQuaHanVideo)) {
+      return res.status(403).json({
+        success: false,
+        expired: true,
+        hanNopVideo: sub.HanNopVideo,
+        message: 'Đã hết thời gian nộp Video quy định cho bài nộp này!'
+      });
+    }
+
+    await pool.request()
+      .input('id', sql.Int, maBaiNop)
+      .input('videoUrl', sql.VarChar(255), videoUrl)
+      .query(`
+        UPDATE BaiNop
+        SET VideoVanHanh = @videoUrl,
+            TrangThai = N'Chờ duyệt Video'
+        WHERE MaBaiNop = @id
+      `);
+
+    return res.json({
+      success: true,
+      maBaiNop,
+      videoUrl,
+      trangThai: 'Chờ duyệt Video',
+      message: 'Đã nộp Video minh chứng trong hạn thành công! Bài làm đã chuyển sang trạng thái "Chờ duyệt Video" (DF-01).'
+    });
+  } catch (err) {
+    console.error('Lỗi nộp bổ sung Video:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi nộp bổ sung Video: ' + err.message });
+  }
+};
+router.patch('/submissions/:id/video', requireRole('Học sinh'), handleSubmitVideoSupplement);
+router.post('/submissions/:id/video', requireRole('Học sinh'), handleSubmitVideoSupplement);
 
 // =========================================================================
 // 2.1 GET /api/submissions/my-history - Học sinh xem lịch sử bài nộp của mình (XLBN.01, KQBN.02)
@@ -509,8 +825,8 @@ router.get('/submissions/my-history', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           bn.MaBaiNop, bn.MaNguoiDung,
-          da.MaDuAn, da.TenDuAn, da.CapDo,
-          bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.TrangThai,
+          da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut,
+          bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.HanNopVideo, bn.TrangThai,
           kq.DiemCode, kq.KetQuaCode, kq.LogLoi, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
         FROM BaiNop bn
         LEFT JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
@@ -535,8 +851,8 @@ router.get('/teacher/submissions', isTeacherOrAdmin, async (req, res) => {
     const result = await pool.request().query(`
       SELECT 
         bn.MaBaiNop, bn.MaNguoiDung, nd.HoTen AS TenHocSinh, nd.Email,
-        da.MaDuAn, da.TenDuAn, da.CapDo,
-        bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.TrangThai,
+        da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut,
+        bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.HanNopVideo, bn.TrangThai,
         kq.DiemCode, kq.KetQuaCode, kq.LogLoi, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
       FROM BaiNop bn
       JOIN NguoiDung nd ON bn.MaNguoiDung = nd.MaNguoiDung
@@ -554,12 +870,20 @@ router.get('/teacher/submissions', isTeacherOrAdmin, async (req, res) => {
 
 // =========================================================================
 // 4. POST /api/teacher/grade - Giáo viên Duyệt Video & Chốt điểm (KQBN.02, DF-02)
+// -------------------------------------------------------------------------
+// CÔNG THỨC CHỐT ĐIỂM DỰ ÁN THỰC HÀNH (KQBN.02):
+// - Nếu Giáo viên nhập trực tiếp `tongDiem` (0.0 → 10.0 sau khi thẩm định video
+//   vận hành phần cứng + chất lượng lắp ráp) → lấy `tongDiem` và làm tròn 2 chữ
+//   số thập phân qua `lamTronHaiChuSo()` để khớp `DECIMAL(5,2)`.
+// - Nếu không nhập `tongDiem` → mặc định kế thừa `DiemCode` từ máy chấm tự động.
+// - Điều kiện ĐẠT để kích hoạt mở khóa dự án kế tiếp (`DF-02`):
+//     (ketQuaVideo === 'Đạt' hoặc 'Pass') VÀ (TongDiem >= 5.0).
 // =========================================================================
 router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
   const pool = getPool();
   try {
     const { maBaiNop, ketQuaVideo, tongDiem, nhanXet } = req.body;
-    const maGiaoVien = parseInt(getTeacherId(req));
+    const maGiaoVien = parseInt(getTeacherId(req), 10);
 
     if (!maBaiNop || !ketQuaVideo) {
       return res.status(400).json({
@@ -583,9 +907,10 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
     }
 
     const sub = bnRes.recordset[0];
-    const diemFinal = tongDiem !== undefined && tongDiem !== null 
-      ? parseFloat(tongDiem) 
+    const diemTho = tongDiem !== undefined && tongDiem !== null && tongDiem !== ''
+      ? parseFloat(tongDiem)
       : (sub.DiemCode !== null ? parseFloat(sub.DiemCode) : 10.0);
+    const diemFinal = lamTronHaiChuSo(Math.min(10.0, Math.max(0.0, Number.isNaN(diemTho) ? 0.0 : diemTho)));
 
     // 2. Cập nhật KetQuaDiem
     await pool.request()
@@ -673,7 +998,7 @@ router.get('/lotrinh', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           da.MaDuAn, da.MaLoTrinh, da.TenDuAn, da.YeuCauDuAn, da.NgayGiao, da.HanNop, da.CapDo, 
-          da.TrangThai, da.MaDuAnTienQuyet,
+          da.ThoiGianNopVideoPhut, da.TrangThai, da.MaDuAnTienQuyet,
           tq.TenDuAn AS TenDuAnTienQuyet,
           (
             SELECT TOP 1 bn.TrangThai 
@@ -760,6 +1085,7 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
   const pool = getPool();
   try {
     const { tenDuAn, maLoTrinh, maDuAnTienQuyet, yeuCauDuAn, hanNop, capDo, testCases } = req.body;
+    const rawVideoLimit = req.body.thoiGianNopVideoPhut !== undefined ? req.body.thoiGianNopVideoPhut : req.body.ThoiGianNopVideoPhut;
     const maGiaoVien = parseInt(getTeacherId(req));
 
     if (!tenDuAn || !yeuCauDuAn) {
@@ -768,6 +1094,12 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
         message: 'Vui lòng nhập đầy đủ Tên dự án và Yêu cầu dự án.'
       });
     }
+
+    const videoLimitCheck = chuanHoaThoiGianNopVideo(rawVideoLimit);
+    if (!videoLimitCheck.ok) {
+      return res.status(400).json({ success: false, message: videoLimitCheck.message });
+    }
+    const thoiGianNopVideoPhutVal = videoLimitCheck.value;
 
     const hanNopVal = hanNop ? new Date(hanNop) : new Date(Date.now() + 30 * 24 * 3600 * 1000);
     const capDoVal = capDo || 'Cơ bản';
@@ -783,10 +1115,11 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
       .input('yeuCauDuAn', sql.NVarChar(sql.MAX), yeuCauDuAn)
       .input('hanNop', sql.DateTime, hanNopVal)
       .input('capDo', sql.NVarChar(50), capDoVal)
+      .input('thoiGianNopVideoPhut', sql.Int, thoiGianNopVideoPhutVal)
       .query(`
-        INSERT INTO DuAnBaiTap (MaNguoiDung, MaLoTrinh, MaDuAnTienQuyet, TenDuAn, YeuCauDuAn, HanNop, CapDo, TrangThai)
+        INSERT INTO DuAnBaiTap (MaNguoiDung, MaLoTrinh, MaDuAnTienQuyet, TenDuAn, YeuCauDuAn, HanNop, CapDo, ThoiGianNopVideoPhut, TrangThai)
         OUTPUT INSERTED.MaDuAn
-        VALUES (@maGiaoVien, @maLoTrinh, @maDuAnTienQuyet, @tenDuAn, @yeuCauDuAn, @hanNop, @capDo, N'Đang mở')
+        VALUES (@maGiaoVien, @maLoTrinh, @maDuAnTienQuyet, @tenDuAn, @yeuCauDuAn, @hanNop, @capDo, @thoiGianNopVideoPhut, N'Đang mở')
       `);
 
     const newMaDuAn = insertProject.recordset[0].MaDuAn;
@@ -817,6 +1150,7 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
       message: '✅ Đã giao dự án thực hành và khởi tạo bộ TestCase thành công (QLDA.01)!',
       maDuAn: newMaDuAn,
       tenDuAn,
+      thoiGianNopVideoPhut: thoiGianNopVideoPhutVal,
       testCasesCount: addedCount
     });
 
@@ -826,6 +1160,52 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
   }
 });
 
+// =========================================================================
+// 6.1 PATCH & POST /api/projects/:id/status - Giáo viên/Admin Đóng/Mở dự án (QLDA.01)
+// =========================================================================
+const handleToggleProjectStatus = async (req, res) => {
+  try {
+    const pool = getPool();
+    const id = parseInt(req.params.id, 10);
+    if (!id) {
+      return res.status(400).json({ success: false, message: 'Mã dự án không hợp lệ.' });
+    }
+
+    const cur = await pool.request()
+      .input('id', sql.Int, id)
+      .query(`SELECT MaDuAn, TenDuAn, TrangThai FROM DuAnBaiTap WHERE MaDuAn = @id`);
+    if (cur.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy dự án/bài tập.' });
+    }
+
+    const allowed = ['Đang mở', 'Đã đóng'];
+    const requested = req.body && (req.body.trangThai || req.body.TrangThai);
+    const nextStatus = allowed.includes(requested)
+      ? requested
+      : (cur.recordset[0].TrangThai === 'Đã đóng' ? 'Đang mở' : 'Đã đóng');
+
+    const upd = await pool.request()
+      .input('id', sql.Int, id)
+      .input('trangThai', sql.NVarChar(30), nextStatus)
+      .query(`
+        UPDATE DuAnBaiTap SET TrangThai = @trangThai
+        OUTPUT INSERTED.MaDuAn, INSERTED.TenDuAn, INSERTED.TrangThai
+        WHERE MaDuAn = @id
+      `);
+
+    return res.json({
+      success: true,
+      message: `Đã chuyển trạng thái bài tập "${upd.recordset[0].TenDuAn}" sang "${nextStatus}".`,
+      project: upd.recordset[0]
+    });
+  } catch (err) {
+    console.error('Lỗi cập nhật trạng thái dự án (QLDA.01):', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi cập nhật trạng thái bài tập.' });
+  }
+};
+router.patch('/projects/:id/status', isTeacherOrAdmin, handleToggleProjectStatus);
+router.post('/projects/:id/status', isTeacherOrAdmin, handleToggleProjectStatus);
+
 // GET /api/teacher/projects/:id/testcases - Lấy chi tiết dự án & danh sách TestCase để chỉnh sửa (QLDA.01)
 router.get('/teacher/projects/:id/testcases', isTeacherOrAdmin, async (req, res) => {
   const pool = getPool();
@@ -833,7 +1213,7 @@ router.get('/teacher/projects/:id/testcases', isTeacherOrAdmin, async (req, res)
     const projectId = parseInt(req.params.id);
     const projRes = await pool.request()
       .input('id', sql.Int, projectId)
-      .query(`SELECT MaDuAn, TenDuAn, MaLoTrinh, MaDuAnTienQuyet, YeuCauDuAn, HanNop, CapDo, TrangThai FROM DuAnBaiTap WHERE MaDuAn = @id`);
+      .query(`SELECT MaDuAn, TenDuAn, MaLoTrinh, MaDuAnTienQuyet, YeuCauDuAn, HanNop, CapDo, ThoiGianNopVideoPhut, TrangThai FROM DuAnBaiTap WHERE MaDuAn = @id`);
     
     if (projRes.recordset.length === 0) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy dự án' });
@@ -860,10 +1240,17 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
   try {
     const projectId = parseInt(req.params.id);
     const { tenDuAn, maLoTrinh, maDuAnTienQuyet, yeuCauDuAn, hanNop, capDo, testCases } = req.body;
+    const rawVideoLimit = req.body.thoiGianNopVideoPhut !== undefined ? req.body.thoiGianNopVideoPhut : req.body.ThoiGianNopVideoPhut;
 
     if (!tenDuAn || !yeuCauDuAn) {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ Tên dự án và Yêu cầu dự án.' });
     }
+
+    const videoLimitCheck = chuanHoaThoiGianNopVideo(rawVideoLimit);
+    if (!videoLimitCheck.ok) {
+      return res.status(400).json({ success: false, message: videoLimitCheck.message });
+    }
+    const thoiGianNopVideoPhutVal = videoLimitCheck.value;
 
     const hanNopVal = hanNop ? new Date(hanNop) : null;
     const capDoVal = capDo || 'Cơ bản';
@@ -879,6 +1266,7 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
       .input('yeuCauDuAn', sql.NVarChar(sql.MAX), yeuCauDuAn)
       .input('hanNop', sql.DateTime, hanNopVal)
       .input('capDo', sql.NVarChar(50), capDoVal)
+      .input('thoiGianNopVideoPhut', sql.Int, thoiGianNopVideoPhutVal)
       .query(`
         UPDATE DuAnBaiTap
         SET MaLoTrinh = @maLoTrinh,
@@ -886,7 +1274,8 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
             TenDuAn = @tenDuAn,
             YeuCauDuAn = @yeuCauDuAn,
             HanNop = ISNULL(@hanNop, HanNop),
-            CapDo = @capDo
+            CapDo = @capDo,
+            ThoiGianNopVideoPhut = @thoiGianNopVideoPhut
         WHERE MaDuAn = @id
       `);
 
@@ -920,6 +1309,7 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
       message: '✅ Đã cập nhật dự án và đồng bộ bộ TestCase mới thành công (QLDA.01)!',
       maDuAn: projectId,
       tenDuAn,
+      thoiGianNopVideoPhut: thoiGianNopVideoPhutVal,
       testCasesCount: addedCount
     });
 
@@ -942,8 +1332,8 @@ router.get('/submissions/:id', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           bn.MaBaiNop, bn.MaNguoiDung, nd.HoTen AS TenHocSinh, nd.Email,
-          da.MaDuAn, da.TenDuAn, da.CapDo,
-          bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.TrangThai,
+          da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut,
+          bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.HanNopVideo, bn.TrangThai,
           kq.DiemCode, kq.KetQuaCode, kq.LogLoi, kq.ThoiGianChay_ms,
           kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem,
           mc.TenMayCham, mc.DiaChiAPI
@@ -967,7 +1357,7 @@ router.get('/submissions/:id', isLoggedIn, async (req, res) => {
 });
 
 // =========================================================================
-// 8. QUẢN LÝ LỚP HỌC CHO GIÁO VIÊN CHỦ NHIỆM (THS. VŨ THỊ TRÀ - LỚP 10/1)
+// 8. QUẢN LÝ LỚP HỌC CHO GIÁO VIÊN CHỦ NHIỆM (TS. VŨ THỊ TRÀ - LỚP 10/1)
 // =========================================================================
 router.get('/teacher/class-roster', isTeacherOrAdmin, async (req, res) => {
   try {

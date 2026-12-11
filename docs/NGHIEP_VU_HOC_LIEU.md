@@ -1,7 +1,7 @@
 # Đặc Tả Nghiệp Vụ Học Liệu — Phân Hệ 2
 
-> **Tác giả:** Phạm Thị Hà Vy | **Email:** Phamthihavy032@gmail.com
-> **Nhánh:** `feature/vy-hoclieu-morong` | **Ngày:** 2026-11-20
+> **Học phần:** Công nghệ phần mềm (`cnpm 23-0101 t2-1234`) | **GVHD:** TS. Vũ Thị Trà  
+> **Phụ trách Phân hệ 2:** Hồ Khánh Quỳnh — Nhóm 2 (`23SPT`)
 
 ---
 
@@ -171,7 +171,7 @@ Luồng DF-05 tự động phát hiện khi tỷ lệ làm bài lỗi vượt ng
 | Thành phần | Chi tiết |
 |-----------|---------|
 | **Trigger** | Máy chấm tự động cập nhật kết quả `TestCase` → Stored Procedure tính tỷ lệ lỗi theo `MaHocLieu` |
-| **Điều kiện** | `TyLeLoi = (SoLanLoi / TongLanNop) > 0.30` trong vòng 7 ngày gần nhất |
+| **Điều kiện** | `TyLeLoi = (SoBaiLoi / TongBaiNop) > 30%`, trong đó bài lỗi xác định đồng bộ ngưỡng `DF-01`: `KetQuaCode = N'Không đạt'` hoặc `DiemCode < 8.0` |
 | **Processing** | 1. Cập nhật `HocLieu.CoCanCapNhat = 1` cho học liệu liên quan<br>2. Tạo thông báo tự động cho GV phụ trách (`MaNguoiDung` của học liệu)<br>3. Ghi log vào `NhatKyHeDieu` với mức độ `WARN`<br>4. Hiển thị banner cảnh báo trên dashboard GV |
 | **Output** | - Cờ `CoCanCapNhat = 1` trong bảng `HocLieu`<br>- Thông báo đẩy cho GV<br>- Báo cáo: danh sách lỗi phổ biến nhất (top 5 lỗi) kèm tần suất |
 
@@ -227,29 +227,31 @@ TyLeLoi > 30%?
 
 ## 8. Bảng Cột Sử Dụng (Từ database_schema.sql)
 
-### Bảng `HocLieu`
+### Bảng `HocLieu` (`STEM_RoboticDB`)
 
 | Cột | Kiểu | Mô tả trong Phân hệ 2 |
 |-----|------|----------------------|
 | `MaHocLieu` | INT IDENTITY | Khóa chính, tự sinh |
-| `TieuDe` | NVARCHAR(255) | Tiêu đề bài giảng |
-| `LoaiHocLieu` | NVARCHAR(100) | Phân loại: Bài giảng / Linh kiện / Mẹo sửa lỗi |
+| `TenHocLieu` | NVARCHAR(200) | Tên bài giảng / tài liệu |
+| `LoaiHocLieu` | NVARCHAR(50) | Phân loại: Tài liệu / Video / Sơ đồ 3D / Code mẫu / Linh kiện |
 | `NoiDung` | NVARCHAR(MAX) | Mô tả & nội dung chi tiết |
-| `TrangThai` | NVARCHAR(50) | Bản nháp / Xuất bản / Ẩn |
-| `MaNguoiDung` | INT | GV phụ trách |
-| `MaKhoaHoc` | INT | Liên kết `KhoaHocLoTrinh` |
+| `DuongDanTep` | VARCHAR(255) | Đường dẫn tệp đính kèm |
+| `TrangThai` | NVARCHAR(30) | Bản nháp / Xuất bản / Đã ẩn |
+| `MaNguoiDung` | INT | Giáo viên phụ trách |
+| `MaLoTrinh` | INT | Liên kết `KhoaHocLoTrinh` |
 | `CoCanCapNhat` | BIT | Cờ DF-05: 1 = cần cập nhật |
 
-### Bảng `KhoaHocLoTrinh`
+### Bảng `KhoaHocLoTrinh` (`STEM_RoboticDB`)
 
 | Cột | Kiểu | Mô tả |
 |-----|------|-------|
-| `MaKhoaHoc` | INT IDENTITY | Khóa chính |
-| `TenKhoaHoc` | NVARCHAR(255) | Tên khóa / chủ đề |
+| `MaLoTrinh` | INT IDENTITY | Khóa chính |
+| `TenLoTrinh` | NVARCHAR(200) | Tên khóa / lộ trình |
+| `ChuDe` | NVARCHAR(100) | Cơ khí / Mạch điện / Lập trình |
 | `MoTa` | NVARCHAR(MAX) | Mô tả lộ trình |
-| `CapDo` | NVARCHAR(50) | Cơ bản / Trung cấp / Nâng cao |
+| `CapDo` | NVARCHAR(50) | Cơ bản / Nâng cao / Chuyên sâu |
 
 ---
 
 *Tài liệu tuân thủ chuẩn Neo-Brutalist, không dùng emoji, 100% văn bản kỹ thuật.*
-*Phiên bản: 1.0 — Phạm Thị Hà Vy — StemRoboticEdu Phân hệ 2*
+*Phiên bản: 3.0 — Hồ Khánh Quỳnh — Nhóm 2 (`23SPT`) — GVHD: TS. Vũ Thị Trà*

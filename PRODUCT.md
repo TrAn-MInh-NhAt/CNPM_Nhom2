@@ -6,16 +6,17 @@
 
 **ĐỀ TÀI:** Xây dựng Website Học tập và Quản lý Đào tạo STEM Robotic cấp Trung học
 
-**Người hướng dẫn khoa học:** TS. Đặng Hùng Vĩ  
-**Nhóm sinh viên thực hiện:**
-- Phạm Kỳ Hải – 23SPT
-- Trần Minh Nhật – 23SPT
-- Phạm Thị Hà Vy – 24SPT
-- Trần Thế Quân – 24CNTT1
-- Nguyễn Thị Thanh Thảo – 24CNTT1
+**Người hướng dẫn khoa học:** TS. Vũ Thị Trà  
+**Nhóm sinh viên thực hiện (Nhóm 2 — 06 thành viên):**
+- Phạm Kỳ Hải – 23SPT (17%)
+- Trần Minh Nhật – 23SPT (17%)
+- Hồ Khánh Quỳnh – 23SPT (17%)
+- Phạm Thị Mỹ Lệ – 23SPT (17%)
+- Nguyễn Thu Huyền – 23SPT (16%)
+- Nguyễn Phú Hưng – 23SPT (16%)
 
-**Lớp:** 24SPT  
-**Khóa:** 2024  
+**Lớp:** 23SPT  
+**Khóa:** 2023  
 **Đà Nẵng, năm 2026**
 
 ---
@@ -217,7 +218,7 @@ Tên ứng dụng: Xây dựng Website Học tập và Quản lý Đào tạo ST
 | FR-07 | Chấm bài lập trình tự động | Hệ thống tự động chuyển file code tới máy chấm, chạy bộ Test Case và trả về kết quả điểm số/log lỗi. | Cao | MOD-04 |
 | FR-08 | Duyệt & Chốt điểm bài tập | Giáo viên xem video sản phẩm robot, nhập nhận xét chi tiết và chốt điểm tổng hợp. | Cao | MOD-04 |
 | FR-09 | Báo cáo & Thống kê điểm số | Xuất báo cáo danh sách điểm, thống kê phổ điểm theo lớp/khoá học cho Giáo viên và BGH. | Trung bình | MOD-05 |
-| FR-10 | Diễn đàn Hỏi đáp & Tương tác | Cho phép học sinh và giáo viên tạo chủ đề thảo luận, trao đổi về các lỗi lập trình robot. | Thấp | MOD-06 |
+| FR-10 | Hỗ trợ Sự cố & Thông báo hệ thống | Cho phép người dùng gửi phản hồi sự cố kỹ thuật và Admin phát thông báo bảo trì, cập nhật toàn hệ thống. | Trung bình | MOD-06 |
 
 ### 2.1. Yêu cầu phi chức năng (Non-Functional Requirements)
 
@@ -234,17 +235,15 @@ Tên ứng dụng: Xây dựng Website Học tập và Quản lý Đào tạo ST
 
 | Mã đối tượng | Tên đối tượng | Mô tả | Thuộc tính chính | Quan hệ với đối tượng khác |
 | --- | --- | --- | --- | --- |
-| ENT-01 | TAI_KHOAN | Lưu thông tin tài khoản người dùng | MaTaiKhoan, TenNguoiDung, Email, MatKhau, VaiTro, NgayDangKy, TrangThai | Là đối tượng được CHU_DE_HOC, BAI_TAP, BAI_NOP, THAO_LUAN, BINH_CHON, SU_CO và BAO_CAO_THONG_KE tham chiếu thông qua khóa ngoại. |
+| ENT-01 | TAI_KHOAN | Lưu thông tin tài khoản người dùng | MaTaiKhoan, TenNguoiDung, Email, MatKhau, VaiTro, NgayDangKy, TrangThai | Là đối tượng được CHU_DE_HOC, BAI_TAP, BAI_NOP, SU_CO và BAO_CAO_THONG_KE tham chiếu thông qua khóa ngoại. |
 | ENT-02 | CHU_DE_HOC | Lưu thông tin chủ đề học | MaChuDe, MaNguoiTao, TenChuDe, MoTa | Liên kết với TAI_KHOAN thông qua MaNguoiTao; được HOC_LIEU và BAI_TAP tham chiếu thông qua MaChuDe. |
 | ENT-03 | HOC_LIEU | Lưu thông tin học liệu | MaHocLieu, MaChuDe, TieuDe, LoaiHocLieu, URL_File | Liên kết với CHU_DE_HOC thông qua MaChuDe. |
-| ENT-04 | BAI_TAP | Lưu thông tin bài tập | MaBaiTap, MaChuDe, MaGiaoVien, TenBaiTap, MoTa, HanNop, DoKho | Liên kết với CHU_DE_HOC và TAI_KHOAN (giáo viên); được TEST_CASE, BAI_NOP và THAO_LUAN tham chiếu. |
+| ENT-04 | BAI_TAP | Lưu thông tin bài tập | MaBaiTap, MaChuDe, MaGiaoVien, TenBaiTap, MoTa, HanNop, DoKho | Liên kết với CHU_DE_HOC và TAI_KHOAN (giáo viên); được TEST_CASE và BAI_NOP tham chiếu. |
 | ENT-05 | TEST_CASE | Lưu dữ liệu kiểm thử bài tập | MaTestCase, MaBaiTap, DuLieuInput, KetQuaOutput, TrongSoDiem | Liên kết với BAI_TAP thông qua MaBaiTap. |
-| ENT-06 | BAI_NOP | Lưu thông tin bài nộp của học sinh | MaBaiNop, MaHocSinh, MaBaiTap, ThoiDiemNop, FileCode, URL_VideoVanHanh, TrangThai, DiemTong | Liên kết với TAI_KHOAN (học sinh) và BAI_TAP; được KET_QUA_CHAM và BINH_CHON tham chiếu. |
+| ENT-06 | BAI_NOP | Lưu thông tin bài nộp của học sinh | MaBaiNop, MaHocSinh, MaBaiTap, ThoiDiemNop, FileCode, URL_VideoVanHanh, TrangThai, DiemTong | Liên kết với TAI_KHOAN (học sinh) và BAI_TAP; được KET_QUA_CHAM tham chiếu. |
 | ENT-07 | MAY_CHAM | Lưu thông tin máy chấm tự động | MaMay, DiaChiAPI, TrangThai | Được KET_QUA_CHAM tham chiếu thông qua MaMay. |
 | ENT-08 | KET_QUA_CHAM | Lưu kết quả chấm bài | MaKetQua, MaBaiNop, MaMay, LogLoi, ThoiGianChay_ms, TrangThai | Liên kết với BAI_NOP và MAY_CHAM. |
-| ENT-09 | THAO_LUAN | Lưu thông tin thảo luận | MaThaoLuan, MaNguoiTao, MaBaiTap, TieuDe, NoiDung, ThoiDiemTao | Liên kết với TAI_KHOAN và BAI_TAP. |
-| ENT-10 | BINH_CHON | Lưu thông tin bình chọn | MaBinhChon, MaBaiNop, MaTaiKhoan, ThoiDiemVote | Liên kết với BAI_NOP và TAI_KHOAN. |
-| ENT-11 | SU_CO | Lưu thông tin sự cố | MaSuCo, MaNguoiBaoCao, LoaiSuCo, MoTa, ThoiDiemXayRa, TrangThaiXuLy | Liên kết với TAI_KHOAN thông qua MaNguoiBaoCao. |
+| ENT-11 | SU_CO | Lưu thông tin sự cố & thông báo | MaSuCo, MaNguoiBaoCao, LoaiSuCo, MoTa, ThoiDiemXayRa, TrangThaiXuLy | Liên kết với TAI_KHOAN thông qua MaNguoiBaoCao. |
 | ENT-12 | BAO_CAO_THONG_KE | Lưu thông tin báo cáo thống kê | MaBaoCao, MaNguoiTao, TenBaoCao, LoaiBaoCao, NgayTao, NoiDungTongHop, DuongDanFile, TrangThaiXuLy | Liên kết với TAI_KHOAN thông qua MaNguoiTao. |
 
 ### 3.2. Phân hệ (Nhóm chức năng)
@@ -256,7 +255,7 @@ Tên ứng dụng: Xây dựng Website Học tập và Quản lý Đào tạo ST
 | MOD-03 | Quản lý Dự án & Tiến độ | Giao dự án, theo dõi tiến độ và tổ chức kiểm tra. | 3.1 Tổ chức Dự án & Lộ trình;<br>3.2 Kiểm tra & Đánh giá. | Học sinh, Giáo viên |
 | MOD-04 | Xử lý bài nộp & Đánh giá | Tiếp nhận bài nộp, chấm tự động và đánh giá. | 4.1 Tiếp nhận & Chấm tự động;<br>4.2 Đánh giá Kết quả & Phản hồi. | Học sinh, Giáo viên, Máy chấm |
 | MOD-05 | Báo cáo, Thống kê | Thống kê kết quả và xuất báo cáo học tập. | 5.1 Thống kê Hiệu suất & Lỗi;<br>5.2 Xuất Báo cáo. | Giáo viên, Admin |
-| MOD-06 | Tương tác cộng đồng & Bảo trì hệ thống | Hỗ trợ thảo luận, bình chọn và xử lý sự cố. | 6.1 Tương tác & Vinh danh Cộng đồng;<br>6.2 Hỗ trợ Kỹ thuật & Thông báo. | Học sinh, Giáo viên, Khách, Admin |
+| MOD-06 | Hỗ trợ Kỹ thuật & Thông báo | Tiếp nhận phiếu sự cố kỹ thuật và phát sóng thông báo bảo trì, cập nhật hệ thống. | 6.1 Hỗ trợ Kỹ thuật & Thông báo. | Học sinh, Giáo viên, Admin |
 
 ![](PRODUCT_assets/image_04.png)
 
@@ -297,10 +296,8 @@ Sơ đồ BFD
 | 5. Báo cáo, Thống kê | 5.1 Thống kê Hiệu suất & Lỗi | TKDL.02 | Phân tích Log lỗi lập trình | Dữ liệu lỗi (Syntax, Logic) thu thập ngầm từ máy chấm XLBN.02. | Bảng xếp hạng các lỗi lập trình/lắp ráp phổ biến nhất. |
 | 5. Báo cáo, Thống kê | 5.2 Xuất Báo cáo | XBC.01 | Báo cáo & Đánh giá chủ đề | Số lượt view, làm bài, vote yêu thích của các chủ đề. | Danh sách Top Trending Chủ đề và File xuất (Excel/PDF). |
 | 5. Báo cáo, Thống kê | 5.2 Xuất Báo cáo | XBC.02 | Xuất file điểm & Kết quả học tập | Tiêu chí lọc từ Giáo viên (Lớp, Học kỳ, Loại file xuất: Excel/PDF). | File báo cáo tổng hợp điểm số, % hoàn thành khóa học của từng học sinh. |
-| 6. Tương tác cộng đồng & Bảo trì hệ thống | 6.1 Tương tác & Vinh danh Cộng đồng | TTCĐ.01 | Thảo luận & Chia sẻ lỗi | Text bình luận, hình ảnh, mã lỗi, video. | Topic thảo luận được tạo trên diễn đàn hệ thống. |
-| 6. Tương tác cộng đồng & Bảo trì hệ thống | 6.1 Tương tác & Vinh danh Cộng đồng | TTCĐ.02 | Bình chọn & Vinh danh dự án | Lượt Vote/Like từ cộng đồng, Danh sách dự án xuất sắc. | Xếp hạng dự án, trưng bày tại khu vực "Wall of Fame". |
-| 6. Tương tác cộng đồng & Bảo trì hệ thống | 6.2 Hỗ trợ Kỹ thuật & Thông báo | HTTB.01 | Quản lý Phản hồi Sự cố | Lỗi báo cáo từ người dùng (Ticket lỗi web, bài sai). | Cảnh báo đẩy về hệ thống của Admin / Kỹ thuật viên. |
-| 6. Tương tác cộng đồng & Bảo trì hệ thống | 6.2 Hỗ trợ Kỹ thuật & Thông báo | HTTB.02 | Thông báo hệ thống bảo trì, cập nhật | Nội dung thông báo từ Admin, Nhóm đối tượng nhận (All / GV / HS), Lịch gửi dự kiến. | Banner/Pop-up hiển thị trên giao diện hoặc thông báo đẩy về tài khoản. |
+| 6. Hỗ trợ Kỹ thuật & Thông báo | 6.1 Hỗ trợ Kỹ thuật & Thông báo | HTTB.01 | Quản lý Phản hồi Sự cố | Lỗi báo cáo từ người dùng (Ticket lỗi web, bài sai). | Cảnh báo đẩy về hệ thống của Admin / Kỹ thuật viên. |
+| 6. Hỗ trợ Kỹ thuật & Thông báo | 6.1 Hỗ trợ Kỹ thuật & Thông báo | HTTB.02 | Thông báo hệ thống bảo trì, cập nhật | Nội dung thông báo từ Admin, Nhóm đối tượng nhận (All / GV / HS), Lịch gửi dự kiến. | Banner/Pop-up hiển thị trên giao diện hoặc thông báo đẩy về tài khoản. |
 
 ![](PRODUCT_assets/image_02.png)
 
@@ -320,14 +317,13 @@ Sơ đồ quy trình xử lý tổng thể
 | Bài nộp | HS | HS, GV | HS | HT | Gồm Code và Video; kiểm tra dữ liệu trước khi chuyển chấm. |
 | Kết quả / Điểm | HT, GV | HS, GV | GV, HT | Không áp dụng | Lưu kết quả chấm Code, duyệt Video, điểm và nhận xét. |
 | Báo cáo / Thống kê | HT, GV | GV, Admin | HT | Không áp dụng | Tổng hợp tiến độ, kết quả học tập và lỗi lập trình. |
-| Nội dung cộng đồng | HS, GV | HS, GV, KH | HS, GV | HS, GV | Gồm chủ đề thảo luận, chia sẻ lỗi và bình chọn dự án. |
 | Hỗ trợ / Thông báo | HS, GV, Admin, HT | HS, GV, Admin | Admin | Admin | Gồm phiếu phản hồi sự cố và thông báo hệ thống. |
 
 ### 5.2. Mô tả luồng dữ liệu chính
 
 | Mã luồng | Tên luồng | Từ | Đến | Dữ liệu trao đổi | Điều kiện |
 | --- | --- | --- | --- | --- | --- |
-| DF-01 | Chấm Code Đạt -> Duyệt Video | (XLBN.03) Trả kết quả Code & Báo lỗi | (KQBN.01) Kiểm duyệt Video Vận hành | Code phải chạy đúng 100% Test Case, hệ thống mới chuyển trạng thái sang "Chờ duyệt Video" và báo cho GV. | GV không tốn thời gian xem video phần cứng của học sinh nếu phần mềm (Code) viết sai. |
+| DF-01 | Chấm Code Đạt -> Duyệt Video | (XLBN.03) Trả kết quả Code & Báo lỗi | (KQBN.01) Kiểm duyệt Video Vận hành | Code đạt ngưỡng điểm >= 8.0/10.0, không lỗi thực thi và không quá thời gian 3000ms/Test Case, hệ thống mới chuyển trạng thái sang "Chờ duyệt Video" và báo cho GV. | GV không tốn thời gian xem video phần cứng của học sinh nếu phần mềm (Code) viết sai hoặc quá thời gian. |
 | DF-02 | Chốt điểm -> Mở khóa bài mới | (KQBN.02) Chốt điểm & Lưu minh chứng | (QLDA.02) Mở khóa thử thách nâng cao | Khi hồ sơ điểm ghi nhận mức Đạt, hệ thống tự động tháo khóa dự án cấp độ khó hơn tiếp theo. | Tạo lộ trình học tập liền mạch, cá nhân hóa mà Giáo viên không cần click duyệt thủ công. |
 | DF-03 | Chốt điểm, mở khóa bài mới -> Phân tích chủ đề được học sinh thích làm và có kết quả tốt nhất | (QLDA.02) Mở khóa thử thách nâng cao | (XBC.01) Báo cáo & Đánh giá chủ đề | Hệ thống tự động trích xuất dữ liệu tần suất hoàn thành bài tập (Pass rate) để cập nhật bảng xếp hạng "Top Trending" các chủ đề theo thời gian thực. | Cung cấp Insight ngay lập tức cho Giáo viên để biết chủ đề Robotic nào đang hấp dẫn và phù hợp với năng lực học sinh nhất. |
 | DF-04 | Lỗi Code -> Phân tích điểm yếu | (XLBN.02) Biên dịch & Chạy Test Cases | (TKDL.02) Phân tích Log lỗi lập trình | Bắt ngầm các mã lỗi (Syntax, Logic) từ máy chấm tự động đẩy thẳng về Database thống kê. | Giúp GV nhận biết ngay lập tức số đông cả lớp đang yếu mảng kiến thức lập trình nào nhất. |
@@ -349,7 +345,6 @@ Sơ đồ quy trình xử lý tổng thể
 | Bài nộp | Lưu mã nguồn, video vận hành robot và trạng thái nộp bài. | Mã bài nộp | Mã người dùng, Mã dự án, Mã bài thi | Bắt buộc nộp đủ Code và Video theo yêu cầu. |
 | Kết quả / Điểm | Lưu kết quả chấm Code, kiểm duyệt Video, điểm số và nhận xét. | Mã kết quả | Mã bài nộp, Mã người dùng | Kết quả được sử dụng để mở khóa lộ trình. |
 | Báo cáo / Thống kê | Tổng hợp tiến độ học tập, kết quả bài nộp và lỗi lập trình. | Mã báo cáo | Mã người dùng | Hỗ trợ thống kê và xuất báo cáo. |
-| Nội dung cộng đồng | Quản lý chủ đề thảo luận, chia sẻ lỗi và bình chọn dự án. | Mã nội dung | Mã người dùng, Mã dự án | Hỗ trợ tương tác và vinh danh dự án. |
 | Hỗ trợ / Thông báo | Quản lý phản hồi sự cố và thông báo bảo trì, cập nhật hệ thống. | Mã hỗ trợ | Mã người dùng | Theo dõi trạng thái xử lý và gửi thông báo. |
 | Dữ liệu kiểm thử (Test Case) | Lưu trữ bộ dữ liệu đầu vào (Input) và kết quả chuẩn (Output) để đối chiếu khi chấm code. | Mã Test Case | Mã dự án | Giáo viên thiết lập để làm tiêu chí chấm điểm tự động cho học sinh. |
 | Máy chấm tự động (Judge) | Lưu thông tin cấu hình, ngôn ngữ hỗ trợ và địa chỉ API của server thực thi mã nguồn. | Mã máy chấm | Không có | Tiếp nhận code từ hệ thống, chạy thử với Test Case và trả về kết quả. |
@@ -464,19 +459,17 @@ Bảng: [Báo cáo / Thống kê]
 | Ngày tạo | DATETIME | Không | CURRENT_TIMESTAMP | Thời điểm tạo báo cáo |  |
 | Trạng thái | VARCHAR(30) | Không | Đang xử lý | Trạng thái xuất báo cáo |  |
 
-Bảng: [Nội dung cộng đồng]
+Bảng: [Lớp học]
 
 | Tên cột | Kiểu dữ liệu | Null | Default | Mô tả | Ràng buộc |
 | --- | --- | --- | --- | --- | --- |
-| Mã nội dung | INT | Không | Tự tăng | Mã định danh nội dung | PK |
-| Mã người dùng | INT | Không | Không | Người đăng nội dung | FK |
-| Mã dự án | INT | Có | NULL | Dự án được chia sẻ hoặc bình chọn | FK |
-| Tiêu đề | VARCHAR(200) | Không | Không | Tiêu đề bài đăng |  |
-| Nội dung | TEXT | Không | Không | Nội dung thảo luận hoặc chia sẻ lỗi |  |
-| Loại nội dung | VARCHAR(50) | Không | Thảo luận | Phân loại nội dung |  |
-| Số lượt bình chọn | INT | Không | 0 | Tổng lượt bình chọn |  |
-| Trạng thái | VARCHAR(30) | Không | Chờ duyệt | Trạng thái kiểm duyệt |  |
-| Ngày đăng | DATETIME | Không | CURRENT_TIMESTAMP | Thời điểm đăng nội dung |  |
+| Mã lớp | INT | Không | Tự tăng | Mã định danh lớp học | PK |
+| Tên lớp | NVARCHAR(50) | Không | Không | Tên lớp học (VD: 10/1) | UNIQUE |
+| Khối lớp | INT | Không | 10 | Khối lớp trung học |  |
+| Niên khóa | NVARCHAR(50) | Không | 2025-2026 | Niên khóa đào tạo |  |
+| Mã giáo viên CN | INT | Có | NULL | Giáo viên chủ nhiệm | FK |
+| Mô tả | NVARCHAR(255) | Có | NULL | Mô tả thông tin lớp học |  |
+| Ngày tạo | DATETIME | Không | CURRENT_TIMESTAMP | Thời điểm khởi tạo lớp |  |
 
 Bảng: [Hỗ trợ / Thông báo]
 
@@ -526,40 +519,42 @@ Bảng: [Dữ liệu kiểm thử / Test Case]
 | 7 | Dự án / Bài tập | 1 – N | Bài nộp |
 | 8 | Bài thi | 1 – N | Bài nộp |
 | 9 | Bài nộp | 1 – 1 | Kết quả / Điểm |
-| 10 | Người dùng | 1 – N | Nội dung cộng đồng |
+| 10 | Người dùng (GVCN) | 1 – N | Lớp học |
 | 11 | Người dùng | 1 – N | Báo cáo / Thống kê |
 | 12 | Người dùng | 1 – N | Hỗ trợ / Thông báo |
 
-## 7. CHIA & QUẢN LÝ CÔNG VIỆC THEO NHÓM
+## 7. CHIA & QUẢN LÝ CÔNG VIỆC THEO NHÓM (NHÓM 2 — 23SPT)
 
 ### 7.1. Phân công vai trò trong nhóm
 
-| STT | Vai trò | Trách nhiệm chính | Người phụ trách |
-| --- | --- | --- | --- |
-| 1 | Trưởng nhóm | Điều phối toàn bộ, phân công, kiểm soát tiến độ, giao tiếp với khách hàng/PO | Trần Minh Nhật |
-| 2 | Phân tích nghiệp vụ | Thu thập & làm rõ yêu cầu, viết đặc tả, kiểm soát phạm vi | Phạm Thị Hà Vy |
-| 3 | Thiết kế hệ thống | Phân tích đối tượng, thiết kế phân hệ, thiết kế CSDL, vẽ sơ đồ quan hệ | Trần Thế Quân |
-| 4 | Phân tích chức năng | Phân rã chức năng đến module IPO, ma trận CRUD, luồng dữ liệu | Nguyễn Thị Thanh Thảo |
-| 5 | Quản lý chất lượng (QA) | Kiểm tra chéo (Review) các bản thiết kế, rà soát tính logic giữa CSDL và Luồng dữ liệu, hỗ trợ kỹ thuật. | Phạm Kỳ Hải |
+| STT | Vai trò | Trách nhiệm chính | Người phụ trách | Tỷ lệ |
+| :-: | --- | --- | --- | :-: |
+| 1 | Kiến trúc hệ thống & QA Lead | Phân tích kiến trúc hệ thống, Thiết kế CSDL `STEM_RoboticDB`, Unit Test & Kiểm thử QA | **Phạm Kỳ Hải** (23SPT) | 17% |
+| 2 | Trưởng nhóm & Backend Lead | Điều phối tiến độ, Phát triển Backend API, Luồng chấm điểm & Đóng gói 1-Click | **Trần Minh Nhật** (23SPT) | 17% |
+| 3 | Phân tích nghiệp vụ & Học liệu | Đặc tả yêu cầu (SRS), Quản lý Học liệu (`QTHL`/`TCPP`) & Dự án (`QLDA`) | **Hồ Khánh Quỳnh** (23SPT) | 17% |
+| 4 | Thiết kế UI/UX & Frontend | Thiết kế giao diện Neo-Brutalist & Bento Grid, Lộ trình học tập & Hồ sơ cá nhân | **Phạm Thị Mỹ Lệ** (23SPT) | 17% |
+| 5 | Nghiệp vụ Thi & Báo cáo | Xử lý bài nộp (`XLBN`/`KQBN`), Phòng thi trực tuyến (`KTĐG.02`) & Báo cáo (`XBC`) | **Nguyễn Thu Huyền** (23SPT) | 16% |
+| 6 | Tích hợp Judge Engine & Tài liệu | Tích hợp Judge Engine Python (`:5000`), Hỗ trợ kỹ thuật (`HTTB`) & Tài liệu bàn giao | **Nguyễn Phú Hưng** (23SPT) | 16% |
 
 ### 7.2. Cách thức chia công việc theo giai đoạn
 
 | Giai đoạn | Công việc chính | Người phụ trách chính | Người hỗ trợ | Thời gian ước lượng |
 | --- | --- | --- | --- | --- |
-| 1. Đặt tên & Xác định bài toán | Viết mục 1 | Phạm Thị Hà Vy | Trần Minh Nhật | 2 tuần |
-| 2. Đặc tả yêu cầu (SRS) | Viết FR, NFR, ràng buộc | Phạm Thị Hà Vy | Phạm Kỳ Hải | 2 tuần |
-| 3. Phân tích đối tượng & phân hệ | Lập danh sách đối tượng, phân hệ | Nguyễn Thị Thanh Thảo | Trần Minh Nhật | 2 tuần |
-| 4. Phân rã chức năng → Module IPO | Phân rã chức năng + viết bảng IPO cho từng module | Nguyễn Thị Thanh Thảo | Phạm Kỳ Hải | 2 tuần |
-| 5. Ma trận CRUD & Luồng dữ liệu | Lập ma trận CRUD + mô tả luồng dữ liệu | Trần Thế Quân | Nguyễn Thị Thanh Thảo | 2 tuần |
-| 6. Thiết kế CSDL & ERD | Thiết kế bảng, thuộc tính, quan hệ, vẽ ERD | Trần Thế Quân | Phạm Kỳ Hải | 2 tuần |
-| 7. Tổng hợp & Hoàn thiện báo cáo | Định dạng format, rà soát logic toàn bộ tài liệu, in ấn báo cáo | Trần Minh Nhật, Phạm Kỳ Hải | Cả nhóm | 2 tuần |
+| 1. Đặt tên & Xác định bài toán | Viết mục 1, khảo sát quy trình dạy học STEM | Hồ Khánh Quỳnh | Trần Minh Nhật | 2 tuần |
+| 2. Đặc tả yêu cầu (SRS) | Viết FR, NFR, ràng buộc 6 phân hệ — 25 mô-đun | Hồ Khánh Quỳnh | Phạm Kỳ Hải | 2 tuần |
+| 3. Phân tích đối tượng & phân hệ | Lập danh sách đối tượng, phân hệ, giao diện UI/UX | Phạm Thị Mỹ Lệ | Nguyễn Thu Huyền | 2 tuần |
+| 4. Phân rã chức năng → Module IPO | Phân rã 25 mô-đun IPO, ma trận CRUD, 7 luồng DF | Nguyễn Thu Huyền | Nguyễn Phú Hưng | 2 tuần |
+| 5. Thiết kế CSDL & ERD | Thiết kế 12 bảng chuẩn BCNF `STEM_RoboticDB` | Phạm Kỳ Hải | Trần Minh Nhật | 2 tuần |
+| 6. Lập trình Web & Judge Engine | Node.js `:3005`, FastAPI `:5000`, Unit Test `10/10 PASS` | Trần Minh Nhật, Nguyễn Phú Hưng | Cả nhóm | 2 tuần |
+| 7. Kiểm thử & Hoàn thiện báo cáo | Kiểm thử E2E, đóng gói 1-Click, hồ sơ nộp cuối kỳ | Phạm Kỳ Hải, Trần Minh Nhật | Cả nhóm | 2 tuần |
 
 ### 7.3. Theo dõi công việc
 
 | Ngày | Người thực hiện | Task đang làm | % hoàn thành | Deadline |
 | --- | --- | --- | --- | --- |
-| 01/11 | Phạm Thị Hà Vy | Chốt tên đề tài, mục tiêu và đặc tả yêu cầu (Phần 1, 2) | 100% | 11/11 |
-| 01/11 | Nguyễn Thị Thanh Thảo | Phân tích đối tượng, phân rã chức năng IPO (Phần 3, 4) | 100% | 11/11 |
-| 01/11 | Trần Thế Quân | Thiết kế CSDL, ma trận CRUD và sơ đồ ERD (Phần 5, 6) | 100% | 11/11 |
-| 01/11 | Phạm Kỳ Hải | Rà soát lỗi logic CSDL, kiểm tra thực thể TEST_CASE | 100% | 11/11 |
-| 01/11 | Trần Minh Nhật | Rà soát lỗi logic bài làm, tổng hợp rà soát bảng | 100% | 11/11 |
+| 01/11 | Hồ Khánh Quỳnh | Chốt tên đề tài, mục tiêu và đặc tả yêu cầu (Phần 1, 2) | 100% | 11/11 |
+| 01/11 | Phạm Thị Mỹ Lệ | Thiết kế giao diện UI/UX, đối tượng và lộ trình học tập (Phần 3) | 100% | 11/11 |
+| 01/11 | Nguyễn Thu Huyền | Phân rã 25 mô-đun IPO, ma trận CRUD và luồng phòng thi (Phần 4, 5) | 100% | 11/11 |
+| 01/11 | Phạm Kỳ Hải | Thiết kế 12 bảng CSDL `STEM_RoboticDB`, kiểm thử QA & Unit Test | 100% | 11/11 |
+| 01/11 | Trần Minh Nhật | Phát triển Backend API `:3005`, luồng chấm điểm & bộ cài 1-Click | 100% | 11/11 |
+| 01/11 | Nguyễn Phú Hưng | Tích hợp Judge Engine `:5000`, hỗ trợ kỹ thuật & hồ sơ bàn giao | 100% | 11/11 |

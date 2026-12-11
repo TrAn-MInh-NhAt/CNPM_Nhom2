@@ -20,7 +20,7 @@ async function fixUnicode() {
       WHERE Email = 'admin@stemrobotic.edu.vn';
 
       UPDATE NguoiDung SET
-        HoTen = N'ThS. Vũ Thị Trà',
+        HoTen = N'TS. Vũ Thị Trà',
         VaiTro = N'Giáo viên',
         TruongHoc = N'THPT Chuyên STEM',
         TrangThaiXacThucThe = N'Đã duyệt',

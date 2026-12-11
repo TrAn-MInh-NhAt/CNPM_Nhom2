@@ -64,7 +64,7 @@ async function migrate() {
         UPDATE LopHoc SET MaGiaoVienCN = @gvId, MoTa = N'Lớp Chuyên Kỹ Thuật Robotics & Tự Động Hóa 10/1' WHERE TenLop = N'10/1';
       END
     `);
-  console.log('✓ Đã khởi tạo Lớp 10/1 và phân công ThS. Vũ Thị Trà làm Giáo viên chủ nhiệm.');
+  console.log('✓ Đã khởi tạo Lớp 10/1 và phân công TS. Vũ Thị Trà làm Giáo viên chủ nhiệm.');
 
   // 5. Cập nhật tất cả 6 học sinh nhóm CNPM về Lớp 10/1
   await pool.request().query(`

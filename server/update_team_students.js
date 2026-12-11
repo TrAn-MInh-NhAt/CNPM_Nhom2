@@ -121,7 +121,7 @@ async function updateTeamStudents() {
       SELECT MaNguoiDung FROM NguoiDung WHERE VaiTro = N'Giáo viên' AND Email <> 'vuthitra@stem.edu.vn'
     `);
     const traId = await upsertUser(pool, {
-      name: 'ThS. Vũ Thị Trà',
+      name: 'TS. Vũ Thị Trà',
       email: 'vuthitra@stem.edu.vn',
       role: 'Giáo viên',
       lop: null,

@@ -17,9 +17,9 @@
     <header class="exam-header bouncy-up visible">
       <div class="exam-meta-block">
         <div class="exam-tags-row">
-          <a href="/student" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+          <a href="/student#exams" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            Về Dashboard
+            Về Danh sách Kỳ thi
           </a>
           <a href="/profile" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -180,17 +180,20 @@ def doc_cam_bien_khoang_cach():
     let isExamFinished = false;
     let lastTabSwitchTime = 0; // Chống spam event
 
-    // 1. Tải thông tin bài thi và khởi tạo BaiNop
+    // 1. Tải thông tin bài thi (hỗ trợ ?id=MaBaiThi) và khởi tạo BaiNop
     async function initExam() {
       try {
-        const res = await fetch('/api/exam/active', {
+        const urlParams = new URLSearchParams(window.location.search);
+        const examIdParam = urlParams.get('id');
+        const activeUrl = examIdParam ? `/api/exam/active?id=${encodeURIComponent(examIdParam)}` : '/api/exam/active';
+        const res = await fetch(activeUrl, {
           headers: { 'x-user-id': studentId }
         });
         const data = await res.json();
 
         if (!data.success) {
-          alert('Không tìm thấy bài thi đang mở!');
-          window.location.href = '/student';
+          alert(data.message || 'Không tìm thấy bài thi đang mở!');
+          window.location.href = '/student#exams';
           return;
         }
 

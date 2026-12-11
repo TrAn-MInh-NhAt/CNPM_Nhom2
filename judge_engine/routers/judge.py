@@ -4,7 +4,7 @@ import time as _time
 from typing import Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
-from services.runner import run_code
+from services.runner import DEFAULT_TIME_LIMIT_MS, run_code
 
 logger = logging.getLogger(__name__)
 
@@ -15,14 +15,14 @@ class JudgeJsonRequest(BaseModel):
     code: str
     filename: Optional[str] = "solution.py"
     test_cases: list[dict]
-    time_limit_ms: Optional[int] = 5000
+    time_limit_ms: Optional[int] = DEFAULT_TIME_LIMIT_MS
 
 
 @router.post("/judge")
 async def judge_code_multipart(
     file: UploadFile = File(...),
     test_cases: str = Form(...),
-    time_limit_ms: int = Form(5000),
+    time_limit_ms: int = Form(DEFAULT_TIME_LIMIT_MS),
 ):
     """
     Nhận file code (.py/.cpp/.ino), danh sách test case qua multipart/form-data.
@@ -59,7 +59,7 @@ async def judge_code_json(payload: JudgeJsonRequest):
         file_content=payload.code.encode("utf-8"),
         filename=payload.filename or "submission.py",
         test_cases=payload.test_cases,
-        time_limit_ms=payload.time_limit_ms or 5000,
+        time_limit_ms=payload.time_limit_ms or DEFAULT_TIME_LIMIT_MS,
     )
     return result
 

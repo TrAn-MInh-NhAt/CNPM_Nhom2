@@ -1,7 +1,8 @@
-# Đặc tả Thiết kế UI/UX — STEM Robotic Edu
+# Đặc tả Thiết kế UI/UX — STEM Robotic Edu (Nhóm 2 — 23SPT)
 **Hệ ngôn ngữ thiết kế:** Creative Studio & Neo-Brutalist EdTech  
-**Phiên bản:** 1.0 — Nguyễn Thị Thanh Thảo (Phân hệ 5 & 6)  
-**Áp dụng cho:** TKDL.01, TKDL.02, XBC.01, XBC.02, TTCĐ.01, DF-05
+**Giảng viên hướng dẫn:** TS. Vũ Thị Trà  
+**Phụ trách UI/UX:** Phạm Thị Mỹ Lệ — Nhóm 2 (`23SPT`)  
+**Áp dụng cho:** 25 mô-đun nghiệp vụ (bao gồm `TKDL.01`, `TKDL.02`, `XBC.01`, `XBC.02`, `HTTB.01`, `HTTB.02`, `DF-05`)
 
 ---
 
@@ -234,61 +235,15 @@ Nếu `< 30%`: thanh màu `--c-primary` (#5A52FF).
 
 ---
 
-### 4.5 TTCĐ.01 — Thảo luận & Lọc từ khóa diễn đàn
+### 4.5 HTTB.01 & HTTB.02 — Hỗ trợ Kỹ thuật & Thông báo Toàn hệ thống
 
-**Mô tả:** Học sinh/Giáo viên tạo và tìm kiếm chủ đề thảo luận lỗi lập trình.
+**Mô tả:** Người dùng gửi phiếu báo cáo sự cố kỹ thuật (`HTTB.01`) và Admin phát thông báo bảo trì / khẩn cấp hiển thị trực tiếp trên Dashboard (`HTTB.02`).
 
-**Thanh tìm kiếm (search box):**
-```html
-<div class="search-bar-wrap">
-  <div class="search-input-group">
-    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24"
-         fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-    </svg>
-    <input type="text" class="search-input" id="communitySearch"
-           placeholder="Tìm kiếm chủ đề, mã lỗi, từ khóa..."
-           oninput="filterPosts(this.value)">
-  </div>
-</div>
+**API endpoints:**
 ```
-
-**CSS search bar:**
-```css
-.search-bar-wrap { margin-bottom: 24px; }
-.search-input-group {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.search-icon {
-  position: absolute;
-  left: 16px;
-  color: var(--c-text-dim);
-  pointer-events: none;
-}
-.search-input {
-  width: 100%;
-  padding: 14px 20px 14px 48px;
-  border-radius: var(--radius-input);
-  border: 2px solid rgba(11,15,25,0.10);
-  background: var(--c-surface);
-  font-family: var(--f-body);
-  font-size: 0.95rem;
-  color: var(--c-text-main);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 2px 2px 0 var(--c-primary);
-}
-.search-input:focus {
-  outline: none;
-  border-color: var(--c-primary);
-  box-shadow: 4px 4px 0 var(--c-primary);
-}
-```
-
-**API endpoint cần có:**
-```
-GET /api/community/posts?search=<keyword>&page=1&limit=20
+POST /api/support/report-issue
+GET  /api/support/active-notifications
+POST /api/support/broadcast
 ```
 
 ---
@@ -343,7 +298,7 @@ GET /api/community/posts?search=<keyword>&page=1&limit=20
 
 ---
 
-## 5. Bảng Vinh danh (Wall of Fame)
+## 5. Bảng Xếp Hạng Thành Tích Trang Chủ (Leaderboard)
 
 ### 5.1 Huy hiệu lục giác SVG
 Mọi huy hiệu hạng phải dùng SVG polygon lục giác, không dùng CSS clip-path hay hình ảnh raster:

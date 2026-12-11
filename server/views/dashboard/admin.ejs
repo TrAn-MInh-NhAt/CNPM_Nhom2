@@ -710,11 +710,19 @@
             `;
           }
 
+          const roleCellHtml = u.MaNguoiDung === 1
+            ? `<span class="badge ${roleBadge}">${u.VaiTro}</span>`
+            : `<select class="form-control user-role-select" data-user-id="${u.MaNguoiDung}" data-prev-role="${u.VaiTro}" onchange="changeUserRole(${u.MaNguoiDung}, this.value, this)" style="padding: 5px 10px; font-size: 0.82rem; min-width: 124px; height: auto; font-weight: 700;">
+                 <option value="Học sinh" ${u.VaiTro === 'Học sinh' ? 'selected' : ''}>Học sinh</option>
+                 <option value="Giáo viên" ${u.VaiTro === 'Giáo viên' ? 'selected' : ''}>Giáo viên</option>
+                 <option value="Admin" ${u.VaiTro === 'Admin' ? 'selected' : ''}>Admin</option>
+               </select>`;
+
           tr.innerHTML = `
             <td><strong>#${u.MaNguoiDung}</strong></td>
             <td><strong>${u.HoTen}</strong></td>
             <td><code>${u.Email}</code></td>
-            <td><span class="badge ${roleBadge}">${u.VaiTro}</span></td>
+            <td>${roleCellHtml}</td>
             <td>${badgeHtml}</td>
             <td>${actionBtn}</td>
           `;
@@ -749,6 +757,37 @@
         loadAdminData();
       } catch (err) {
         alert('Lỗi thao tác khóa mềm: ' + err.message);
+      }
+    }
+
+    async function changeUserRole(userId, vaiTro, selectEl) {
+      const prevRole = selectEl ? selectEl.dataset.prevRole : '';
+      try {
+        if (selectEl) selectEl.disabled = true;
+        const res = await fetch(`/api/admin/users/${userId}/role`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ vaiTro })
+        });
+        const result = await res.json();
+        const alertBox = document.getElementById('df07Alert');
+        const alertText = document.getElementById('df07AlertText');
+        if (res.ok && result.success) {
+          if (selectEl) selectEl.dataset.prevRole = vaiTro;
+          if (alertBox && alertText) {
+            alertBox.style.display = 'block';
+            alertText.textContent = result.message || `Đã cập nhật vai trò tài khoản #${userId} thành ${vaiTro}.`;
+          }
+          loadAdminData();
+        } else {
+          if (selectEl && prevRole) selectEl.value = prevRole;
+          alert(result.message || 'Không thể cập nhật vai trò người dùng.');
+        }
+      } catch (err) {
+        if (selectEl && prevRole) selectEl.value = prevRole;
+        alert('Lỗi kết nối khi đổi vai trò: ' + err.message);
+      } finally {
+        if (selectEl) selectEl.disabled = false;
       }
     }
 
@@ -1078,7 +1117,7 @@
           const opt = document.createElement('option');
           opt.value = t.MaNguoiDung;
           opt.textContent = `${t.HoTen} (${t.Email})`;
-          if (t.MaNguoiDung === 2) opt.selected = true; // ThS. Vũ Thị Trà mặc định
+          if (t.MaNguoiDung === 2) opt.selected = true; // TS. Vũ Thị Trà mặc định
           select.appendChild(opt);
         });
       } catch (err) {
