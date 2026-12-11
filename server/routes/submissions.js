@@ -8,7 +8,7 @@ const { getPool, sql } = require('../config/db');
 const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
 const {
   evaluateCodeSubmission,
-  lamTronHaiChuSo,
+  lamTron2ChuSo,
   DEFAULT_TIME_LIMIT_MS,
   DEFAULT_PASS_THRESHOLD
 } = require('../../src/services/codeSubmissionEvaluator');
@@ -97,6 +97,34 @@ function tinhHanNopVideo(thoiGianNop, thoiGianNopVideoPhut) {
   return new Date(thoiGianNop.getTime() + soPhut * 60 * 1000);
 }
 
+/**
+ * Hàm dùng chung kiểm tra điều kiện tiên quyết mở khóa bài học nâng cao (DF-02).
+ * Học sinh được coi là ĐÃ QUA bài tiên quyết khi có ít nhất 1 bài nộp thỏa 1 trong 2 nhánh:
+ *   1. Đã được Giáo viên chốt điểm (`Đã chốt điểm`) với `TongDiem >= 5.0` hoặc `KetQuaVideo = 'Đạt'`.
+ *   2. Đang chờ duyệt Video (`Chờ duyệt Video`) và vòng Code đã đạt chuẩn (`KetQuaCode = 'Đạt'` hoặc `DiemCode >= 8.0`).
+ */
+async function kiemTraDaQuaBaiTienQuyet(pool, maDuAnTienQuyet, studentId) {
+  if (!maDuAnTienQuyet) return true;
+
+  const checkRes = await pool.request()
+    .input('prereqId', sql.Int, maDuAnTienQuyet)
+    .input('studentId', sql.Int, studentId)
+    .input('passCodeThreshold', sql.Decimal(5, 2), DEFAULT_PASS_THRESHOLD)
+    .query(`
+      SELECT TOP 1 bn.MaBaiNop
+      FROM BaiNop bn
+      JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+      WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
+        AND (
+          (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
+          OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= @passCodeThreshold))
+        )
+      ORDER BY ISNULL(kq.TongDiem, kq.DiemCode) DESC, bn.MaBaiNop DESC
+    `);
+
+  return checkRes.recordset.length > 0;
+}
+
 // =========================================================================
 // 1. GET /api/projects - Lấy danh sách dự án & kiểm tra khóa/mở khóa (DF-02)
 // =========================================================================
@@ -152,31 +180,10 @@ router.get('/projects', isLoggedIn, async (req, res) => {
       let unlockReason = 'Dự án cơ bản';
 
       if (project.MaDuAnTienQuyet) {
-        // Kiểm tra xem học sinh đã có bài nộp đạt cho dự án tiên quyết chưa (DF-02)
-        const checkPrereq = await pool.request()
-          .input('prereqId', sql.Int, project.MaDuAnTienQuyet)
-          .input('studentId', sql.Int, studentId)
-          .query(`
-            SELECT TOP 1 bn.MaBaiNop, bn.TrangThai, kq.KetQuaVideo, kq.KetQuaCode, kq.TongDiem, kq.DiemCode
-            FROM BaiNop bn
-            JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-            WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
-              AND (
-                -- 1. Đã chốt điểm: Điểm tổng >= 5 hoặc Video đạt
-                (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
-                -- 2. Đang chờ duyệt video nhưng máy chấm tự động chấm Code đã Đạt (DF-01, DF-02)
-                OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= 5.0))
-              )
-            ORDER BY ISNULL(kq.TongDiem, kq.DiemCode) DESC, bn.MaBaiNop DESC
-          `);
-
-        if (checkPrereq.recordset.length === 0) {
-          isUnlocked = false;
-          unlockReason = `Yêu cầu hoàn thành đạt bài '${project.TenDuAnTienQuyet}' (DF-02)`;
-        } else {
-          isUnlocked = true;
-          unlockReason = `Đã mở khóa tự động nhờ hoàn thành '${project.TenDuAnTienQuyet}' (DF-02)`;
-        }
+        isUnlocked = await kiemTraDaQuaBaiTienQuyet(pool, project.MaDuAnTienQuyet, studentId);
+        unlockReason = isUnlocked
+          ? `Đã mở khóa tự động nhờ hoàn thành '${project.TenDuAnTienQuyet}' (DF-02)`
+          : `Yêu cầu hoàn thành đạt bài '${project.TenDuAnTienQuyet}' (DF-02)`;
       }
 
       projects.push({
@@ -227,34 +234,14 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
 
     const project = projRes.recordset[0];
 
-    // 2. Kiểm tra mở khóa DF-02
+    // 2. Kiểm tra mở khóa DF-02 bằng hàm dùng chung
     let isUnlocked = true;
     let unlockReason = 'Dự án cơ bản';
     if (project.MaDuAnTienQuyet) {
-      const checkPrereq = await pool.request()
-        .input('prereqId', sql.Int, project.MaDuAnTienQuyet)
-        .input('studentId', sql.Int, studentId)
-        .query(`
-          SELECT TOP 1 bn.MaBaiNop, bn.TrangThai, kq.KetQuaVideo, kq.KetQuaCode, kq.TongDiem, kq.DiemCode
-          FROM BaiNop bn
-          JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-          WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
-            AND (
-              -- 1. Đã chốt điểm: Điểm tổng >= 5 hoặc Video đạt
-              (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
-              -- 2. Hoặc đang chờ duyệt video nhưng máy chấm tự động chấm Code đã Đạt (DF-01, DF-02)
-              OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= 5.0))
-            )
-          ORDER BY ISNULL(kq.TongDiem, kq.DiemCode) DESC, bn.MaBaiNop DESC
-        `);
-
-      if (checkPrereq.recordset.length === 0) {
-        isUnlocked = false;
-        unlockReason = `Yêu cầu hoàn thành đạt bài '${project.TenDuAnTienQuyet}' (DF-02)`;
-      } else {
-        isUnlocked = true;
-        unlockReason = `Đã mở khóa tự động nhờ hoàn thành '${project.TenDuAnTienQuyet}' (DF-02)`;
-      }
+      isUnlocked = await kiemTraDaQuaBaiTienQuyet(pool, project.MaDuAnTienQuyet, studentId);
+      unlockReason = isUnlocked
+        ? `Đã mở khóa tự động nhờ hoàn thành '${project.TenDuAnTienQuyet}' (DF-02)`
+        : `Yêu cầu hoàn thành đạt bài '${project.TenDuAnTienQuyet}' (DF-02)`;
     }
 
     // 3. Danh sách TestCases
@@ -394,21 +381,8 @@ async function kiemTraDieuKienDuAn(pool, maDuAn, maNguoiDung) {
   }
 
   if (project.MaDuAnTienQuyet) {
-    const prereqCheck = await pool.request()
-      .input('prereqId', sql.Int, project.MaDuAnTienQuyet)
-      .input('studentId', sql.Int, maNguoiDung)
-      .query(`
-        SELECT TOP 1 bn.MaBaiNop
-        FROM BaiNop bn
-        JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-        WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
-          AND (
-            (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
-            OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= 8.0))
-          )
-      `);
-
-    if (prereqCheck.recordset.length === 0) {
+    const daQuaTienQuyet = await kiemTraDaQuaBaiTienQuyet(pool, project.MaDuAnTienQuyet, maNguoiDung);
+    if (!daQuaTienQuyet) {
       return {
         ok: false,
         status: 403,
@@ -483,11 +457,11 @@ async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCase
     { gioiHanThoiGian_ms: DEFAULT_TIME_LIMIT_MS, nguongDiemDat: DEFAULT_PASS_THRESHOLD }
   );
 
-  // Kết quả quyết định DUY NHẤT từ bộ đánh giá chuẩn (khớp UT-02: 8.0đ vẫn đạt DF-01)
-  const datDieuKienCode = evalSummary.DatDieuKienCode;
+  // Kết quả quyết định DUY NHẤT từ bộ đánh giá chuẩn (khớp 100% Unit Test UT-02: >= 8.0đ là qua duyệt Video)
+  const datVongCode = evalSummary.DatDieuKienCode;
   const diemCode = evalSummary.DiemTong;
-  const ketQuaCode = datDieuKienCode ? 'Đạt' : 'Không đạt';
-  const trangThaiBaiNop = datDieuKienCode ? 'Chờ duyệt Video' : 'Chưa đạt — Cần sửa code';
+  const ketQuaCode = datVongCode ? 'Đạt' : 'Không đạt';
+  const trangThaiBaiNop = datVongCode ? 'Chờ duyệt Video' : 'Chưa đạt — Cần sửa code';
   const evalLogExtra = evalSummary.DanhSachLogLoi.length > 0
     ? `\n[BỘ ĐÁNH GIÁ CHUẨN DF-01]\n${evalSummary.DanhSachLogLoi.join('\n')}`
     : '';
@@ -496,7 +470,7 @@ async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCase
   return {
     judgeResult,
     evalSummary,
-    datDieuKienCode,
+    datDieuKienCode: datVongCode,
     diemCode,
     ketQuaCode,
     trangThaiBaiNop,
@@ -621,7 +595,7 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
       });
     }
 
-    // Lấy bộ TestCase của dự án & máy chấm đang hoạt động
+    // Bước 3: Lấy bộ TestCase của dự án & cấu hình Máy chấm đang hoạt động
     const tcRes = await pool.request()
       .input('maDuAn', sql.Int, maDuAn)
       .query(`SELECT MaTestCase, DuLieuDauVao, KetQuaDauRa, TrongSoDiem, GoiYSuaLoi FROM TestCase WHERE MaDuAn = @maDuAn ORDER BY MaTestCase ASC`);
@@ -639,7 +613,7 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
     `);
     const mayCham = judgeRes.recordset[0] || { MaMayCham: 1, DiaChiAPI: 'http://127.0.0.1:5000/api/judge' };
 
-    // Bước 3: Chạy TestCase trên Judge Engine (:5000) & tính điểm tập trung bằng evaluateCodeSubmission()
+    // Bước 4: Chạy TestCase trên Judge Engine (:5000, giới hạn 3000ms) & chấm điểm tập trung qua evaluateCodeSubmission()
     const ketQuaCham = await goiMayChamVaTinhDiem(
       mayCham,
       nguonNop.fileContent,
@@ -649,7 +623,7 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
       maNguoiDung
     );
 
-    // Xác định trạng thái & hạn nộp bổ sung Video (HanNopVideo = ThoiGianNop + ThoiGianNopVideoPhut * 60 * 1000)
+    // Bước 5: Xác định hạn nộp Video (nếu có) và lưu bảng BaiNop + KetQuaDiem (DF-04)
     const thoiGianNop = new Date();
     let trangThaiBaiNop = ketQuaCham.trangThaiBaiNop;
     let hanNopVideo = null;
@@ -661,7 +635,6 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
       hanNopVideo = tinhHanNopVideo(thoiGianNop, gioiHanVideoPhut);
     }
 
-    // Bước 4: Lưu bản ghi bài nộp (BaiNop) và kết quả chấm + Log lỗi (KetQuaDiem, DF-04)
     const maBaiNop = await luuKetQuaBaiNop(pool, {
       maNguoiDung,
       maDuAn,
@@ -874,7 +847,7 @@ router.get('/teacher/submissions', isTeacherOrAdmin, async (req, res) => {
 // CÔNG THỨC CHỐT ĐIỂM DỰ ÁN THỰC HÀNH (KQBN.02):
 // - Nếu Giáo viên nhập trực tiếp `tongDiem` (0.0 → 10.0 sau khi thẩm định video
 //   vận hành phần cứng + chất lượng lắp ráp) → lấy `tongDiem` và làm tròn 2 chữ
-//   số thập phân qua `lamTronHaiChuSo()` để khớp `DECIMAL(5,2)`.
+//   số thập phân qua `lamTron2ChuSo()` để khớp `DECIMAL(5,2)`.
 // - Nếu không nhập `tongDiem` → mặc định kế thừa `DiemCode` từ máy chấm tự động.
 // - Điều kiện ĐẠT để kích hoạt mở khóa dự án kế tiếp (`DF-02`):
 //     (ketQuaVideo === 'Đạt' hoặc 'Pass') VÀ (TongDiem >= 5.0).
@@ -910,7 +883,7 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
     const diemTho = tongDiem !== undefined && tongDiem !== null && tongDiem !== ''
       ? parseFloat(tongDiem)
       : (sub.DiemCode !== null ? parseFloat(sub.DiemCode) : 10.0);
-    const diemFinal = lamTronHaiChuSo(Math.min(10.0, Math.max(0.0, Number.isNaN(diemTho) ? 0.0 : diemTho)));
+    const diemFinal = lamTron2ChuSo(Math.min(10.0, Math.max(0.0, Number.isNaN(diemTho) ? 0.0 : diemTho)));
 
     // 2. Cập nhật KetQuaDiem
     await pool.request()
@@ -1018,37 +991,17 @@ router.get('/lotrinh', isLoggedIn, async (req, res) => {
         ORDER BY da.TenDuAn ASC
       `);
 
-    // Gán cờ isUnlocked theo DF-02
+    // Gán cờ isUnlocked theo DF-02 bằng hàm dùng chung
     const projectsWithLock = [];
     for (const project of daRes.recordset) {
       let isUnlocked = true;
       let unlockReason = 'Dự án cơ bản';
 
       if (project.MaDuAnTienQuyet) {
-        const checkPrereq = await pool.request()
-          .input('prereqId', sql.Int, project.MaDuAnTienQuyet)
-          .input('studentId', sql.Int, studentId)
-          .query(`
-            SELECT TOP 1 bn.MaBaiNop, bn.TrangThai, kq.KetQuaVideo, kq.KetQuaCode, kq.TongDiem, kq.DiemCode
-            FROM BaiNop bn
-            JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-            WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
-              AND (
-                -- 1. Đã chốt điểm: Điểm tổng >= 5 hoặc Video đạt
-                (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
-                -- 2. Hoặc đang chờ duyệt video nhưng máy chấm tự động chấm Code đã Đạt (DF-01, DF-02)
-                OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= 5.0))
-              )
-            ORDER BY ISNULL(kq.TongDiem, kq.DiemCode) DESC, bn.MaBaiNop DESC
-          `);
-
-        if (checkPrereq.recordset.length === 0) {
-          isUnlocked = false;
-          unlockReason = `Yêu cầu hoàn thành đạt bài '${project.TenDuAnTienQuyet}' (DF-02)`;
-        } else {
-          isUnlocked = true;
-          unlockReason = `Đã mở khóa tự động nhờ hoàn thành '${project.TenDuAnTienQuyet}' (DF-02)`;
-        }
+        isUnlocked = await kiemTraDaQuaBaiTienQuyet(pool, project.MaDuAnTienQuyet, studentId);
+        unlockReason = isUnlocked
+          ? `Đã mở khóa tự động nhờ hoàn thành '${project.TenDuAnTienQuyet}' (DF-02)`
+          : `Yêu cầu hoàn thành đạt bài '${project.TenDuAnTienQuyet}' (DF-02)`;
       }
 
       projectsWithLock.push({ ...project, isUnlocked, unlockReason });

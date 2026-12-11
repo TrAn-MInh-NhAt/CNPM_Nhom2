@@ -15,14 +15,15 @@ class JudgeJsonRequest(BaseModel):
     code: str
     filename: Optional[str] = "solution.py"
     test_cases: list[dict]
-    time_limit_ms: Optional[int] = DEFAULT_TIME_LIMIT_MS
+    # Giới hạn thời gian chạy chuẩn 3000ms cho mỗi Test Case (khớp codeSubmissionEvaluator.js)
+    time_limit_ms: int = 3000
 
 
 @router.post("/judge")
 async def judge_code_multipart(
     file: UploadFile = File(...),
     test_cases: str = Form(...),
-    time_limit_ms: int = Form(DEFAULT_TIME_LIMIT_MS),
+    time_limit_ms: int = Form(3000),
 ):
     """
     Nhận file code (.py/.cpp/.ino), danh sách test case qua multipart/form-data.

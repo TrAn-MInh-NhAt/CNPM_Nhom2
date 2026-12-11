@@ -6,7 +6,7 @@ const axios = require('axios');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, isTeacherOrAdmin } = require('../middleware/authMiddleware');
 const {
-  lamTronHaiChuSo,
+  lamTron2ChuSo,
   DEFAULT_TIME_LIMIT_MS,
   DEFAULT_PASS_THRESHOLD
 } = require('../../src/services/codeSubmissionEvaluator');
@@ -607,12 +607,10 @@ router.post('/tab-switch', isLoggedIn, async (req, res) => {
 // =========================================================================
 // 4. POST /api/exam/submit - Chấm điểm & Phản hồi tự động bài thi (KTĐG.02)
 // -------------------------------------------------------------------------
-// CÔNG THỨC TÍNH ĐIỂM BÀI THI TRỰC TUYẾN (KTĐG.02):
-//   1. Điểm Trắc nghiệm Robotics : 4 câu × 1.0đ        = Tối đa 4.0 điểm
-//   2. Điểm Lập trình Code       : 3 Test Case × 2.0đ  = Tối đa 6.0 điểm
-//      (Chạy trên Judge Engine :5000, giới hạn 3000ms/Test Case)
-//   3. TỔNG ĐIỂM BÀI THI         = lamTronHaiChuSo(Điểm Trắc nghiệm + Điểm Code)
-//      (Giới hạn tối đa 10.0 điểm, lưu chuẩn DECIMAL(5,2) vào KetQuaDiem)
+// CƠ CẤU ĐIỂM BÀI THI TRỰC TUYẾN (KTĐG.02):
+//   Điểm trắc nghiệm (4 câu x 1.0đ = tối đa 4.0đ)
+// + Điểm lập trình   (3 Test Case x 2.0đ = tối đa 6.0đ, giới hạn 3000ms/ca)
+// = Tổng điểm tối đa 10.0đ (làm tròn 2 chữ số thập phân qua lamTron2ChuSo)
 // =========================================================================
 router.post('/submit', isLoggedIn, async (req, res) => {
   const pool = getPool();
@@ -707,7 +705,7 @@ router.post('/submit', isLoggedIn, async (req, res) => {
 
       if (judgeResp.data) {
         // Mỗi Test Case đạt được cộng trực tiếp 2.0đ (3 Test Case = tối đa 6.0đ)
-        diemCode = lamTronHaiChuSo(Math.min(6.0, parseFloat(judgeResp.data.total_score) || 0.0));
+        diemCode = lamTron2ChuSo(Math.min(6.0, parseFloat(judgeResp.data.total_score) || 0.0));
         logLoi = judgeResp.data.log || 'Máy chấm Python FastAPI hoàn thành kiểm thử.';
         timeMs = judgeResp.data.total_time_ms || 120;
       }
@@ -729,14 +727,14 @@ router.post('/submit', isLoggedIn, async (req, res) => {
       } else {
         logs.push('⚠ Thí sinh chưa hoàn thiện phần mã nguồn giải thuật.');
       }
-      diemCode = lamTronHaiChuSo(codeScore);
+      diemCode = lamTron2ChuSo(codeScore);
       logLoi = logs.join('\n');
     }
 
     ketQuaCode = (diemCode >= 3.0 ? 'Đạt' : 'Không đạt');
 
     // 3. Tổng hợp điểm bài thi: Trắc nghiệm (tối đa 4.0) + Lập trình (tối đa 6.0) = Tối đa 10.0
-    const tongDiem = lamTronHaiChuSo(Math.min(10.0, diemTracNghiem + diemCode));
+    const tongDiem = lamTron2ChuSo(Math.min(10.0, diemTracNghiem + diemCode));
 
     const giaiThichDapAn = quizFeedback.map((q, idx) => {
       const status = q.isCorrect ? 'ĐÚNG (+1.0đ)' : 'SAI (0đ)';
