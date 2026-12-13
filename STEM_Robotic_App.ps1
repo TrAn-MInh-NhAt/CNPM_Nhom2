@@ -5,17 +5,75 @@
 $scriptDir = $PSScriptRoot
 if (-not $scriptDir) { $scriptDir = (Get-Item .).FullName }
 
+function Stop-ProcessTree {
+    param($ProcessObj)
+    if ($ProcessObj -and !$ProcessObj.HasExited) {
+        cmd /c "taskkill /F /T /PID $($ProcessObj.Id) >nul 2>&1"
+    }
+}
+
 function Stop-AllServices {
     Write-Host "`n[!] Dang tat Web Server (Port 3005), May cham (Port 5000) va ngat Link Public..." -ForegroundColor Yellow
     foreach ($p in @($script:cfProc, $script:webProc, $script:judgeProc)) {
-        if ($p -and !$p.HasExited) {
-            cmd /c "taskkill /F /T /PID $($p.Id) >nul 2>&1"
-        }
+        Stop-ProcessTree -ProcessObj $p
     }
     Get-NetTCPConnection -LocalPort 3005, 5000 -ErrorAction SilentlyContinue | ForEach-Object {
         Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
     }
     Write-Host "[✓] DA DONG SACH CONG 3005 & 5000!" -ForegroundColor Green
+}
+
+function Test-PortListening {
+    param([int]$Port)
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
+
+function Get-LastLogLine {
+    param([string]$LogPath)
+    if (-not (Test-Path $LogPath)) { return $null }
+    $lines = Get-Content $LogPath -ErrorAction SilentlyContinue | Where-Object { $_.Trim() -ne "" }
+    if ($lines) { return ($lines | Select-Object -Last 1).Trim() }
+    return $null
+}
+
+function Start-SshTunnel {
+    param(
+        [string]$TargetHost,
+        [string]$UrlPattern,
+        [string]$ProviderLabel,
+        [int]$TimeoutSec = 15
+    )
+
+    $sshCmd = Get-Command "ssh.exe" -ErrorAction SilentlyContinue
+    if (-not $sshCmd) {
+        return @{ Url = $null; Process = $null; Error = "$ProviderLabel`: Khong tim thay ssh.exe" }
+    }
+
+    $outLog = "$env:TEMP\stem_ssh_out.log"
+    $errLog = "$env:TEMP\stem_ssh_err.log"
+    Remove-Item $outLog, $errLog -Force -ErrorAction SilentlyContinue
+
+    $sshArgs = "-T -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:localhost:3005 $TargetHost"
+    $proc = Start-Process -FilePath $sshCmd.Source -ArgumentList $sshArgs -RedirectStandardOutput $outLog -RedirectStandardError $errLog -WindowStyle Hidden -PassThru
+
+    for ($i = 0; $i -lt $TimeoutSec; $i++) {
+        Start-Sleep -Seconds 1
+        foreach ($logFile in @($outLog, $errLog)) {
+            if (Test-Path $logFile) {
+                $content = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+                if ($content -and ($content -match $UrlPattern)) {
+                    return @{ Url = $matches[1]; Process = $proc; Error = $null }
+                }
+            }
+        }
+        if ($proc.HasExited) { break }
+    }
+
+    $errDetail = Get-LastLogLine -LogPath $errLog
+    if (-not $errDetail) { $errDetail = Get-LastLogLine -LogPath $outLog }
+    if (-not $errDetail) { $errDetail = "Het thoi gian cho ($TimeoutSec`s)" }
+    Stop-ProcessTree -ProcessObj $proc
+    return @{ Url = $null; Process = $null; Error = "$ProviderLabel`: $errDetail" }
 }
 
 try {
@@ -25,10 +83,23 @@ try {
     Write-Host "==========================================================" -ForegroundColor Cyan
     Write-Host "Thu muc goc: $scriptDir" -ForegroundColor DarkGray
 
+    # Kiem tra dieu kien tien quyet (.env & node_modules)
+    if (-not (Test-Path "$scriptDir\.env") -and (Test-Path "$scriptDir\.env.example")) {
+        Copy-Item "$scriptDir\.env.example" "$scriptDir\.env" -Force
+        Write-Host "[!] Chua co .env -> Da tu dong sao chep tu .env.example." -ForegroundColor Yellow
+    }
+    if (-not (Test-Path "$scriptDir\server\node_modules")) {
+        Write-Host "[!] CANH BAO: Chua tim thay thu muc server\node_modules. Hay chay Cai_Dat_He_Thong.bat truoc!" -ForegroundColor Yellow
+    }
+
     # Dọn sạch cổng trước khi bật
     Get-NetTCPConnection -LocalPort 3005, 5000 -ErrorAction SilentlyContinue | ForEach-Object {
         Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
     }
+
+    $judgeErrLog = "$env:TEMP\stem_judge_err.log"
+    $webErrLog = "$env:TEMP\stem_web_err.log"
+    Remove-Item $judgeErrLog, $webErrLog -Force -ErrorAction SilentlyContinue
 
     # 1. Bật Judge Engine (Port 5000)
     Write-Host "`n[1/3] Dang bat May cham Judge Engine (Port 5000)..." -ForegroundColor Gray
@@ -38,13 +109,26 @@ try {
     } elseif (Test-Path "$scriptDir\judge_engine\venv\Scripts\python.exe") { 
         $pyExe = "$scriptDir\judge_engine\venv\Scripts\python.exe" 
     }
-    $script:judgeProc = Start-Process -FilePath $pyExe -ArgumentList "-m uvicorn main:app --host 0.0.0.0 --port 5000" -WorkingDirectory "$scriptDir\judge_engine" -WindowStyle Hidden -PassThru
+    $script:judgeProc = Start-Process -FilePath $pyExe -ArgumentList "-m uvicorn main:app --host 0.0.0.0 --port 5000" -WorkingDirectory "$scriptDir\judge_engine" -RedirectStandardError $judgeErrLog -WindowStyle Hidden -PassThru
 
     # 2. Bật Web Server Node.js (Port 3005)
     Write-Host "[2/3] Dang bat Web Server Node.js (Port 3005)..." -ForegroundColor Gray
-    $script:webProc = Start-Process -FilePath "node" -ArgumentList "server.js" -WorkingDirectory "$scriptDir\server" -WindowStyle Hidden -PassThru
+    $script:webProc = Start-Process -FilePath "node" -ArgumentList "server.js" -WorkingDirectory "$scriptDir\server" -RedirectStandardError $webErrLog -WindowStyle Hidden -PassThru
 
-    # 3. Tạo Link Public Cloudflare Tunnel (Tự động tải nếu chưa có)
+    # Cho toi da 10 giay de 2 cong 5000 & 3005 lang nghe thuc te
+    $judgeReady = $false
+    $webReady = $false
+    for ($w = 0; $w -lt 10; $w++) {
+        $judgeReady = Test-PortListening -Port 5000
+        $webReady = Test-PortListening -Port 3005
+        if ($judgeReady -and $webReady) { break }
+        if ($script:judgeProc.HasExited -and $script:webProc.HasExited) { break }
+        Start-Sleep -Seconds 1
+    }
+    $judgeReady = Test-PortListening -Port 5000
+    $webReady = Test-PortListening -Port 3005
+
+    # 3. Tạo Link Public truy cập từ xa (Cloudflare Quick Tunnel -> Fallback localhost.run -> serveo.net)
     Write-Host "[3/3] Dang chuan bi Link Public truy cap tu xa..." -ForegroundColor Gray
     $cfExe = "$scriptDir\cloudflared.exe"
     if (-not (Test-Path $cfExe)) {
@@ -56,30 +140,83 @@ try {
             Invoke-WebRequest -Uri $cfDownloadUrl -OutFile $cfExe -UseBasicParsing -TimeoutSec 60
             Write-Host "  -> Da tai cloudflared.exe thanh cong!" -ForegroundColor Green
         } catch {
-            Write-Host "  -> Khong the tu dong tai cloudflared.exe ($($_.Exception.Message)). He thong tiep tuc chay tren localhost:3005." -ForegroundColor Red
+            Write-Host "  -> Khong the tu dong tai cloudflared.exe ($($_.Exception.Message))." -ForegroundColor Red
         }
     }
 
     $publicUrl = $null
+    $tunnelProvider = $null
+    $tunnelErrors = @()
+    $script:cfProc = $null
+
     if (Test-Path $cfExe) {
         $cfLog = "$env:TEMP\stem_cf_tunnel.log"
-        if (Test-Path $cfLog) { Remove-Item $cfLog -Force -ErrorAction SilentlyContinue }
+        for ($attempt = 1; $attempt -le 2; $attempt++) {
+            Remove-Item $cfLog -Force -ErrorAction SilentlyContinue
+            $proc = Start-Process -FilePath $cfExe -ArgumentList "tunnel --url http://localhost:3005 --no-autoupdate" -WorkingDirectory $scriptDir -RedirectStandardError $cfLog -WindowStyle Hidden -PassThru
+            $cfFailure = $null
 
-        $script:cfProc = Start-Process -FilePath $cfExe -ArgumentList "tunnel --url http://localhost:3005" -WorkingDirectory $scriptDir -RedirectStandardError $cfLog -WindowStyle Hidden -PassThru
-        for ($i = 0; $i -lt 15; $i++) {
-            Start-Sleep -Seconds 1
-            if (Test-Path $cfLog) {
-                $content = Get-Content $cfLog -Raw -ErrorAction SilentlyContinue
-                if ($content -match "(https://[a-zA-Z0-9-]+\.trycloudflare\.com)") {
-                    $publicUrl = $matches[1]
-                    break
+            for ($i = 0; $i -lt 12; $i++) {
+                Start-Sleep -Seconds 1
+                if (Test-Path $cfLog) {
+                    $content = Get-Content $cfLog -Raw -ErrorAction SilentlyContinue
+                    if ($content -and ($content -match "(https://[a-zA-Z0-9-]+\.trycloudflare\.com)")) {
+                        $publicUrl = $matches[1]
+                        $tunnelProvider = "Cloudflare Quick Tunnel"
+                        $script:cfProc = $proc
+                        break
+                    }
+                    if ($content -and ($content -match "429")) {
+                        $cfFailure = "Cloudflare HTTP 429 rate-limit"
+                    }
                 }
+                if ($proc.HasExited) { break }
             }
+
+            if ($publicUrl) { break }
+
+            if (-not $cfFailure) {
+                $lastCf = Get-LastLogLine -LogPath $cfLog
+                if ($lastCf) { $cfFailure = "Cloudflare ($lastCf)" } else { $cfFailure = "Cloudflare khong phan hoi" }
+            }
+            Stop-ProcessTree -ProcessObj $proc
+            if ($attempt -eq 1) {
+                Write-Host "  -> Lan 1 Cloudflare that bai ($cfFailure). Dang thu lai..." -ForegroundColor Yellow
+                Start-Sleep -Seconds 2
+            } else {
+                $tunnelErrors += $cfFailure
+            }
+        }
+    } else {
+        $tunnelErrors += "Khong co cloudflared.exe"
+    }
+
+    if (-not $publicUrl) {
+        Write-Host "  -> Dang thu kenh du phong 1 (localhost.run)..." -ForegroundColor Yellow
+        $lhrRes = Start-SshTunnel -TargetHost "nokey@localhost.run" -UrlPattern "(https://[a-zA-Z0-9.-]+\.lhr\.life)" -ProviderLabel "localhost.run" -TimeoutSec 15
+        if ($lhrRes.Url) {
+            $publicUrl = $lhrRes.Url
+            $tunnelProvider = "localhost.run"
+            $script:cfProc = $lhrRes.Process
+        } elseif ($lhrRes.Error) {
+            $tunnelErrors += $lhrRes.Error
+        }
+    }
+
+    if (-not $publicUrl) {
+        Write-Host "  -> Dang thu kenh du phong 2 (serveo.net)..." -ForegroundColor Yellow
+        $srvRes = Start-SshTunnel -TargetHost "serveo.net" -UrlPattern "(https://[a-zA-Z0-9.-]+\.(serveo\.net|serveousercontent\.com))" -ProviderLabel "serveo.net" -TimeoutSec 15
+        if ($srvRes.Url) {
+            $publicUrl = $srvRes.Url
+            $tunnelProvider = "serveo.net"
+            $script:cfProc = $srvRes.Process
+        } elseif ($srvRes.Error) {
+            $tunnelErrors += $srvRes.Error
         }
     }
 
     # 4. Kích hoạt Watchdog giám sát: cứ tắt cửa sổ App (kể cả bấm [X]) là tự động giải phóng sạch Port 3005 & 5000
-    $pidList = (@($script:judgeProc.Id, $script:webProc.Id, $script:cfProc.Id) | Where-Object { $_ }) -join ','
+    $pidList = (@($script:judgeProc.Id, $script:webProc.Id, ($script:cfProc | ForEach-Object { $_.Id })) | Where-Object { $_ }) -join ','
     $watchScript = @"
 Wait-Process -Id $PID -ErrorAction SilentlyContinue
 foreach (`$id in @($pidList)) {
@@ -93,16 +230,33 @@ Get-NetTCPConnection -LocalPort 3005, 5000 -ErrorAction SilentlyContinue | ForEa
     Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -WindowStyle Hidden -EncodedCommand $encodedCmd" -WindowStyle Hidden
 
     Write-Host "`n----------------------------------------------------------" -ForegroundColor DarkGray
-    Write-Host " TRANG THAI: DANG HOAT DONG (PORT 3005 & PORT 5000 SAN SANG)" -ForegroundColor Green
+    if ($judgeReady -and $webReady) {
+        Write-Host " TRANG THAI: DANG HOAT DONG (PORT 3005 & PORT 5000 SAN SANG)" -ForegroundColor Green
+    } else {
+        Write-Host " TRANG THAI: CANH BAO - MOT SO DICH VU CHUA SAN SANG" -ForegroundColor Red
+        if (-not $judgeReady) {
+            $jErr = Get-LastLogLine -LogPath $judgeErrLog
+            Write-Host " [!] Port 5000 (Judge Engine) KHONG CHAY$(if ($jErr) { ": $jErr" })" -ForegroundColor Red
+        }
+        if (-not $webReady) {
+            $wErr = Get-LastLogLine -LogPath $webErrLog
+            Write-Host " [!] Port 3005 (Web Server)   KHONG CHAY$(if ($wErr) { ": $wErr" })" -ForegroundColor Red
+        }
+    }
     Write-Host " - Link tren may ban : http://localhost:3005" -ForegroundColor White
     if ($publicUrl) {
         Set-Clipboard -Value $publicUrl -ErrorAction SilentlyContinue
-        Write-Host " - Link gui moi nguoi: $publicUrl" -ForegroundColor Cyan
+        Write-Host " - Link gui moi nguoi: $publicUrl [$tunnelProvider]" -ForegroundColor Cyan
         Write-Host "   (Da tu dong COPY link vao Clipboard - Bam Ctrl+V de gui)" -ForegroundColor DarkCyan
     } else {
-        Write-Host " - Link Public       : Chua khoi tao (He thong van hoat dong tai http://localhost:3005)" -ForegroundColor Yellow
+        $errSummary = ($tunnelErrors | Select-Object -Unique) -join " | "
+        Write-Host " - Link Public       : Chua khoi tao ($errSummary)" -ForegroundColor Yellow
     }
     Write-Host "----------------------------------------------------------" -ForegroundColor DarkGray
+    if ($webReady) {
+        Write-Host "`n[*] Dang tu dong mo trang web http://localhost:3005 tren trinh duyet..." -ForegroundColor Cyan
+        Start-Process "http://localhost:3005" -ErrorAction SilentlyContinue
+    }
     Write-Host "`n>>> Bam phim [ENTER] hoac dau [X] de TAT HE THONG & KHOA 2 CONG <<<" -ForegroundColor Yellow
 
     Read-Host | Out-Null

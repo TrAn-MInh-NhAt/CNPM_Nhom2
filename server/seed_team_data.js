@@ -1,4 +1,5 @@
 const { connectDB, sql } = require('./config/db');
+const bcrypt = require('bcryptjs');
 
 async function seed() {
   const pool = await connectDB();
@@ -14,16 +15,77 @@ async function seed() {
   `);
   console.log('✓ Đã dọn dẹp các dự án và tài khoản test tạm thời.');
 
-  // 2. Chuẩn hóa tên và thông tin giáo viên & 6 thành viên nhóm CNPM
-  await pool.request().query(`
-    UPDATE NguoiDung SET HoTen = N'TS. Vũ Thị Trà', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'vuthitra@stem.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Trần Minh Nhật', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.minhnhat@stemrobotic.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Phạm Kỳ Hải', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hs.kyhai@stemrobotic.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Hồ Khánh Quỳnh', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'hokhanhquynh@stem.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Phạm Thị Mỹ Lệ', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'phamthimyle@stem.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Nguyễn Thu Huyền', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'nguyenthuhuyen@stem.edu.vn';
-    UPDATE NguoiDung SET HoTen = N'Nguyễn Phú Hưng', Lop = N'10/1', MatKhau = '123456', TrangThai = N'Đang hoạt động' WHERE Email = 'nguyenphuhung@stem.edu.vn';
-  `);
+  // 2. Chuẩn hóa tên và upsert thông tin giáo viên & 6 thành viên nhóm CNPM
+  const defaultHashedPass = await bcrypt.hash('123456', 10);
+  const teamAccounts = [
+    { hoTen: 'TS. Vũ Thị Trà', email: 'vuthitra@stem.edu.vn', vaiTro: 'Giáo viên', lop: null, xacThuc: 'Đã xác thực' },
+    { hoTen: 'Trần Minh Nhật', email: 'hs.minhnhat@stemrobotic.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
+    { hoTen: 'Phạm Kỳ Hải', email: 'hs.kyhai@stemrobotic.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
+    { hoTen: 'Hồ Khánh Quỳnh', email: 'hokhanhquynh@stem.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
+    { hoTen: 'Phạm Thị Mỹ Lệ', email: 'phamthimyle@stem.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
+    { hoTen: 'Nguyễn Thu Huyền', email: 'nguyenthuhuyen@stem.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
+    { hoTen: 'Nguyễn Phú Hưng', email: 'nguyenphuhung@stem.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' }
+  ];
+
+  let teacherId = null;
+  for (const acc of teamAccounts) {
+    const existing = await pool.request()
+      .input('email', sql.VarChar(150), acc.email)
+      .query('SELECT MaNguoiDung FROM NguoiDung WHERE Email = @email');
+
+    let userId;
+    if (existing.recordset.length > 0) {
+      userId = existing.recordset[0].MaNguoiDung;
+      await pool.request()
+        .input('id', sql.Int, userId)
+        .input('hoTen', sql.NVarChar(100), acc.hoTen)
+        .input('matKhau', sql.VarChar(255), defaultHashedPass)
+        .input('vaiTro', sql.NVarChar(20), acc.vaiTro)
+        .input('lop', sql.NVarChar(50), acc.lop)
+        .input('xacThuc', sql.NVarChar(50), acc.xacThuc)
+        .query(`
+          UPDATE NguoiDung
+          SET HoTen = @hoTen,
+              MatKhau = @matKhau,
+              VaiTro = @vaiTro,
+              Lop = @lop,
+              TrangThai = N'Đang hoạt động',
+              TrangThaiXacThucThe = @xacThuc
+          WHERE MaNguoiDung = @id
+        `);
+    } else {
+      const ins = await pool.request()
+        .input('hoTen', sql.NVarChar(100), acc.hoTen)
+        .input('email', sql.VarChar(150), acc.email)
+        .input('matKhau', sql.VarChar(255), defaultHashedPass)
+        .input('vaiTro', sql.NVarChar(20), acc.vaiTro)
+        .input('lop', sql.NVarChar(50), acc.lop)
+        .input('truongHoc', sql.NVarChar(200), 'THPT Chuyên STEM')
+        .input('xacThuc', sql.NVarChar(50), acc.xacThuc)
+        .query(`
+          INSERT INTO NguoiDung (HoTen, Email, MatKhau, VaiTro, Lop, TruongHoc, TrangThai, TrangThaiXacThucThe)
+          OUTPUT INSERTED.MaNguoiDung
+          VALUES (@hoTen, @email, @matKhau, @vaiTro, @lop, @truongHoc, N'Đang hoạt động', @xacThuc)
+        `);
+      userId = ins.recordset[0].MaNguoiDung;
+    }
+
+    if (acc.vaiTro === 'Giáo viên') {
+      teacherId = userId;
+    } else if (acc.vaiTro === 'Học sinh') {
+      const studentCode = `HS10-01-${String(userId).padStart(3, '0')}`;
+      await pool.request()
+        .input('id', sql.Int, userId)
+        .input('code', sql.VarChar(50), studentCode)
+        .query('UPDATE NguoiDung SET MaDinhDanhHS = @code WHERE MaNguoiDung = @id AND MaDinhDanhHS IS NULL');
+    }
+  }
+
+  if (teacherId) {
+    await pool.request()
+      .input('teacherId', sql.Int, teacherId)
+      .query("UPDATE LopHoc SET MaGiaoVienCN = @teacherId WHERE TenLop = N'10/1'");
+  }
   console.log('✓ Đã chuẩn hóa danh sách giáo viên & 6 thành viên nhóm CNPM (Lớp 10/1).');
 
   // 3. Chuẩn hóa 3 Lộ Trình Đào Tạo
