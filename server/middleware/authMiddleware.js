@@ -5,18 +5,52 @@
  * Hỗ trợ cả Session (giao diện web) và Headers (x-user-id, x-role, x-admin-role cho API & Automation Test).
  */
 
-function getReqUser(req) {
-  if (req.session && req.session.user) return req.session.user;
+function normalizeTabRole(raw) {
+  if (!raw) return '';
+  let r = String(raw);
+  try { r = decodeURIComponent(r); } catch (e) {}
+  r = r.trim();
+  if (r === 'Admin' || r.toLowerCase() === 'admin') return 'Admin';
+  if (r === 'Teacher' || r === 'GiaoVien' || r === 'Giáo viên') return 'Giáo viên';
+  if (r === 'Student' || r === 'HocSinh' || r === 'Học sinh') return 'Học sinh';
+  return r;
+}
+
+function getReqUser(req, expectedRoles) {
+  if (req.session) {
+    const tabRoleHeader = req.headers && req.headers['x-tab-role'];
+    if (tabRoleHeader) {
+      const tabRole = normalizeTabRole(tabRoleHeader);
+      if (req.session.roleUsers && req.session.roleUsers[tabRole]) {
+        return req.session.roleUsers[tabRole];
+      }
+      if (req.session.user && req.session.user.VaiTro === tabRole) {
+        return req.session.user;
+      }
+      return null;
+    }
+
+    if (Array.isArray(expectedRoles) && expectedRoles.length > 0 && req.session.roleUsers) {
+      for (const r of expectedRoles) {
+        if (req.session.roleUsers[r]) {
+          return req.session.roleUsers[r];
+        }
+      }
+    }
+
+    if (req.session.user) return req.session.user;
+    if (req.session.roleUsers) {
+      const firstKey = Object.keys(req.session.roleUsers)[0];
+      if (firstKey) return req.session.roleUsers[firstKey];
+    }
+  }
   // Chỉ cho phép giả lập vai trò qua HTTP Headers trong môi trường dev / automation test
   if (process.env.NODE_ENV !== 'production' && req.headers) {
     if (req.headers['x-admin-role'] === 'Admin') {
-      return { MaNguoiDung: 1, HoTen: 'Quản trị viên Hệ thống', VaiTro: 'Admin' };
+      return { MaNguoiDung: 1, HoTen: 'Quản trị viên Hệ thống', VaiTro: 'Admin', MaDinhDanhHS: 'AD.00' };
     }
     if (req.headers['x-role']) {
-      let r = req.headers['x-role'];
-      try { r = decodeURIComponent(r); } catch(e) {}
-      if (r === 'Teacher' || r === 'GiaoVien') r = 'Giáo viên';
-      if (r === 'Student' || r === 'HocSinh') r = 'Học sinh';
+      const r = normalizeTabRole(req.headers['x-role']);
       const uid = parseInt(req.headers['x-user-id']) || (r === 'Giáo viên' ? 2 : (r === 'Admin' ? 1 : 3));
       return { MaNguoiDung: uid, HoTen: 'User ' + r, VaiTro: r };
     }
@@ -34,6 +68,7 @@ function getReqUser(req) {
 function isLoggedIn(req, res, next) {
   const user = getReqUser(req);
   if (user) {
+    req.activeUser = user;
     if (!req.session) req.session = {};
     if (!req.session.user) req.session.user = user;
     return next();
@@ -50,13 +85,14 @@ function isLoggedIn(req, res, next) {
  */
 function requireRole(...roles) {
   return (req, res, next) => {
-    const user = getReqUser(req);
+    const user = getReqUser(req, roles);
     if (!user) {
       if (req.originalUrl && req.originalUrl.includes('/api/')) {
         return res.status(401).json({ success: false, message: 'Chưa đăng nhập.' });
       }
       return res.redirect('/login');
     }
+    req.activeUser = user;
     if (!req.session) req.session = {};
     if (!req.session.user) req.session.user = user;
 
@@ -87,4 +123,4 @@ const isTeacher = requireRole('Giáo viên');
 const isAdmin   = requireRole('Admin');
 const isTeacherOrAdmin = requireRole('Giáo viên', 'Admin');
 
-module.exports = { isLoggedIn, requireRole, isStudent, isTeacher, isAdmin, isTeacherOrAdmin };
+module.exports = { isLoggedIn, requireRole, isStudent, isTeacher, isAdmin, isTeacherOrAdmin, getReqUser, normalizeTabRole };

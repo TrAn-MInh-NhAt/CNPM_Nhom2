@@ -39,7 +39,7 @@
       'Học sinh':  '/student'
     };
     const path = routes[vaiTro] || '/';
-    window.location.href = path;
+    window.location.replace(path);
   }
 
   form.addEventListener('submit', async function (e) {

@@ -41,10 +41,13 @@ Hệ thống tập trung trọn vẹn vào **25 mô-đun nghiệp vụ cốt lõ
 
 ## 4. Cài đặt & Khởi chạy Nhanh (1-Click trên Windows)
 
-### Cách 1: Khởi chạy trực tiếp dạng Ứng dụng PC (`.exe` — Khuyến nghị)
-1. Nhấp đúp tệp [`STEM_Robotic_Edu.exe`](./STEM_Robotic_Edu.exe) để tự động khởi động ngầm Judge Engine (`:5000`), Web Server (`:3005`) và mở giao diện ứng dụng toàn màn hình (`F11` bật/tắt toàn màn hình, `Alt + F4` để thoát).
-2. Hệ thống hỗ trợ tự động kết nối SQL Server hoặc dự phòng sang CSDL nhúng SQLite ([`data/stem_robotic.db`](./data/stem_robotic.db)) khi máy chưa cài SQL Server.
-3. Để đưa biểu tượng ứng dụng `.exe` ra Desktop, nhấp đúp [`Tao_Icon_Desktop.bat`](./Tao_Icon_Desktop.bat).
+### Cách 1: Tải từ GitHub và mở chạy ngay dạng Ứng dụng PC (`.exe` — Không cần cài đặt trước)
+1. Bấm nút **`Code` → `Download ZIP`** trên GitHub và giải nén thư mục ra máy Windows 10/11.
+2. Nhấp đúp tệp [`STEM_Robotic_Edu.exe`](./STEM_Robotic_Edu.exe):
+   - **Không cần cài đặt trước Node.js, Python hay SQL Server**: ở lần mở đầu tiên, ứng dụng tự động tải môi trường chạy di động (Node.js portable + thư viện Pure-JS) ngay trên màn hình chào (~15–25 giây), tự kết nối CSDL nhúng SQLite ([`data/stem_robotic.db`](./data/stem_robotic.db)) và kích hoạt Máy chấm tích hợp cổng `5000`.
+   - Từ lần mở thứ 2 trở đi, ứng dụng khởi động trực tiếp ngoại tuyến toàn màn hình (`F11` bật/tắt toàn màn hình, `Alt + F4` để thoát).
+3. Tài khoản mẫu có sẵn (mật khẩu chung `123456`): `admin@stemrobotic.edu.vn` (Admin), `gv.hungvi@stemrobotic.edu.vn` (Giáo viên), `hs.kyhai@stemrobotic.edu.vn` (Học sinh).
+4. Để đưa biểu tượng ứng dụng `.exe` ra màn hình Desktop, nhấp đúp [`Tao_Icon_Desktop.bat`](./Tao_Icon_Desktop.bat).
 
 ### Cách 2: Cài đặt & Chạy tự động 1-Click bằng Script `.bat`
 1. Nhấp đúp tệp [`Cai_Dat_He_Thong.bat`](./Cai_Dat_He_Thong.bat) để tự động:

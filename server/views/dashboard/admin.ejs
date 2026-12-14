@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bảng điều khiển Quản trị — STEM Robotic</title>
+  <link rel="icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+  <link rel="shortcut icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+  <link rel="apple-touch-icon" sizes="192x192" href="/public/app-icon-192.png?v=3">
+  <link rel="manifest" href="/public/manifest.json?v=3">
   <link rel="stylesheet" href="/css/theme.css">
+  <script>window.__PAGE_ROLE__ = 'Admin';</script>
+  <script src="/js/tab-session.js"></script>
 </head>
 <body>
   <!-- Nền Blobs lơ lửng -->
@@ -36,7 +42,7 @@
             <span><%= user.HoTen %></span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </div>
-          <div class="user-role-label">Hồ sơ cá nhân · #<%= user.MaNguoiDung %></div>
+          <div class="user-role-label">Hồ sơ cá nhân · <%= user.MaDinhDanhHS || 'AD.00' %></div>
         </div>
       </a>
 
@@ -78,10 +84,46 @@
             <span>Thông Báo Hệ Thống</span>
           </a>
         </li>
+        <!-- Cộng đồng & Vinh danh: Menu thả xuống phân hệ con -->
+        <li class="sidebar-nav-item sidebar-dropdown" id="adminCommunityDropdown">
+          <button type="button" class="sidebar-dropdown-toggle" onclick="toggleSidebarDropdown(this)">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+              <span>Cộng đồng &amp; Vinh danh</span>
+            </div>
+            <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <ul class="sidebar-submenu">
+            <li>
+              <a href="/community#wallOfFameSection" target="_blank" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Bảng Vinh Danh</span>
+              </a>
+            </li>
+            <li>
+              <a href="/community#forumSection" target="_blank" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Diễn đàn Trao đổi</span>
+              </a>
+            </li>
+            <li>
+              <a href="/community#newPostModalBtn" target="_blank" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Đăng thảo luận mới</span>
+              </a>
+            </li>
+          </ul>
+        </li>
         <li class="sidebar-nav-item">
-          <a href="/api/reports/grades-csv" target="_blank" class="sidebar-nav-link">
+          <a href="/api/reports/grades-excel" target="_blank" class="sidebar-nav-link">
             <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Xuất bảng điểm (.CSV)</span>
+            <span>Xuất bảng điểm Excel (.XLSX)</span>
+          </a>
+        </li>
+        <li class="sidebar-nav-item">
+          <a href="/api/reports/user-activity-excel" target="_blank" class="sidebar-nav-link">
+            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            <span>Xuất hoạt động Tài khoản (.XLSX)</span>
           </a>
         </li>
         <li class="sidebar-nav-item" style="margin-top: 14px;">
@@ -93,7 +135,7 @@
       </ul>
 
       <div class="sidebar-footer">
-        <a href="/logout" class="btn-sidebar-logout">
+        <a href="/logout?role=Admin" class="btn-sidebar-logout">
           <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           <span>Đăng xuất tài khoản</span>
         </a>
@@ -119,9 +161,13 @@
           </p>
         </div>
         <div style="display:flex; gap: 12px; flex-wrap: wrap;">
-          <a href="/api/reports/grades-csv" class="btn btn-secondary">
+          <a href="/api/reports/grades-excel" class="btn btn-secondary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Xuất bảng điểm (.CSV)
+            Xuất bảng điểm Excel (.XLSX)
+          </a>
+          <a href="/api/reports/user-activity-excel" class="btn btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+            Xuất hoạt động Tài khoản (.XLSX)
           </a>
           <a href="/print-report" target="_blank" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -581,7 +627,7 @@
       'announcements': { elId: 'view-announcements', title: 'Thông Báo Hệ Thống Bảo Trì & Cập Nhật' }
     };
 
-    function switchAdminView(viewName) {
+    function switchAdminView(viewName, opts = {}) {
       if (!adminViews[viewName]) viewName = 'overview';
       const target = adminViews[viewName];
 
@@ -612,9 +658,14 @@
         }
       });
 
-      // 5. Cập nhật hash URL
-      if (history.replaceState) {
-        history.replaceState(null, null, '#' + viewName);
+      // 5. Cập nhật lịch sử trình duyệt (hỗ trợ nút Back giữa các mục thay vì thoát ra trang login)
+      if (!opts.fromHistory && history.pushState) {
+        const nextUrl = '/admin#' + viewName;
+        if (opts.replace || !history.state || !history.state.view) {
+          history.replaceState({ view: viewName }, '', nextUrl);
+        } else if (window.location.hash !== '#' + viewName) {
+          history.pushState({ view: viewName }, '', nextUrl);
+        }
       }
 
       // 6. Làm mới dữ liệu tương ứng
@@ -635,14 +686,19 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    function syncAdminViewFromHash() {
+    function syncAdminViewFromHash(evt) {
       const urlParams = new URLSearchParams(window.location.search);
       const viewParam = urlParams.get('view');
       const hash = (window.location.hash || '').replace('#', '');
-      const target = (viewParam && adminViews[viewParam]) ? viewParam : ((hash && adminViews[hash]) ? hash : 'overview');
-      switchAdminView(target);
+      const stateView = (evt && evt.state && evt.state.view) ? evt.state.view : '';
+      const target = (viewParam && adminViews[viewParam])
+        ? viewParam
+        : ((hash && adminViews[hash]) ? hash : ((stateView && adminViews[stateView]) ? stateView : 'overview'));
+      const isInit = !evt;
+      switchAdminView(target, isInit ? { replace: true } : { fromHistory: true });
     }
     window.addEventListener('hashchange', syncAdminViewFromHash);
+    window.addEventListener('popstate', syncAdminViewFromHash);
 
     async function loadAdminData() {
       try {
@@ -719,7 +775,7 @@
                </select>`;
 
           tr.innerHTML = `
-            <td><strong>#${u.MaNguoiDung}</strong></td>
+            <td><strong>${u.MaDinhDanhHS || ('#' + u.MaNguoiDung)}</strong></td>
             <td><strong>${u.HoTen}</strong></td>
             <td><code>${u.Email}</code></td>
             <td>${roleCellHtml}</td>
@@ -1337,6 +1393,11 @@
       setTimeout(() => { modal.style.display = 'none'; }, 200);
     }
 
+    function toggleSidebarDropdown(btn) {
+      const parent = btn ? btn.closest('.sidebar-dropdown') : null;
+      if (parent) parent.classList.toggle('open');
+    }
+
     // Khởi chạy khi load trang
     syncAdminViewFromHash();
     loadAdminData();
@@ -1344,6 +1405,28 @@
     loadPendingStudents();
     loadTickets();
     loadAnnouncements();
+  </script>
+  <script src="/js/realtime-sync.js"></script>
+  <script>
+    if (typeof initRealtimeSync === 'function') {
+      initRealtimeSync((evt) => {
+        const type = evt && evt.type;
+        if (type === 'users_updated') {
+          if (typeof loadAdminData === 'function') loadAdminData();
+          if (typeof loadPendingStudents === 'function') loadPendingStudents();
+        } else if (type === 'classes_updated') {
+          if (typeof loadClasses === 'function') loadClasses();
+          if (typeof loadTeachersDropdown === 'function') loadTeachersDropdown();
+        } else if (type === 'support_updated') {
+          if (typeof loadTickets === 'function') loadTickets();
+          if (typeof loadAdminData === 'function') loadAdminData();
+        } else if (type === 'announcements_updated') {
+          if (typeof loadAnnouncements === 'function') loadAnnouncements();
+        } else if (type === 'projects_updated' || type === 'submissions_updated' || type === 'materials_updated' || type === 'exams_updated') {
+          if (typeof loadAdminData === 'function') loadAdminData();
+        }
+      });
+    }
   </script>
   <script src="/js/theme-engine.js"></script>
 </body>

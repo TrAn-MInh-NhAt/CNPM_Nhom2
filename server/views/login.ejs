@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cổng Đăng Nhập &amp; Đăng Ký — STEM Robotic Edu</title>
+  <link rel="icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+  <link rel="shortcut icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+  <link rel="apple-touch-icon" sizes="192x192" href="/public/app-icon-192.png?v=3">
+  <link rel="manifest" href="/public/manifest.json?v=3">
   <link rel="stylesheet" href="/css/theme.css">
 </head>
 <body style="display: flex; flex-direction: column; min-height: 100vh;">
@@ -84,9 +88,9 @@
           </button>
         </form>
 
-        <!-- Danh sách tài khoản demo bấm 1 chạm tiện lợi (Nhóm 2 - CNPM) -->
+        <!-- Danh sách tài khoản demo bấm 1 chạm tiện lợi (Đã cập nhật theo yêu cầu người dùng) -->
         <div style="margin-top: 28px; padding-top: 18px; border-top: 1.5px dashed rgba(11, 15, 25, 0.12);">
-          <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.05em; text-align: center;">
+          <div style="font-size: 0.78rem; font-weight: 700; color: var(--c-text-dim); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.05em; text-align: center;">
             Tài khoản mẫu thử nghiệm (Bấm để điền):
           </div>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
@@ -160,14 +164,20 @@
 
           <!-- Khung Tải & Xác Thực Thẻ Học Sinh -->
           <div style="background: rgba(90, 82, 255, 0.04); border: 1.5px dashed rgba(90, 82, 255, 0.3); border-radius: 16px; padding: 14px; margin-bottom: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; flex-wrap: wrap;">
               <label class="form-label" style="margin-bottom: 0; font-size: 0.86rem; font-weight: 800; color: var(--c-primary); display: flex; align-items: center; gap: 6px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/></svg>
                 Ảnh Thẻ Học Sinh Cấp Trung Học *
               </label>
-              <button type="button" class="btn btn-outline btn-sm" onclick="fillSampleCard()" style="font-size: 0.72rem; padding: 2px 8px;">
-                Dùng ảnh thẻ mẫu
-              </button>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <input type="file" id="regCardFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnPickCardFile" onclick="document.getElementById('regCardFile').click()" style="font-size: 0.72rem; padding: 3px 10px;">
+                  Tải ảnh từ máy
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="fillSampleCard()" style="font-size: 0.72rem; padding: 2px 8px;">
+                  Dùng ảnh thẻ mẫu
+                </button>
+              </div>
             </div>
 
             <div style="display: flex; gap: 12px; align-items: center;">
@@ -203,10 +213,48 @@
           <div id="regAlertBox" style="display: none; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; margin-bottom: 14px;"></div>
 
           <button type="submit" id="btnRegisterSubmit" class="btn-playful btn-playful-primary magnet-btn" style="width: 100%; padding: 12px; font-size: 1rem;">
-            <span>Đăng Ký &amp; Xác Thực Thẻ Học Sinh</span>
+            <span>Gửi Mã OTP &amp; Đăng Ký Thẻ Học Sinh</span>
             <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </form>
+
+        <!-- BƯỚC 2 ĐĂNG KÝ: XÁC THỰC MÃ OTP 6 SỐ QUA GMAIL -->
+        <div id="registerOtpStep" style="display: none;">
+          <div style="background: rgba(90, 82, 255, 0.06); border: 1.5px solid rgba(90, 82, 255, 0.25); border-radius: 16px; padding: 16px; margin-bottom: 16px;">
+            <div style="font-weight: 800; font-size: 1rem; color: var(--c-text-main); margin-bottom: 4px;">
+              Xác Thực Mã OTP 6 Số Qua Gmail
+            </div>
+            <p style="font-size: 0.85rem; color: var(--c-text-dim); margin: 0;">
+              Mã xác nhận đã được gửi tới: <strong id="regOtpTargetEmail" style="color: var(--c-primary);"></strong>
+            </p>
+          </div>
+
+          <div id="regDemoOtpBox" style="display: none; background: rgba(255, 184, 0, 0.15); border: 1.5px dashed #B45309; color: #92400E; padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 0.85rem;">
+            <div style="font-weight: 800;">Mã OTP Xác Thực (Máy cục bộ chưa cấu hình SMTP):</div>
+            <div id="dispRegDemoOtp" style="font-size: 1.4rem; font-weight: 800; letter-spacing: 5px; margin-top: 4px; color: #B45309;">------</div>
+          </div>
+
+          <div id="regOtpAlertBox" style="display: none; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; margin-bottom: 14px;"></div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label class="form-label" for="regOtpCode">Nhập mã OTP 6 chữ số *</label>
+            <input type="text" id="regOtpCode" maxlength="6" class="form-control" placeholder="123456" style="letter-spacing: 6px; font-weight: 800; font-size: 1.2rem; text-align: center;">
+          </div>
+
+          <button type="button" id="btnVerifyRegisterOtp" onclick="handleVerifyRegisterOtp()" class="btn-playful btn-playful-primary magnet-btn" style="width: 100%; padding: 12px; font-size: 1rem; margin-bottom: 10px;">
+            <span>Xác Thực OTP &amp; Tạo Tài Khoản</span>
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+
+          <div style="display: flex; gap: 10px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="backToRegisterForm()" style="flex: 1;">
+              ← Quay lại sửa Email
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resendRegisterOtp()" style="flex: 1;">
+              Gửi lại mã OTP
+            </button>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -331,6 +379,91 @@
       preview.style.borderColor = '#A7F3D0';
     }
 
+    let pendingRegPayload = null;
+
+    const regCardFileEl = document.getElementById('regCardFile');
+    if (regCardFileEl) {
+      regCardFileEl.addEventListener('change', async () => {
+        const file = regCardFileEl.files && regCardFileEl.files[0];
+        if (!file) return;
+        const alertBox = document.getElementById('regAlertBox');
+        const pickBtn = document.getElementById('btnPickCardFile');
+        if (file.size > 3 * 1024 * 1024) {
+          alertBox.style.display = 'block';
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.textContent = 'Ảnh thẻ vượt quá giới hạn 3MB.';
+          return;
+        }
+        pickBtn.disabled = true;
+        pickBtn.textContent = 'Đang tải...';
+        try {
+          const fd = new FormData();
+          fd.append('cardFile', file);
+          const upRes = await fetch('/api/auth/register/upload-card', { method: 'POST', body: fd });
+          const upData = await upRes.json();
+          if (upRes.ok && upData.success) {
+            document.getElementById('regCardUrl').value = upData.cardUrl;
+            const preview = document.getElementById('cardPreviewBox');
+            preview.innerHTML = `<img src="${upData.cardUrl}" alt="Thẻ học sinh" style="width:100%; height:100%; object-fit:cover;">`;
+            preview.style.borderColor = '#047857';
+          } else {
+            alertBox.style.display = 'block';
+            alertBox.style.background = 'var(--c-error-bg)';
+            alertBox.style.color = 'var(--c-error)';
+            alertBox.textContent = upData.message || 'Không thể tải ảnh thẻ lên.';
+          }
+        } catch (err) {
+          alertBox.style.display = 'block';
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.textContent = 'Lỗi tải ảnh thẻ: ' + err.message;
+        } finally {
+          pickBtn.disabled = false;
+          pickBtn.textContent = 'Tải ảnh từ máy';
+          regCardFileEl.value = '';
+        }
+      });
+    }
+
+    function backToRegisterForm() {
+      document.getElementById('registerOtpStep').style.display = 'none';
+      document.getElementById('registerForm').style.display = 'block';
+    }
+
+    async function resendRegisterOtp() {
+      if (!pendingRegPayload) return;
+      const otpAlert = document.getElementById('regOtpAlertBox');
+      otpAlert.style.display = 'none';
+      try {
+        const res = await fetch('/api/auth/register/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pendingRegPayload)
+        });
+        const data = await res.json();
+        otpAlert.style.display = 'block';
+        if (res.ok && data.success) {
+          otpAlert.style.background = 'rgba(4, 120, 87, 0.1)';
+          otpAlert.style.color = '#047857';
+          otpAlert.textContent = data.message;
+          if (data.devMode && data.demoOtp) {
+            document.getElementById('regDemoOtpBox').style.display = 'block';
+            document.getElementById('dispRegDemoOtp').textContent = data.demoOtp;
+          } else {
+            document.getElementById('regDemoOtpBox').style.display = 'none';
+          }
+        } else {
+          otpAlert.style.background = 'var(--c-error-bg)';
+          otpAlert.style.color = 'var(--c-error)';
+          otpAlert.textContent = data.message || 'Không thể gửi lại mã OTP.';
+        }
+      } catch (err) {
+        otpAlert.style.display = 'block';
+        otpAlert.textContent = 'Lỗi kết nối: ' + err.message;
+      }
+    }
+
     async function handleRegisterSubmit(e) {
       e.preventDefault();
       const btn = document.getElementById('btnRegisterSubmit');
@@ -344,45 +477,45 @@
       const anhTheHocSinh = document.getElementById('regCardUrl').value.trim();
       const autoVerifyCard = document.querySelector('input[name="autoVerifyCard"]:checked').value === 'true';
 
+      pendingRegPayload = {
+        hoTen, email, matKhau, lop,
+        truongHoc: 'THPT Chuyên STEM',
+        anhTheHocSinh,
+        autoVerifyCard
+      };
+
       btn.disabled = true;
-      btn.innerHTML = 'Đang quét thẻ &amp; khởi tạo hồ sơ...';
+      btn.innerHTML = 'Đang kiểm tra Gmail &amp; gửi mã OTP 6 số...';
 
       try {
-        const res = await fetch('/api/auth/register', {
+        const res = await fetch('/api/auth/register/send-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            hoTen, email, matKhau, lop,
-            truongHoc: 'THPT Chuyên STEM',
-            anhTheHocSinh,
-            autoVerifyCard
-          })
+          body: JSON.stringify(pendingRegPayload)
         });
 
         const data = await res.json();
-        alertBox.style.display = 'block';
 
         if (res.ok && data.success) {
-          if (data.autoApproved) {
-            alertBox.style.background = 'rgba(4, 120, 87, 0.1)';
-            alertBox.style.color = '#047857';
-            alertBox.style.border = '1.5px solid rgba(4, 120, 87, 0.3)';
-            alertBox.innerHTML = `<strong>Thành công:</strong> ${data.message} Đang chuyển sang trang Đăng nhập...`;
-            
-            setTimeout(() => {
-              switchAuthTab('login');
-              document.getElementById('email').value = email;
-              document.getElementById('password').value = matKhau;
-              document.getElementById('email').focus();
-            }, 1800);
+          document.getElementById('registerForm').style.display = 'none';
+          document.getElementById('registerOtpStep').style.display = 'block';
+          document.getElementById('regOtpTargetEmail').textContent = data.email || email;
+          document.getElementById('regOtpCode').value = '';
+          const otpAlert = document.getElementById('regOtpAlertBox');
+          otpAlert.style.display = 'block';
+          otpAlert.style.background = 'rgba(4, 120, 87, 0.1)';
+          otpAlert.style.color = '#047857';
+          otpAlert.textContent = data.message;
+
+          if (data.devMode && data.demoOtp) {
+            document.getElementById('regDemoOtpBox').style.display = 'block';
+            document.getElementById('dispRegDemoOtp').textContent = data.demoOtp;
           } else {
-            alertBox.style.background = 'rgba(245, 158, 11, 0.1)';
-            alertBox.style.color = '#B45309';
-            alertBox.style.border = '1.5px solid rgba(245, 158, 11, 0.3)';
-            alertBox.innerHTML = `<strong>Chờ duyệt:</strong> ${data.message}`;
+            document.getElementById('regDemoOtpBox').style.display = 'none';
           }
-          document.getElementById('registerForm').reset();
+          document.getElementById('regOtpCode').focus();
         } else {
+          alertBox.style.display = 'block';
           alertBox.style.background = 'var(--c-error-bg)';
           alertBox.style.color = 'var(--c-error)';
           alertBox.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
@@ -395,7 +528,70 @@
         alertBox.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Đăng Ký &amp; Xác Thực Thẻ Học Sinh</span> <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        btn.innerHTML = '<span>Gửi Mã OTP &amp; Đăng Ký Thẻ Học Sinh</span> <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+    }
+
+    async function handleVerifyRegisterOtp() {
+      if (!pendingRegPayload) return;
+      const btn = document.getElementById('btnVerifyRegisterOtp');
+      const otpAlert = document.getElementById('regOtpAlertBox');
+      const otpCode = document.getElementById('regOtpCode').value.trim();
+
+      if (!/^\d{6}$/.test(otpCode)) {
+        otpAlert.style.display = 'block';
+        otpAlert.style.background = 'var(--c-error-bg)';
+        otpAlert.style.color = 'var(--c-error)';
+        otpAlert.textContent = 'Vui lòng nhập đủ 6 chữ số mã OTP.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Đang xác thực mã OTP...';
+
+      try {
+        const res = await fetch('/api/auth/register/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: pendingRegPayload.email,
+            otpCode
+          })
+        });
+        const data = await res.json();
+        otpAlert.style.display = 'block';
+
+        if (res.ok && data.success) {
+          otpAlert.style.background = 'rgba(4, 120, 87, 0.1)';
+          otpAlert.style.color = '#047857';
+          otpAlert.style.border = '1.5px solid rgba(4, 120, 87, 0.3)';
+          otpAlert.innerHTML = `<strong>Thành công:</strong> ${data.message} Đang chuyển sang Đăng nhập...`;
+
+          const savedEmail = pendingRegPayload.email;
+          const savedPass = pendingRegPayload.matKhau;
+          document.getElementById('registerForm').reset();
+
+          setTimeout(() => {
+            backToRegisterForm();
+            switchAuthTab('login');
+            document.getElementById('email').value = savedEmail;
+            document.getElementById('password').value = savedPass;
+            document.getElementById('email').focus();
+          }, 1600);
+        } else {
+          otpAlert.style.background = 'var(--c-error-bg)';
+          otpAlert.style.color = 'var(--c-error)';
+          otpAlert.style.border = '1.5px solid rgba(239, 68, 68, 0.3)';
+          otpAlert.innerHTML = `<strong>Xác thực thất bại:</strong> ${data.message}`;
+        }
+      } catch (err) {
+        otpAlert.style.display = 'block';
+        otpAlert.style.background = 'var(--c-error-bg)';
+        otpAlert.style.color = 'var(--c-error)';
+        otpAlert.textContent = 'Lỗi kết nối máy chủ: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Xác Thực OTP &amp; Tạo Tài Khoản</span> <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       }
     }
 
@@ -464,11 +660,26 @@
 
         if (res.ok && data.success) {
           currentResetEmail = data.email;
-          document.getElementById('dispDemoOtp').textContent = data.otp;
-          document.getElementById('inputOtpCode').value = data.otp;
+          const demoBox = document.getElementById('demoOtpBox');
+          if (data.devMode && data.otp) {
+            demoBox.style.display = 'block';
+            document.getElementById('dispDemoOtp').textContent = data.otp;
+            document.getElementById('inputOtpCode').value = data.otp;
+          } else {
+            demoBox.style.display = 'none';
+            document.getElementById('inputOtpCode').value = '';
+            resetAlert.style.display = 'block';
+            resetAlert.style.background = 'rgba(4, 120, 87, 0.1)';
+            resetAlert.style.color = '#047857';
+            resetAlert.textContent = data.message || `Mã OTP 6 số đã được gửi tới Gmail ${data.email}.`;
+          }
           stepForgotEmail.style.display = 'none';
           stepResetPass.style.display = 'block';
-          document.getElementById('inputNewPassword').focus();
+          if (data.devMode) {
+            document.getElementById('inputNewPassword').focus();
+          } else {
+            document.getElementById('inputOtpCode').focus();
+          }
         } else {
           forgotAlert.textContent = data.message || 'Không tìm thấy tài khoản.';
           forgotAlert.style.display = 'block';

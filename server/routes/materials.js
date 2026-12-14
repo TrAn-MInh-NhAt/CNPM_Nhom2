@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, isTeacherOrAdmin } = require('../middleware/authMiddleware');
+const realtimeBus = require('../services/realtimeBus');
 
 // ==============================================================================
 // 1. GET /api/materials/lookup - TCPP.02: Tra cứu linh kiện & Bắt lỗi code
@@ -189,6 +190,7 @@ router.post('/', isTeacherOrAdmin, async (req, res) => {
       `);
 
     const newId = result.recordset[0].MaHocLieu;
+    realtimeBus.broadcast('materials_updated', { maHocLieu: newId, action: 'create' });
     return res.json({
       success: true,
       message: 'Đã thêm học liệu mới thành công vào hệ thống!',
@@ -240,6 +242,7 @@ router.put('/:id', isTeacherOrAdmin, async (req, res) => {
         WHERE MaHocLieu = @id
       `);
 
+    realtimeBus.broadcast('materials_updated', { maHocLieu: parseInt(id, 10), action: 'update' });
     return res.json({
       success: true,
       message: 'Cập nhật học liệu thành công! Cờ cảnh báo chất lượng giảng dạy (DF-05) đã được giải tỏa.',
@@ -312,6 +315,7 @@ async function handleToggleMaterialStatus(req, res) {
       .input('newStatus', sql.NVarChar, targetStatus)
       .query(`UPDATE HocLieu SET TrangThai = @newStatus WHERE MaHocLieu = @id`);
 
+    realtimeBus.broadcast('materials_updated', { maHocLieu: parseInt(id, 10), newStatus: targetStatus });
     return res.json({
       success: true,
       newStatus: targetStatus,

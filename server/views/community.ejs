@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cộng đồng STEM Robotic &amp; Bảng Vinh Danh (Wall of Fame)</title>
+  <link rel="icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+  <link rel="shortcut icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+  <link rel="apple-touch-icon" sizes="192x192" href="/public/app-icon-192.png?v=3">
+  <link rel="manifest" href="/public/manifest.json?v=3">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script>window.__PAGE_ROLE__ = '<%= user.VaiTro %>';</script>
+  <script src="/js/tab-session.js"></script>
+</head>
+<body>
+  <!-- Nền Blobs lơ lửng -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Studio Kỹ Thuật (Neo-Brutalist Slate) -->
+    <aside class="sidebar">
+      <a href="<%= user.VaiTro === 'Admin' ? '/admin' : (user.VaiTro === 'Giáo viên' ? '/teacher' : '/student') %>" class="sidebar-brand" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 12px;" title="Về Không gian làm việc">
+        <div class="brand-symbol">
+          <svg viewBox="0 0 24 24" width="22" height="22" stroke="#FFF" fill="none" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">STEM Robotic</div>
+          <div class="brand-tag">Cộng đồng &amp; Vinh danh</div>
+        </div>
+      </a>
+
+      <!-- Thẻ người dùng: Bấm để vào Hồ sơ cá nhân -->
+      <a href="/profile?role=<%= encodeURIComponent(user.VaiTro) %>" class="sidebar-user-card" title="Xem & Cập nhật Hồ sơ cá nhân">
+        <div class="user-avatar-circle" style="background: var(--c-primary); color: #FFF;">
+          <% if (user.AnhDaiDien && user.AnhDaiDien.trim().length > 0) { %>
+            <img src="<%= user.AnhDaiDien %>" alt="Avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+            <span style="display:none;"><%= user.HoTen.charAt(user.HoTen.lastIndexOf(' ') + 1) || 'C' %></span>
+          <% } else { %>
+            <%= user.HoTen.charAt(user.HoTen.lastIndexOf(' ') + 1) || 'C' %>
+          <% } %>
+        </div>
+        <div class="user-meta">
+          <div class="user-name" style="display: flex; align-items: center; gap: 6px;">
+            <span><%= user.HoTen %></span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </div>
+          <div class="user-role-label">Hồ sơ cá nhân · <%= user.MaDinhDanhHS || ('#' + user.MaNguoiDung) %></div>
+        </div>
+      </a>
+
+      <!-- Menu Điều Hướng Đồng Bộ Theo Vai Trò -->
+      <ul class="sidebar-nav">
+        <% if (user.VaiTro === 'Học sinh') { %>
+          <li class="sidebar-nav-item">
+            <a href="/student" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Lộ trình &amp; Dự án</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/student?view=submission" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Nộp bài thực hành</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/student?view=judge" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>Khoang máy chấm</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/student?view=lookup" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+              <span>Tra cứu linh kiện &amp; Lỗi</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/student?view=history" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Lịch sử &amp; Bảng điểm</span>
+            </a>
+          </li>
+        <% } else if (user.VaiTro === 'Giáo viên') { %>
+          <li class="sidebar-nav-item">
+            <a href="/teacher" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              <span>Duyệt Video Thẩm Định</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/teacher?view=createProject" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              <span>Giao dự án &amp; TestCase</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/teacher?view=materials" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Học liệu &amp; Bài giảng</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/teacher?view=allSubs" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Tất cả bài nộp</span>
+            </a>
+          </li>
+        <% } else if (user.VaiTro === 'Admin') { %>
+          <li class="sidebar-nav-item">
+            <a href="/admin" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+              <span>Tổng quan Hệ thống</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/admin?view=accounts" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Quản lý Tài khoản</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/admin?view=tickets" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>Phiếu Sự Cố</span>
+            </a>
+          </li>
+          <li class="sidebar-nav-item">
+            <a href="/admin?view=announcements" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>Thông Báo HT</span>
+            </a>
+          </li>
+        <% } %>
+
+        <!-- Cộng đồng & Vinh danh (Đang hoạt động - Mở sẵn) -->
+        <li class="sidebar-nav-item sidebar-dropdown open" id="commDropdownPage">
+          <button type="button" class="sidebar-dropdown-toggle active" onclick="toggleSidebarDropdown(this)">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+              <span>Cộng đồng &amp; Vinh danh</span>
+            </div>
+            <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <ul class="sidebar-submenu">
+            <li>
+              <a href="#wallOfFameSection" class="sidebar-sub-link active">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Bảng Vinh Danh</span>
+              </a>
+            </li>
+            <li>
+              <a href="#forumSection" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Diễn đàn Trao đổi</span>
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openNewPostModal()" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Đăng thảo luận mới</span>
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <% if (user.VaiTro === 'Học sinh' || user.VaiTro === 'Giáo viên') { %>
+          <li class="sidebar-nav-item">
+            <a href="/exam" class="sidebar-nav-link" style="color: var(--c-secondary);">
+              <svg viewBox="0 0 24 24" style="stroke: var(--c-secondary);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Phòng thi trực tuyến</span>
+            </a>
+          </li>
+        <% } %>
+
+        <% if (user.VaiTro === 'Giáo viên' || user.VaiTro === 'Admin') { %>
+          <li class="sidebar-nav-item">
+            <a href="/api/reports/grades-csv" target="_blank" class="sidebar-nav-link">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Xuất bảng điểm (.CSV)</span>
+            </a>
+          </li>
+        <% } %>
+
+        <li class="sidebar-nav-item" style="margin-top: 14px;">
+          <a href="/" class="sidebar-nav-link" style="color: #94A3B8;">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Về Trang Chủ (/)</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <a href="/logout?role=<%= encodeURIComponent(user.VaiTro) %>" class="btn-sidebar-logout">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Đăng xuất tài khoản</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+      <!-- Breadcrumb -->
+      <div style="font-size: 0.85rem; color: var(--c-text-dim); margin-bottom: 24px; font-weight: 600;">
+        <span>Không gian sáng tạo</span>
+        <span style="margin: 0 8px;">/</span>
+        <span style="color: var(--c-primary);">Cộng đồng &amp; Bảng Vinh Danh Robotic</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <h1 style="font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em;">
+            Cộng Đồng &amp; <span class="title-highlight">Bảng Vinh Danh</span>
+          </h1>
+          <p style="font-size: 0.95rem; color: var(--c-text-dim); margin-top: 4px;">
+            Không gian trao đổi thuật toán điều khiển, chia sẻ giải pháp phần cứng và vinh danh các dự án Robot xuất sắc của phòng Lab.
+          </p>
+        </div>
+        <button class="btn-playful btn-playful-primary btn-sm" onclick="openNewPostModal()">
+          + Đăng Thảo Luận Mới
+        </button>
+      </div>
+
+      <!-- 1. BẢNG VINH DANH -->
+      <section id="wallOfFameSection" style="margin-bottom: 40px;">
+        <div class="bento-card" style="background: linear-gradient(145deg, #3730A3, #1E1B4B); color: #FFFFFF; padding: 28px 32px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+          <div>
+            <span class="tech-chip" style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-weight: 700; margin-bottom: 8px; display: inline-block;">
+              Top Dự Án Tiêu Biểu Phòng Lab
+            </span>
+            <h2 style="font-size: 1.6rem; font-weight: 800; color: #FFF;">
+              Bảng Vinh Danh Dự Án Robotic Xuất Sắc
+            </h2>
+            <p style="font-size: 0.95rem; color: #FFFFFF; opacity: 0.92; margin-top: 4px; text-wrap: pretty;">
+              Tự động xếp hạng và tôn vinh các công trình Robot đạt điểm tối đa (100% TestCase và Video vận hành đạt chuẩn phần cứng).
+            </p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadWallOfFame()">Làm mới</button>
+        </div>
+
+        <div class="bento-grid" id="fameGrid">
+          <p class="text-muted" style="font-size: 0.95rem; padding: 20px 0; grid-column: 1/-1;">Đang tải danh sách dự án vinh danh...</p>
+        </div>
+      </section>
+
+      <!-- 2. DIỄN ĐÀN TRAO ĐỔI & TOP TRENDING -->
+      <section id="forumSection" class="card" style="border: 1.5px solid rgba(11, 15, 25, 0.08); margin-bottom: 36px;">
+        <div class="card-header">
+          <div>
+            <span class="tech-chip" style="background: rgba(90, 82, 255, 0.12); color: #3730A3; font-weight: 700; margin-bottom: 8px; display: inline-block;">
+              Cộng Đồng Kỹ Thuật Robotics
+            </span>
+            <h2 class="card-title" style="font-size: 1.4rem; font-weight: 800;">Diễn Đàn Thảo Luận Kỹ Thuật &amp; Gỡ Lỗi</h2>
+            <p class="card-subtitle">
+              Nơi giao lưu học hỏi, chia sẻ mẹo chống nhiễu cảm biến, tối ưu Timer/PWM và giải quyết lỗi vi điều khiển.
+            </p>
+          </div>
+          <button class="btn btn-primary" onclick="openNewPostModal()" id="newPostModalBtn">
+            + Đăng Thảo Luận Mới
+          </button>
+        </div>
+
+        <!-- Bộ lọc tab & DF-03 & TTCĐ.02 -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;">
+          <button class="btn btn-secondary btn-sm active" data-filter="all" onclick="filterPosts('all', this)">Tất cả chủ đề</button>
+          <button class="btn btn-secondary btn-sm" data-filter="trending" onclick="filterPosts('trending', this)">Top Trending</button>
+          <button class="btn btn-secondary btn-sm" data-filter="resolved" onclick="filterPosts('resolved', this)">Đã giải quyết</button>
+          <button class="btn btn-secondary btn-sm" data-filter="Thảo luận" onclick="filterPosts('Thảo luận', this)">Thảo luận chung</button>
+          <button class="btn btn-secondary btn-sm" data-filter="Chia sẻ lỗi" onclick="filterPosts('Chia sẻ lỗi', this)">Kinh nghiệm gỡ lỗi</button>
+        </div>
+
+        <div id="postsContainer">
+          <p class="text-muted" style="font-size: 0.95rem; padding: 24px 0;">Đang tải các chủ đề thảo luận...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Đăng bài mới (TTCĐ.01) -->
+  <div class="modal-overlay" id="postModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 800;">Tạo Chủ Đề Thảo Luận Mới</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeNewPostModal()">Đóng</button>
+      </div>
+      <div style="padding: 24px;">
+        <form id="newPostForm">
+          <div class="form-group">
+            <label class="form-label" for="postTitle">Tiêu đề bài viết *</label>
+            <input type="text" id="postTitle" name="tieuDe" class="form-control" placeholder="Ví dụ: Cách khắc phục sụt áp motor khi xe khởi động" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group">
+              <label class="form-label" for="postCategory">Chuyên mục thảo luận *</label>
+              <select id="postCategory" name="loaiNoiDung" class="form-control">
+                <option value="Thảo luận">Thảo luận kỹ thuật</option>
+                <option value="Chia sẻ lỗi">Chia sẻ &amp; Khắc phục lỗi</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="postProject">Liên kết Dự án (Tùy chọn)</label>
+              <select id="postProject" name="maDuAn" class="form-control">
+                <option value="">-- Không gắn dự án --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="postContent">Nội dung chi tiết bài viết *</label>
+            <textarea id="postContent" name="noiDung" class="form-control" rows="5" placeholder="Mô tả hiện tượng, mã lỗi, giải pháp hoặc kinh nghiệm thực chiến..." required></textarea>
+          </div>
+
+          <div id="postAlert" style="display:none; padding: 12px; border-radius: var(--radius-input); font-size: 0.88rem; margin-bottom: 16px;"></div>
+
+          <div style="text-align: right;">
+            <button type="button" class="btn btn-secondary" onclick="closeNewPostModal()" style="margin-right: 8px;">Hủy bỏ</button>
+            <button type="submit" id="btnSubmitPost" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 24px;">Đăng bài viết</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allCommunityPosts = [];
+    let currentFilter = 'all';
+
+    // Helper chuẩn hóa YouTube URL
+    function extractYoutubeId(url) {
+      if (!url) return '';
+      const match = url.match(/(?:youtu\.be\/|(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?.*v=|embed\/|v\/|shorts\/))([a-zA-Z0-9_-]{11})/i);
+      return (match && match[1]) ? match[1] : '';
+    }
+
+    function toYoutubeEmbedUrl(url, defaultId = 'fJWR7dBuc18') {
+      const id = extractYoutubeId(url) || defaultId;
+      return `https://www.youtube.com/embed/${id}?rel=0`;
+    }
+
+    function toYoutubeDirectUrl(url, defaultId = 'fJWR7dBuc18') {
+      const id = extractYoutubeId(url) || defaultId;
+      return `https://www.youtube.com/watch?v=${id}`;
+    }
+
+    // 1. Tải Bảng Vinh Danh (Wall of Fame)
+    let allWallOfFameItems = [];
+
+    function renderWallOfFameGrid() {
+      const grid = document.getElementById('fameGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      if (!allWallOfFameItems || allWallOfFameItems.length === 0) {
+        grid.innerHTML = '<p class="text-muted" style="grid-column: 1/-1; padding: 20px 0;">Chưa có dự án nào được ghi nhận trên Bảng vinh danh.</p>';
+        return;
+      }
+
+      const sortedItems = [...allWallOfFameItems].sort((a, b) => {
+        const likesDiff = Number(b.LuotThich ?? b.SoLuotBinhChon ?? 0) - Number(a.LuotThich ?? a.SoLuotBinhChon ?? 0);
+        if (likesDiff !== 0) return likesDiff;
+        return Number(b.TongDiem || 0) - Number(a.TongDiem || 0);
+      });
+
+      sortedItems.forEach((f, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bento-card';
+        card.style.cssText = 'border: 2px solid var(--c-text-main); box-shadow: 4px 4px 0 var(--c-primary); display: flex; flex-direction: column; justify-content: space-between;';
+
+        const videoSrc = f.VideoVanHanh || f.EmbedUrl;
+        const embedUrl = toYoutubeEmbedUrl(videoSrc, 'fJWR7dBuc18');
+        const directUrl = toYoutubeDirectUrl(videoSrc, 'fJWR7dBuc18');
+
+        // Video responsive container kèm nút mở trực tiếp trên YouTube
+        const videoHtml = `
+          <div style="background: #000; border-radius: 16px; overflow: hidden; margin-bottom: 6px; position: relative; aspect-ratio: 16/9; border: 1.5px solid rgba(11,15,25,0.15);">
+            <iframe width="100%" height="100%" src="${embedUrl}" title="Video vận hành ${f.TenHocSinh}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border:none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
+          </div>
+          <div style="margin-bottom: 12px; text-align: right;">
+            <a href="${directUrl}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="font-size: 0.74rem; padding: 3px 8px; display: inline-flex; align-items: center; gap: 4px; color: var(--c-text-dim); text-decoration: none;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+              <span>Mở trực tiếp trên YouTube ↗</span>
+            </a>
+          </div>
+        `;
+
+        // Màu huy hiệu xếp hạng
+        const rankColors = ['var(--c-accent)', '#94A3B8', '#D97706', 'var(--c-primary)', '#047857'];
+        const rankColor = rankColors[idx] || 'var(--c-primary)';
+        const likesCount = Number(f.LuotThich ?? f.SoLuotBinhChon ?? 0);
+        const isVoted = Boolean(f.DaBinhChon);
+
+        card.innerHTML = `
+          <div>
+            ${videoHtml}
+            <!-- Header thông tin học sinh & Điểm -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="r-badge" style="width: 32px; height: 32px;">
+                  <svg viewBox="0 0 32 32" fill="${rankColor}">
+                    <path d="M16 0 L32 8 L32 24 L16 32 L0 24 L0 8 Z"/>
+                  </svg>
+                  <span style="color: ${idx === 0 ? '#0B0F19' : '#FFF'}; font-weight: 800;">${idx + 1}</span>
+                </div>
+                <div>
+                  <div style="font-weight: 800; font-size: 1.05rem; color: var(--c-text-main);">${f.TenHocSinh}</div>
+                  <div style="font-size: 0.78rem; color: var(--c-text-dim);">
+                    <strong>Lớp ${f.Lop || '10/1'}</strong> · ${f.TruongHoc || 'THPT Chuyên STEM'}
+                  </div>
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-family: var(--f-heading); font-size: 1.35rem; font-weight: 800; color: var(--c-primary); line-height: 1;">
+                  ${f.TongDiem} <span style="font-size: 0.85rem; font-weight: 700; color: var(--c-text-dim);">/ 10đ</span>
+                </div>
+                <span class="badge badge-success" style="font-size: 0.72rem; padding: 2px 8px; margin-top: 4px;">
+                  Đạt chuẩn 100%
+                </span>
+              </div>
+            </div>
+
+            <!-- Cấp độ danh hiệu & Thanh tiến trình hoàn thành -->
+            <div style="background: rgba(90, 82, 255, 0.05); border: 1px dashed rgba(90, 82, 255, 0.2); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.78rem; font-weight: 800; color: var(--c-primary); text-transform: uppercase; display: flex; align-items: center; gap: 4px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--c-primary)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  ${f.DanhHieu || 'Bậc Thầy Robotics'}
+                </span>
+                <span style="font-size: 0.78rem; font-weight: 700; color: #047857;">
+                  ${f.TienTrinhPhanTram || 100}% (${f.SoDuAnDat || '5/5 Dự án'})
+                </span>
+              </div>
+              <div style="background: #E2E8F0; height: 6px; border-radius: 4px; overflow: hidden;">
+                <div style="background: #047857; width: ${f.TienTrinhPhanTram || 100}%; height: 100%;"></div>
+              </div>
+            </div>
+
+            <!-- Tên công trình & Giới thiệu -->
+            <h4 style="font-size: 0.98rem; font-weight: 800; color: var(--c-text-main); margin-bottom: 6px; line-height: 1.35;">
+              ${f.TenDuAn}
+            </h4>
+            <p style="font-size: 0.85rem; color: var(--c-text-dim); line-height: 1.5; margin-bottom: 12px;">
+              ${f.LoiGioiThieu || 'Dự án chế tạo và lập trình robot điều khiển tự động hoàn thành xuất sắc tất cả kịch bản kiểm thử.'}
+            </p>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
+            ${f.NhanXet ? `
+              <div style="padding: 10px 12px; background: #F8FAFC; border: 1px solid rgba(11,15,25,0.06); border-radius: 10px; font-size: 0.8rem; color: var(--c-text-main);">
+                <strong style="color: var(--c-primary);">TS. Vũ Thị Trà nhận xét:</strong> "${f.NhanXet}"
+              </div>
+            ` : ''}
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed rgba(11,15,25,0.12); padding-top: 10px;">
+              <span style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-dim);">
+                Tổng lượt thích: <strong id="comm-fame-count-${f.MaNoiDung}" style="color: var(--c-text-main);">${likesCount}</strong>
+              </span>
+              <button type="button" class="btn btn-secondary btn-sm" id="comm-fame-like-btn-${f.MaNoiDung}" onclick="likeWallOfFameItem(${f.MaNoiDung}, this)" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; ${isVoted ? 'background: rgba(220, 38, 38, 0.12); color: #DC2626; border-color: #DC2626;' : ''}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="${isVoted ? '#DC2626' : 'none'}" stroke="currentColor" stroke-width="2.5"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                <span>${likesCount}</span> <span>${isVoted ? 'Đã thích' : 'Thích'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function loadWallOfFame() {
+      try {
+        const res = await fetch('/api/community/wall-of-fame');
+        const data = await res.json();
+        if (!data.success) return;
+        allWallOfFameItems = Array.isArray(data.wallOfFame) ? data.wallOfFame : [];
+        renderWallOfFameGrid();
+      } catch (err) {
+        console.error('Lỗi loadWallOfFame:', err);
+      }
+    }
+
+    async function likeWallOfFameItem(postId, btn) {
+      try {
+        if (btn) btn.disabled = true;
+        const res = await fetch(`/api/community/posts/${postId}/vote`, { method: 'POST' });
+        const result = await res.json().catch(() => ({}));
+        if (res.status === 403 || result.selfVoteBlocked) {
+          const msg = result.message || 'Bạn không thể tự bình chọn dự án của chính mình!';
+          if (typeof showToast === 'function') showToast(msg);
+          else alert(msg);
+          return;
+        }
+        if (!res.ok || !result.success) return;
+        const nextLikes = Number(result.votes ?? result.likes ?? 0);
+        const targetItem = allWallOfFameItems.find(item => Number(item.MaNoiDung) === Number(postId));
+        if (targetItem) {
+          targetItem.LuotThich = nextLikes;
+          targetItem.SoLuotBinhChon = nextLikes;
+          targetItem.DaBinhChon = Boolean(result.voted);
+        }
+        renderWallOfFameGrid();
+        if (typeof showToast === 'function') showToast(result.message || (result.voted ? 'Bình chọn thành công!' : 'Đã bỏ bình chọn!'));
+      } catch (err) {
+        console.error('Lỗi likeWallOfFameItem:', err);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // 2. Tải danh sách bài viết (Sắp xếp giảm dần theo lượt thích)
+    async function loadCommunityPosts() {
+      try {
+        const res = await fetch('/api/thaoluan');
+        const data = await res.json();
+        if (!data.success) return;
+
+        allCommunityPosts = (Array.isArray(data.posts) ? data.posts : []).sort((a, b) => Number(b.LuotThich ?? b.SoLuotBinhChon ?? 0) - Number(a.LuotThich ?? a.SoLuotBinhChon ?? 0));
+        renderPosts();
+      } catch (err) {
+        console.error('Lỗi loadCommunityPosts:', err);
+      }
+    }
+
+    function renderPosts() {
+      const container = document.getElementById('postsContainer');
+      container.innerHTML = '';
+
+      let filtered = allCommunityPosts;
+      if (currentFilter === 'trending') {
+        filtered = allCommunityPosts.filter(p => p.isTopTrending);
+      } else if (currentFilter === 'resolved') {
+        filtered = allCommunityPosts.filter(p => p.TrangThai === 'Đã giải quyết');
+      } else if (currentFilter !== 'all') {
+        filtered = allCommunityPosts.filter(p => p.LoaiNoiDung === currentFilter);
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="text-muted" style="text-align:center; padding: 24px;">Không có bài viết nào trong chuyên mục này.</p>';
+        return;
+      }
+
+      filtered.forEach(p => {
+        const pid = p.MaThaoLuan || p.MaNoiDung;
+        const card = document.createElement('div');
+        card.id = `post-card-${pid}`;
+        card.style.cssText = `
+          background: #FFFFFF;
+          border-radius: var(--radius-card);
+          padding: 24px;
+          margin-bottom: 20px;
+          border: 1.5px solid ${p.isTopTrending ? 'var(--c-primary)' : 'rgba(11, 15, 25, 0.08)'};
+          box-shadow: ${p.isTopTrending ? '4px 4px 0 var(--c-primary)' : 'var(--shadow-soft)'};
+          transition: all 0.3s ease;
+        `;
+
+        let trendingBadge = p.isTopTrending
+          ? '<span class="badge badge-warning" style="margin-left:8px; font-weight:700;">Top Nổi Bật</span>'
+          : '';
+
+        let resolvedBadge = (p.TrangThai === 'Đã giải quyết')
+          ? '<span class="badge badge-success" style="margin-left:6px; font-weight:700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:inline-block; vertical-align:middle; margin-right:3px;"><polyline points="20 6 9 17 4 12"/></svg>Đã giải quyết</span>'
+          : '';
+
+        let badgeTypeClass = 'badge-primary';
+        if (p.LoaiNoiDung === 'Chia sẻ lỗi') badgeTypeClass = 'badge-danger';
+        if (p.LoaiNoiDung === 'Vinh danh') badgeTypeClass = 'badge-success';
+
+        let resolveBtnHtml = (p.TrangThai !== 'Đã giải quyết')
+          ? `<button class="btn btn-secondary btn-sm" id="resolve-btn-${pid}" onclick="resolvePost(${pid}, this)" style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#047857; border-color:#047857; background:rgba(4,120,87,0.06);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              Giải quyết
+            </button>`
+          : '';
+
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 12px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="badge ${badgeTypeClass}">${p.LoaiNoiDung}</span>
+              ${trendingBadge}
+              ${resolvedBadge}
+              ${p.TenDuAn ? `<span class="badge badge-locked" style="margin-left:6px;">Dự án: ${p.TenDuAn}</span>` : ''}
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--c-text-main); margin-top: 8px;">
+                ${p.TieuDe}
+              </h3>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              ${resolveBtnHtml}
+              <!-- Nút Like (Thích / Bỏ thích) -->
+              <button class="btn btn-secondary btn-sm" id="like-btn-${pid}" onclick="likePost(${pid}, this)" style="display:inline-flex; align-items:center; gap:6px; font-weight:700; transition:all 0.2s; ${p.DaBinhChon ? 'background:rgba(220,38,38,0.1); color:#DC2626; border-color:#DC2626;' : ''}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="${p.DaBinhChon ? '#DC2626' : 'none'}" stroke="currentColor" stroke-width="2.5"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                <span id="like-count-${pid}">${p.LuotThich || p.SoLuotBinhChon || 0}</span> <span id="like-label-${pid}">${p.DaBinhChon ? 'Đã thích' : 'Thích'}</span>
+              </button>
+              <!-- Nút Toggle Bình Luận -->
+              <button class="btn btn-secondary btn-sm" onclick="toggleComments(${pid})" style="display:inline-flex; align-items:center; gap:6px; font-weight:700;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span id="comment-count-${pid}">${p.SoBinhLuan || 0}</span> Bình luận
+              </button>
+            </div>
+          </div>
+          <p style="font-size: 0.94rem; color: var(--c-text-main); line-height: 1.6; margin-bottom: 16px; white-space: pre-wrap;">${p.NoiDung}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size: 0.8rem; color: var(--c-text-dim); border-top: 1px solid rgba(11, 15, 25, 0.05); padding-top: 12px; margin-bottom: 12px;">
+            <div>Tác giả: <strong>${p.TenTacGia}</strong> (${p.VaiTroTacGia})</div>
+            <div>${new Date(p.NgayDang || p.NgayTao).toLocaleString('vi-VN')}</div>
+          </div>
+
+          <!-- Khung Bình Luận Mở Rộng (TTCĐ.02) -->
+          <div id="comments-box-${pid}" style="display:none; background: #F8FAFC; border-radius: 14px; padding: 16px; border: 1px solid rgba(11,15,25,0.06); margin-top: 12px;">
+            <h4 style="font-size: 0.88rem; font-weight: 800; color: var(--c-text-main); margin-bottom: 12px; display:flex; align-items:center; gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Khu vực Thảo luận &amp; Bình luận
+            </h4>
+
+            <!-- Danh sách các bình luận -->
+            <div id="comments-list-${pid}" style="display:flex; flex-direction:column; gap:10px; margin-bottom: 14px;">
+              <p class="text-muted" style="font-size:0.82rem; margin:0;">Đang nạp phản hồi...</p>
+            </div>
+
+            <!-- Form gửi bình luận mới -->
+            <form onsubmit="submitComment(${pid}, event)" style="display:flex; gap:10px; align-items:flex-start;">
+              <textarea id="comment-input-${pid}" class="form-control" rows="2" placeholder="Nhập ý kiến, phản hồi kỹ thuật hoặc giải pháp của bạn..." style="font-size:0.88rem; resize:none; padding:10px;" required></textarea>
+              <button type="submit" id="btn-comment-${pid}" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 18px; font-size:0.85rem; white-space:nowrap; flex-shrink:0;">
+                Gửi bình luận
+              </button>
+            </form>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function filterPosts(filter, el) {
+      currentFilter = filter;
+      document.querySelectorAll('#forumSection .btn-secondary').forEach(b => b.classList.remove('btn-primary'));
+      if (el) {
+        el.classList.add('btn-primary');
+      }
+      renderPosts();
+    }
+
+    // Chức năng Thích (Like) cập nhật tức thì (TTCĐ.02)
+    async function likePost(postId, btn) {
+      try {
+        btn.disabled = true;
+        let res = await fetch(`/api/thaoluan/${postId}/like`, { method: 'POST' });
+        if (res.status === 404) {
+          res = await fetch(`/api/community/posts/${postId}/like`, { method: 'POST' });
+        }
+        if (res.status === 404) {
+          res = await fetch(`/api/community/posts/${postId}/vote`, { method: 'POST' });
+        }
+        const result = await res.json().catch(() => ({}));
+        if (res.status === 403 || result.selfVoteBlocked) {
+          const msg = result.message || 'Bạn không thể tự bình chọn bài viết của chính mình!';
+          if (typeof showToast === 'function') showToast(msg);
+          else alert(msg);
+          return;
+        }
+        if (!res.ok) return;
+        if (result.success) {
+          const nextLikes = Number(result.likes ?? result.votes ?? 0);
+          const targetPost = allCommunityPosts.find(item => Number(item.MaThaoLuan || item.MaNoiDung) === Number(postId));
+          if (targetPost) {
+            targetPost.LuotThich = nextLikes;
+            targetPost.SoLuotBinhChon = nextLikes;
+            targetPost.DaBinhChon = Boolean(result.voted);
+          }
+          allCommunityPosts.sort((a, b) => Number(b.LuotThich ?? b.SoLuotBinhChon ?? 0) - Number(a.LuotThich ?? a.SoLuotBinhChon ?? 0));
+          renderPosts();
+          if (typeof showToast === 'function') showToast(result.message || (result.voted ? 'Bình chọn thành công!' : 'Đã bỏ bình chọn!'));
+        }
+      } catch (err) {
+        console.error('Lỗi like:', err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Gắn nhãn "Đã giải quyết" cho chủ đề thảo luận (TTCĐ.02)
+    async function resolvePost(postId, btn) {
+      if (!confirm('Bạn có chắc muốn gắn nhãn Đã giải quyết cho chủ đề thảo luận này?')) return;
+      btn.disabled = true;
+      try {
+        let res = await fetch(`/api/community/posts/${postId}/resolve`, { method: 'POST' });
+        if (!res.ok) {
+          res = await fetch(`/api/thaoluan/${postId}/resolve`, { method: 'POST' });
+        }
+        const data = await res.json();
+        if (data.success) {
+          if (typeof showToast === 'function') showToast(data.message);
+          loadCommunityPosts();
+        } else {
+          alert('Lỗi: ' + data.message);
+        }
+      } catch (err) {
+        alert('Lỗi kết nối khi gắn nhãn giải quyết: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Bật/tắt khung bình luận & Tự động nạp bình luận
+    async function toggleComments(postId) {
+      const box = document.getElementById(`comments-box-${postId}`);
+      if (!box) return;
+      if (box.style.display === 'none' || !box.style.display) {
+        box.style.display = 'block';
+        loadComments(postId);
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    async function loadComments(postId) {
+      const listContainer = document.getElementById(`comments-list-${postId}`);
+      if (!listContainer) return;
+      try {
+        let res = await fetch(`/api/thaoluan/${postId}/comments`);
+        if (!res.ok) {
+          res = await fetch(`/api/community/posts/${postId}/comments`);
+        }
+        if (!res.ok) {
+          listContainer.innerHTML = '<p class="text-muted" style="font-size:0.82rem; margin:0; padding:6px 0;">Chưa có bình luận nào.</p>';
+          return;
+        }
+        const data = await res.json();
+        if (!data.success || !data.comments || data.comments.length === 0) {
+          listContainer.innerHTML = '<p class="text-muted" style="font-size:0.82rem; margin:0; padding:6px 0;">Chưa có bình luận nào. Hãy là người đầu tiên để lại ý kiến!</p>';
+          return;
+        }
+
+        listContainer.innerHTML = '';
+        data.comments.forEach(c => {
+          const item = document.createElement('div');
+          item.style.cssText = 'background:#FFFFFF; border-radius:10px; padding:10px 14px; border:1px solid rgba(11,15,25,0.06); font-size:0.85rem;';
+          item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <div>
+                <strong style="color:var(--c-text-main); font-size:0.85rem;">${c.TenNguoiBinhLuan}</strong>
+                <span class="badge ${c.VaiTro === 'Giáo viên' ? 'badge-primary' : 'badge-secondary'}" style="font-size:0.68rem; margin-left:6px; padding:2px 6px;">${c.VaiTro}</span>
+                ${c.Lop ? `<span style="font-size:0.75rem; color:var(--c-text-dim); margin-left:4px;">(${c.Lop})</span>` : ''}
+              </div>
+              <span style="font-size:0.75rem; color:#94A3B8;">${new Date(c.NgayTao || Date.now()).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(c.NgayTao || Date.now()).toLocaleDateString('vi-VN')}</span>
+            </div>
+            <div style="color:var(--c-text-main); line-height:1.5; white-space:pre-wrap;">${c.NoiDung}</div>
+          `;
+          listContainer.appendChild(item);
+        });
+      } catch (err) {
+        listContainer.innerHTML = '<p class="text-danger" style="font-size:0.82rem;">Lỗi nạp bình luận.</p>';
+      }
+    }
+
+    // Gửi bình luận và hiển thị tức thì (TTCĐ.02)
+    async function submitComment(postId, e) {
+      e.preventDefault();
+      const input = document.getElementById(`comment-input-${postId}`);
+      const btn = document.getElementById(`btn-comment-${postId}`);
+      const listContainer = document.getElementById(`comments-list-${postId}`);
+      const countSpan = document.getElementById(`comment-count-${postId}`);
+      if (!input || !input.value.trim()) return;
+
+      const noiDung = input.value.trim();
+      btn.disabled = true;
+      btn.textContent = 'Đang gửi...';
+
+      try {
+        let res = await fetch(`/api/thaoluan/${postId}/comment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ noiDung })
+        });
+        if (!res.ok) {
+          res = await fetch(`/api/community/posts/${postId}/comment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ noiDung })
+          });
+        }
+        if (!res.ok) {
+          const txt = await res.text();
+          let errJson = null;
+          try { errJson = JSON.parse(txt); } catch(e) {}
+          throw new Error(errJson && errJson.message ? errJson.message : `Máy chủ chưa cập nhật endpoint bình luận (HTTP ${res.status}). Vui lòng khởi động lại server qua Start_STEM_Robotic.bat.`);
+        }
+        const result = await res.json();
+        if (result.success && result.comment) {
+          const c = result.comment;
+          // Nếu trước đó đang hiện text 'Chưa có bình luận nào' thì dọn sạch
+          if (listContainer.querySelector('.text-muted')) {
+            listContainer.innerHTML = '';
+          }
+
+          const item = document.createElement('div');
+          item.style.cssText = 'background:#FFFFFF; border-radius:10px; padding:10px 14px; border:1.5px solid var(--c-primary); font-size:0.85rem; animation: bouncyUp 0.3s ease;';
+          item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <div>
+                <strong style="color:var(--c-primary); font-size:0.85rem;">${c.TenNguoiBinhLuan}</strong>
+                <span class="badge badge-primary" style="font-size:0.68rem; margin-left:6px; padding:2px 6px;">${c.VaiTro}</span>
+                ${c.Lop ? `<span style="font-size:0.75rem; color:var(--c-text-dim); margin-left:4px;">(${c.Lop})</span>` : ''}
+              </div>
+              <span style="font-size:0.75rem; color:#94A3B8;">Vừa xong</span>
+            </div>
+            <div style="color:var(--c-text-main); line-height:1.5; white-space:pre-wrap;">${c.NoiDung}</div>
+          `;
+          listContainer.appendChild(item);
+          input.value = '';
+
+          // Tăng comment count
+          if (countSpan) {
+            const current = parseInt(countSpan.textContent) || 0;
+            countSpan.textContent = current + 1;
+          }
+
+          if (typeof showToast === 'function') showToast('Đã gửi bình luận thành công!');
+        } else {
+          alert(result.message || 'Lỗi gửi bình luận');
+        }
+      } catch (err) {
+        console.error('Lỗi gửi bình luận:', err);
+        alert('Lỗi kết nối khi gửi bình luận');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Gửi bình luận';
+      }
+    }
+
+    function openNewPostModal() {
+      document.getElementById('postModal').style.display = 'flex';
+      setTimeout(() => { document.getElementById('postModal').classList.add('active'); }, 10);
+      loadProjectsDropdown();
+    }
+    function closeNewPostModal() {
+      document.getElementById('postModal').classList.remove('active');
+      setTimeout(() => { document.getElementById('postModal').style.display = 'none'; }, 200);
+    }
+
+    async function loadProjectsDropdown() {
+      try {
+        const res = await fetch('/api/projects');
+        const data = await res.json();
+        if (data.success) {
+          const sel = document.getElementById('postProject');
+          sel.innerHTML = '<option value="">-- Không gắn dự án --</option>';
+          data.projects.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.MaDuAn;
+            opt.textContent = p.TenDuAn;
+            sel.appendChild(opt);
+          });
+        }
+      } catch (e) {
+        console.error('Lỗi load projects:', e);
+      }
+    }
+
+    document.getElementById('newPostForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('postAlert');
+      const btn = document.getElementById('btnSubmitPost');
+      btn.disabled = true;
+
+      const payload = {
+        tieuDe: document.getElementById('postTitle').value.trim(),
+        loaiNoiDung: document.getElementById('postCategory').value,
+        maDuAn: document.getElementById('postProject').value || null,
+        noiDung: document.getElementById('postContent').value.trim()
+      };
+
+      try {
+        const res = await fetch('/api/community/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          alertBox.style.display = 'block';
+          alertBox.style.background = 'var(--c-success-bg)';
+          alertBox.style.color = '#047857';
+          alertBox.textContent = result.message;
+
+          setTimeout(() => {
+            closeNewPostModal();
+            loadCommunityPosts();
+          }, 800);
+        } else {
+          alertBox.style.display = 'block';
+          alertBox.style.background = 'var(--c-error-bg)';
+          alertBox.style.color = 'var(--c-error)';
+          alertBox.textContent = result.message;
+        }
+      } catch (err) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = 'var(--c-error-bg)';
+        alertBox.style.color = 'var(--c-error)';
+        alertBox.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadWallOfFame();
+    loadCommunityPosts();
+  </script>
+  <script src="/js/theme-engine.js"></script>
+  <script src="/js/realtime-sync.js"></script>
+  <script>
+    if (typeof initRealtimeSync === 'function') {
+      initRealtimeSync((evt) => {
+        if (evt && evt.type === 'community_updated') {
+          if (typeof loadWallOfFame === 'function') loadWallOfFame();
+          if (typeof loadCommunityPosts === 'function') loadCommunityPosts();
+        }
+      });
+    }
+  </script>
+</body>
+</html>

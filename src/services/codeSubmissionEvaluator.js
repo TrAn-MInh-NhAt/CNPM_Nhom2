@@ -2,49 +2,45 @@
  * =============================================================================
  * HỆ THỐNG HỌC TẬP STEM ROBOTIC CẤP TRUNG HỌC — NHÓM 2 (23SPT)
  * GVHD: TS. Vũ Thị Trà
- * Dịch vụ nghiệp vụ: Chấm điểm & Điều hướng bài nộp mã nguồn (XLBN.02 - XLBN.03 - KQBN.01)
+ * Tệp dịch vụ: src/services/codeSubmissionEvaluator.js
  * =============================================================================
  *
- * QUY TẮC CHẤM ĐIỂM CỘNG DỒN TRỰC TIẾP & ĐIỀU HƯỚNG TỰ ĐỘNG (DF-01)
+ * THUẬT TOÁN TÍNH ĐIỂM ĐƠN GIẢN GỒM 2 THANG ĐIỂM (TỐI ĐA 10.0 ĐIỂM MỖI THANG):
  * -----------------------------------------------------------------------------
- * 1. Điểm thành phần từng Test Case (`TrongSoDiem`):
- *    - Mỗi Test Case có một mức điểm thành phần cố định; tổng điểm cả bộ = 10.0đ
- *      (Ví dụ: TC_01 (3đ) + TC_02 (3đ) + TC_03 (4đ) = 10đ).
- *
- * 2. Điều kiện cộng điểm từng Test Case:
- *    - Test Case CHỈ được cộng `TrongSoDiem` khi thỏa ĐỒNG THỜI 2 điều kiện:
+ * 1. Thang điểm Code (0 -> 10.0đ) — hàm `evaluateCodeSubmission`:
+ *    - Cộng dồn trực tiếp điểm từng Test Case khi thỏa ĐỒNG THỜI 2 điều kiện:
  *        (a) TrangThai === 'Pass'
  *        (b) ThoiGianChay_ms <= 3000ms (DEFAULT_TIME_LIMIT_MS)
- *    - Nếu chạy quá 3000ms (Time Limit Exceeded) -> hủy điểm ca đó và bật `coQuaThoiGian = true`.
- *    - Nếu lỗi cú pháp / thực thi (`TrangThai === 'Error'`) -> 0 điểm và bật `coLoiThucThi = true`.
+ *    - Giới hạn trần tối đa 10.0đ.
+ *    - So sánh với `nguongDiemDat` do Giáo viên cấu hình (mặc định 8.0đ):
+ *        DatDieuKienCode = (!coQuaThoiGian && !coLoiThucThi && DiemCode >= nguongDiemDat)
  *
- * 3. Điều kiện qua vòng Code để duyệt Video phần cứng (DF-01):
- *    - Công thức: `DatDieuKienCode = (!coQuaThoiGian && !coLoiThucThi && DiemTong >= 8.0)`
- *    - Đạt  -> `TrangThaiBaiNop = 'CHO_DUYET_VIDEO'` (`KQBN.01_KIEM_DUYET_VIDEO`)
- *    - Trượt -> `TrangThaiBaiNop = 'CAN_SUA_CODE'`    (`XLBN.03_SUA_VA_NOP_LAI`)
+ * 2. Thang điểm Video (0 -> 10.0đ) & Tổng điểm dự án — hàm `calculateProjectFinalScore`:
+ *    - Giáo viên chấm Video vận hành robot thực tế theo thang 0 -> 10.0đ (`DiemVideo`).
+ *    - Công thức tính Tổng điểm cuối cùng của 1 dự án:
+ *        TongDiem = (DiemCode + DiemVideo) / 2
+ *    - Điều kiện đạt dự án:
+ *        DatDuAn = (TongDiem >= nguongDiemDat)
  * =============================================================================
  */
 
-const DEFAULT_TIME_LIMIT_MS = 3000; // Giới hạn thời gian chạy tối đa cho mỗi Test Case (3000 ms)
-const DEFAULT_PASS_THRESHOLD = 8.0; // Ngưỡng điểm Code tối thiểu để qua vòng duyệt Video (DF-01)
+const MAX_SCORE = 10.0;              // Điểm tối đa cho mỗi thang điểm (Code: 10, Video: 10)
+const DEFAULT_TIME_LIMIT_MS = 3000;  // Giới hạn thời gian chạy tối đa 1 Test Case (3000 ms)
+const DEFAULT_PASS_THRESHOLD = 8.0;  // Mốc điểm đạt mặc định nếu Giáo viên không tùy chỉnh
 
 function lamTron2ChuSo(soDiem) {
-  // Làm tròn 2 chữ số thập phân (vd: 3.333 -> 3.33) để tránh sai số số thực thập phân trong JS và khớp kiểu DECIMAL(5,2) của SQL Server
-  return Number(soDiem.toFixed(2));
+  return Number(Number(soDiem).toFixed(2));
 }
 
 /**
- * Đánh giá kết quả kiểm thử bài nộp mã nguồn theo cơ chế cộng dồn điểm trực tiếp.
+ * Hàm 1: Chấm điểm bài nộp mã nguồn (Thang điểm Code: 0 -> 10.0).
  *
- * @param {Object} baiNop - Thông tin định danh bài nộp ({ MaBaiNop, MaHocSinh, MaBaiTap })
- * @param {Array} danhSachKetQuaTest - Danh sách kết quả chạy từng Test Case
- * @param {Object} cauHinh - Cấu hình tùy chọn ({ gioiHanThoiGian_ms, nguongDiemDat })
- * @returns {Object} Tổng điểm, cờ đạt vòng Code và trạng thái điều hướng DF-01
+ * @param {Object} baiNop - { MaBaiNop, MaHocSinh, MaBaiTap }
+ * @param {Array} danhSachKetQuaTest - Kết quả từng Test Case
+ * @param {Object} cauHinh - { gioiHanThoiGian_ms, nguongDiemDat }
  */
 function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
-  // -------------------------------------------------------------------------
-  // Bước 1: Kiểm tra tính hợp lệ dữ liệu đầu vào (Validation UT-07 → UT-10)
-  // -------------------------------------------------------------------------
+  // Bước 1: Kiểm tra dữ liệu đầu vào
   const thieuThongTinBaiNop =
     !baiNop ||
     typeof baiNop !== 'object' ||
@@ -78,9 +74,6 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
     throw new Error('Tong TrongSoDiem cua bo Test Case phai lon hon 0');
   }
 
-  // -------------------------------------------------------------------------
-  // Bước 2: Lấy ngưỡng thời gian 3000ms và ngưỡng điểm đạt 8.0
-  // -------------------------------------------------------------------------
   const gioiHanThoiGian_ms =
     typeof cauHinh.gioiHanThoiGian_ms === 'number'
       ? cauHinh.gioiHanThoiGian_ms
@@ -91,9 +84,11 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
       ? cauHinh.nguongDiemDat
       : DEFAULT_PASS_THRESHOLD;
 
-  // -------------------------------------------------------------------------
-  // Bước 3: Duyệt từng Test Case cộng điểm trực tiếp (chỉ cộng khi Pass & <= 3000ms)
-  // -------------------------------------------------------------------------
+  if (Number.isNaN(nguongDiemDat) || nguongDiemDat < 0 || nguongDiemDat > MAX_SCORE) {
+    throw new Error('Moc diem dat phai nam trong khoang tu 0 den 10');
+  }
+
+  // Bước 2: Duyệt từng Test Case và cộng điểm khi Pass & <= 3000ms
   let tongDiemDat = 0;
   let coQuaThoiGian = false;
   let coLoiThucThi = false;
@@ -131,11 +126,9 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // Bước 4: Làm tròn điểm & Kết luận trạng thái CHO_DUYET_VIDEO hoặc CAN_SUA_CODE
-  // -------------------------------------------------------------------------
-  const DiemTong = lamTron2ChuSo(tongDiemDat);
-  const DatDieuKienCode = !coQuaThoiGian && !coLoiThucThi && DiemTong >= nguongDiemDat;
+  // Bước 3: Giới hạn trần 10.0đ, so sánh mốc điểm đạt & kết luận trạng thái DF-01
+  const DiemCode = lamTron2ChuSo(Math.min(MAX_SCORE, tongDiemDat));
+  const DatDieuKienCode = !coQuaThoiGian && !coLoiThucThi && DiemCode >= nguongDiemDat;
   const TrangThaiBaiNop = DatDieuKienCode ? 'CHO_DUYET_VIDEO' : 'CAN_SUA_CODE';
   const BuocTiepTheo = DatDieuKienCode
     ? 'KQBN.01_KIEM_DUYET_VIDEO'
@@ -145,7 +138,9 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
     MaBaiNop: baiNop.MaBaiNop,
     MaHocSinh: baiNop.MaHocSinh,
     MaBaiTap: baiNop.MaBaiTap,
-    DiemTong,
+    DiemCode,
+    DiemTong: DiemCode,
+    NguongDiemDat: lamTron2ChuSo(nguongDiemDat),
     DatDieuKienCode,
     TrangThaiBaiNop,
     BuocTiepTheo,
@@ -154,10 +149,51 @@ function evaluateCodeSubmission(baiNop, danhSachKetQuaTest, cauHinh = {}) {
   };
 }
 
+/**
+ * Hàm 2: Tính Tổng điểm cuối cùng của Dự án = Trung bình cộng (Code + Video) / 2.
+ *
+ * @param {number} diemCode - Điểm Code (0 -> 10.0)
+ * @param {number} diemVideo - Điểm Video thực hành (0 -> 10.0)
+ * @param {number} nguongDiemDat - Mốc điểm đạt do Giáo viên cấu hình (mặc định 8.0)
+ */
+function calculateProjectFinalScore(diemCode, diemVideo, nguongDiemDat = DEFAULT_PASS_THRESHOLD) {
+  // Bước 1: Kiểm tra hợp lệ trong khoảng [0, 10]
+  if (typeof diemCode !== 'number' || Number.isNaN(diemCode) || diemCode < 0 || diemCode > MAX_SCORE) {
+    throw new Error('DiemCode phai la so trong khoang tu 0 den 10');
+  }
+  if (typeof diemVideo !== 'number' || Number.isNaN(diemVideo) || diemVideo < 0 || diemVideo > MAX_SCORE) {
+    throw new Error('DiemVideo phai la so trong khoang tu 0 den 10');
+  }
+  if (typeof nguongDiemDat !== 'number' || Number.isNaN(nguongDiemDat) || nguongDiemDat < 0 || nguongDiemDat > MAX_SCORE) {
+    throw new Error('Moc diem dat phai nam trong khoang tu 0 den 10');
+  }
+
+  // Bước 2: Tính trung bình cộng 2 thang điểm (Code tối đa 10 + Video tối đa 10) / 2
+  const DiemCode = lamTron2ChuSo(diemCode);
+  const DiemVideo = lamTron2ChuSo(diemVideo);
+  const TongDiem = lamTron2ChuSo((DiemCode + DiemVideo) / 2);
+
+  // Bước 3: Đối chiếu mốc điểm đạt
+  const mocDat = lamTron2ChuSo(nguongDiemDat);
+  const DatDuAn = TongDiem >= mocDat;
+  const KetQuaDuAn = DatDuAn ? 'Đạt' : 'Không đạt';
+
+  return {
+    DiemCode,
+    DiemVideo,
+    NguongDiemDat: mocDat,
+    TongDiem,
+    DatDuAn,
+    KetQuaDuAn
+  };
+}
+
 module.exports = {
   evaluateCodeSubmission,
+  calculateProjectFinalScore,
   lamTron2ChuSo,
   lamTronHaiChuSo: lamTron2ChuSo,
+  MAX_SCORE,
   DEFAULT_TIME_LIMIT_MS,
   DEFAULT_PASS_THRESHOLD
 };

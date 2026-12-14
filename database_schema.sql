@@ -81,6 +81,7 @@ CREATE TABLE DuAnBaiTap (
     HanNop DATETIME NOT NULL,
     CapDo NVARCHAR(50) NOT NULL DEFAULT N'Cơ bản',
     ThoiGianNopVideoPhut INT NULL, -- Số phút giới hạn nộp bổ sung Video sau khi Code đạt (NULL/0 = không giới hạn, KHÔNG đặt DEFAULT)
+    DiemDatToiThieu DECIMAL(4,2) NULL DEFAULT 8.00, -- Mốc điểm đạt tối thiểu (thang 10, Giáo viên tùy chỉnh khi giao bài)
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đang mở'
 );
 
@@ -141,8 +142,9 @@ CREATE TABLE KetQuaDiem (
     KetQuaCode NVARCHAR(30) NULL, -- Đạt hoặc Không đạt
     LogLoi NVARCHAR(MAX) NULL, -- Phục vụ DF-04: Bắt mã lỗi Syntax/Logic
     ThoiGianChay_ms INT NULL,
+    DiemVideo DECIMAL(5,2) NULL, -- Thang điểm Video phần cứng (0 -> 10.0)
     KetQuaVideo NVARCHAR(30) NULL, -- Pass/Fail phần cứng (KQBN.01)
-    TongDiem DECIMAL(5,2) NULL,
+    TongDiem DECIMAL(5,2) NULL, -- Trung bình cộng = (DiemCode + DiemVideo) / 2
     NhanXet NVARCHAR(MAX) NULL,
     NgayChotDiem DATETIME NULL
 );
@@ -158,6 +160,39 @@ CREATE TABLE BaoCaoThongKe (
     DuongDanTep VARCHAR(255) NULL,
     NgayTao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đang xử lý'
+);
+
+-- 10.1. Bảng Nội dung Cộng đồng & Wall of Fame (TTCĐ.01 - TTCĐ.02)
+CREATE TABLE NoiDungCongDong (
+    MaNoiDung INT IDENTITY(1,1) PRIMARY KEY,
+    MaNguoiDung INT NOT NULL FOREIGN KEY REFERENCES NguoiDung(MaNguoiDung),
+    MaDuAn INT NULL FOREIGN KEY REFERENCES DuAnBaiTap(MaDuAn),
+    MaBaiNop INT NULL FOREIGN KEY REFERENCES BaiNop(MaBaiNop), -- Phục vụ Wall of Fame (TTCĐ.02)
+    TieuDe NVARCHAR(200) NOT NULL,
+    NoiDung NVARCHAR(MAX) NOT NULL,
+    LoaiNoiDung NVARCHAR(50) NOT NULL DEFAULT N'Thảo luận', -- Thảo luận, Chia sẻ lỗi, Vinh danh
+    SoLuotBinhChon INT NOT NULL DEFAULT 0,
+    LuotThich INT NOT NULL DEFAULT 0,
+    TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Đã duyệt',
+    NgayDang DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 10.2. Bảng Bình luận Thảo luận (TTCĐ.02)
+CREATE TABLE BinhLuanThaoLuan (
+    MaBinhLuan INT IDENTITY(1,1) PRIMARY KEY,
+    MaThaoLuan INT NOT NULL FOREIGN KEY REFERENCES NoiDungCongDong(MaNoiDung) ON DELETE CASCADE,
+    MaNguoiDung INT NOT NULL FOREIGN KEY REFERENCES NguoiDung(MaNguoiDung),
+    NoiDung NVARCHAR(MAX) NOT NULL,
+    NgayTao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 10.3. Bảng Bình chọn / Vote Cộng đồng (TTCĐ.02 - chống bình chọn trùng lặp)
+CREATE TABLE BinhChon (
+    MaBinhChon INT IDENTITY(1,1) PRIMARY KEY,
+    MaNoiDung INT NOT NULL FOREIGN KEY REFERENCES NoiDungCongDong(MaNoiDung) ON DELETE CASCADE,
+    MaNguoiDung INT NOT NULL FOREIGN KEY REFERENCES NguoiDung(MaNguoiDung),
+    ThoiDiemVote DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT UQ_BinhChon_NoiDung_User UNIQUE (MaNoiDung, MaNguoiDung)
 );
 
 -- 11. Bảng Hỗ trợ / Thông báo & Sự cố (ENT-11)

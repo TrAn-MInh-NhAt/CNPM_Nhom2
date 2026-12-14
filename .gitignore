@@ -91,8 +91,9 @@ server/uploads/*
 !server/uploads/.gitkeep
 
 
-# 8. External Binaries (Auto-downloaded by 1-Click launcher)
+# 8. External Binaries & Bundled Portable Runtimes
 cloudflared.exe
+runtime/
 
 # 9. Documentation Assets
 !docs/

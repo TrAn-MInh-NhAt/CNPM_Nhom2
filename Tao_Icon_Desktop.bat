@@ -1,17 +1,31 @@
 @echo off
-title Tao Shortcut Desktop - STEM Robotic Edu
+title Tao Ung Dung Desktop (.exe) - STEM Robotic Edu
 chcp 65001 >nul
 cd /d "%~dp0"
 
 echo ==========================================================
-echo    TAO LOI TAT DESKTOP CHO HE THONG STEM ROBOTIC EDU
+echo    TAO UNG DUNG DESKTOP (.EXE) CHO STEM ROBOTIC EDU
 echo ==========================================================
 echo.
-echo [*] Dang tao loi tat "STEM Robotic Edu" tren man hinh Desktop...
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $desktop = [System.Environment]::GetFolderPath('Desktop'); $shortcutPath = Join-Path $desktop 'STEM Robotic Edu.lnk'; $targetPath = Join-Path '%~dp0' 'Start_STEM_Robotic.bat'; $s = $ws.CreateShortcut($shortcutPath); $s.TargetPath = $targetPath; $s.WorkingDirectory = '%~dp0'; $s.Description = 'He thong Hoc tap & Quan ly Dao tao STEM Robotic Cap Trung Hoc'; $s.IconLocation = '%SystemRoot%\System32\shell32.dll,14'; $s.Save(); Write-Host '[✓] DA TAO LOI TAT THANH CONG TAI DESKTOP:' -ForegroundColor Green; Write-Host ('    ' + $shortcutPath) -ForegroundColor Cyan"
+if not exist "%~dp0STEM_Robotic_Edu.exe" (
+    if exist "%~dp0desktop_launcher\Build_App_Exe.bat" (
+        echo [*] Dang bien dich STEM_Robotic_Edu.exe...
+        call "%~dp0desktop_launcher\Build_App_Exe.bat"
+    )
+)
+
+if not exist "%~dp0STEM_Robotic_Edu.exe" (
+    echo [LOI] Khong tim thay STEM_Robotic_Edu.exe!
+    pause
+    exit /b 1
+)
+
+echo [*] Dang dua file STEM_Robotic_Edu.exe ra man hinh Desktop...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$projDir = ('%~dp0').TrimEnd('\'); $stateDir = Join-Path $env:LOCALAPPDATA 'STEM_Robotic_Edu_App'; New-Item -ItemType Directory -Force -Path $stateDir | Out-Null; Set-Content -Path (Join-Path $stateDir 'project_path.txt') -Value $projDir -Encoding UTF8; $desktop = [Environment]::GetFolderPath('Desktop'); $exeSrc = Join-Path $projDir 'STEM_Robotic_Edu.exe'; $exeDst = Join-Path $desktop 'STEM_Robotic_Edu.exe'; Copy-Item -Path $exeSrc -Destination $exeDst -Force; Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class ShellUtil { [DllImport(\"shell32.dll\")] public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2); }'; [ShellUtil]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero); Write-Host '[OK] DA TAO UNG DUNG DESKTOP (.EXE) THANH CONG:' -ForegroundColor Green; Write-Host ('    ' + $exeDst) -ForegroundColor Cyan"
 
 echo.
-echo Hoan tat! Ban co the ra man hinh Desktop va nhap dup vao "STEM Robotic Edu" de bat dau.
+echo Hoan tat! Ban co the ra man hinh Desktop va nhap dup vao "STEM_Robotic_Edu.exe" de mo app.
 echo.
+if /i "%~1"=="--no-pause" exit /b 0
 pause

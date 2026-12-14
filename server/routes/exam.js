@@ -5,6 +5,7 @@ const path = require('path');
 const axios = require('axios');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, isTeacherOrAdmin } = require('../middleware/authMiddleware');
+const realtimeBus = require('../services/realtimeBus');
 const {
   lamTron2ChuSo,
   DEFAULT_TIME_LIMIT_MS,
@@ -292,6 +293,7 @@ const handleTeacherCreateExam = async (req, res) => {
       `);
 
     const created = ins.recordset[0];
+    realtimeBus.broadcast('exams_updated', { maBaiThi: created.MaBaiThi, trangThai: created.TrangThai });
     return res.status(201).json({
       success: true,
       message: `Đã tạo kỳ thi "${created.TenBaiThi}" (${created.TrangThai}) thành công!`,
@@ -330,6 +332,7 @@ const handleUpdateExamStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy kỳ thi.' });
     }
 
+    realtimeBus.broadcast('exams_updated', { maBaiThi: id, trangThai });
     return res.json({
       success: true,
       message: `Đã chuyển trạng thái kỳ thi #${id} sang "${trangThai}".`,
@@ -426,6 +429,7 @@ router.post('/teacher/submissions/:id/reopen', isTeacherOrAdmin, async (req, res
         WHERE MaBaiNop = @maBaiNop
       `);
 
+    realtimeBus.broadcast('exams_updated', { maBaiNop, action: 'reopen' });
     return res.json({
       success: true,
       maBaiNop,
@@ -508,6 +512,7 @@ router.post('/start', isLoggedIn, async (req, res) => {
     }
 
     const maxSwLimit = examInfo.SoLanChuyenTab || 3;
+    realtimeBus.broadcast('exams_updated', { maBaiThi, action: 'start' });
     return res.json({
       success: true,
       submission,
@@ -577,6 +582,7 @@ router.post('/tab-switch', isLoggedIn, async (req, res) => {
           WHERE MaBaiNop = @maBaiNop
         `);
 
+      realtimeBus.broadcast('exams_updated', { maBaiNop, action: 'locked' });
       return res.json({
         success: true,
         locked: true,
@@ -806,6 +812,7 @@ ${logLoi}`;
         `);
     }
 
+    realtimeBus.broadcast('exams_updated', { maBaiNop, action: 'submit', isAutoLock });
     return res.json({
       success: true,
       message: isAutoLock

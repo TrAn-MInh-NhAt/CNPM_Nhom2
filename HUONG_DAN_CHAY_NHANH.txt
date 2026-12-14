@@ -1,0 +1,43 @@
+================================================================================
+   HỆ THỐNG HỌC TẬP STEM ROBOTIC CẤP TRUNG HỌC — NHÓM 2 (23SPT)
+   HƯỚNG DẪN CHẠY NHANH (1-CLICK PLUG & PLAY TRÊN WINDOWS 10/11)
+================================================================================
+
+1. YÊU CẦU PHẦN MỀM TRÊN MÁY TÍNH (CHỈ CẦN CÓ SẴN):
+   - Windows 10 hoặc Windows 11
+   - Node.js >= 18 LTS: https://nodejs.org/
+   - Python >= 3.10 (khi cài tích chọn "Add Python to PATH"): https://www.python.org/downloads/
+   - Microsoft SQL Server (SQLEXPRESS / Developer / Standard / LocalDB đang chạy)
+
+2. CÁCH MỞ & SỬ DỤNG NGAY (KHÔNG CẦN CẤU HÌNH THỦ CÔNG):
+   - Bước 1: Giải nén toàn bộ thư mục gói phần mềm ra ổ đĩa (ví dụ: D:\STEM_Robotic_CNPM_Nhom2).
+   - Bước 2: Nhấp đúp trực tiếp tệp "Start_STEM_Robotic.bat".
+     * Ở lần mở đầu tiên, hệ thống sẽ TỰ ĐỘNG:
+       + Dò tìm SQL Server trên máy và tạo tệp ".env".
+       + Cài đặt thư viện Node.js (server\) và Python (judge_engine\venv).
+       + Khởi tạo Cơ sở dữ liệu "STEM_RoboticDB" và nạp toàn bộ dữ liệu mẫu.
+     * Sau đó tự động khởi chạy Máy chấm (Port 5000), Web Server (Port 3005),
+       tạo Link Public truy cập từ xa (Cloudflare / localhost.run / serveo.net)
+       và tự mở trình duyệt tại địa chỉ: http://localhost:3005
+
+3. TÀI KHOẢN ĐĂNG NHẬP MẪU (MẬT KHẨU CHUNG: 123456):
+   - Admin (Quản trị):  admin@stemrobotic.edu.vn
+   - Giáo viên (GVCN):  vuthitra@stem.edu.vn
+   - Học sinh lớp 10/1:
+     + hs.minhnhat@stemrobotic.edu.vn   (Trần Minh Nhật)
+     + hs.kyhai@stemrobotic.edu.vn      (Phạm Kỳ Hải)
+     + hokhanhquynh@stem.edu.vn         (Hồ Khánh Quỳnh)
+     + phamthimyle@stem.edu.vn          (Phạm Thị Mỹ Lệ)
+     + nguyenthuhuyen@stem.edu.vn       (Nguyễn Thu Huyền)
+     + nguyenphuhung@stem.edu.vn        (Nguyễn Phú Hưng)
+
+4. MẸO XỬ LÝ NHANH:
+   - Nếu SQL Server dùng tài khoản SQL (ví dụ user "sa") thay vì Windows Auth:
+     Mở tệp ".env" (được tạo sau lần chạy đầu), đặt:
+       DB_TRUSTED_CONNECTION=false
+       DB_USER=sa
+       DB_PASSWORD=mat_khau_cua_ban
+     Rồi chạy lại "Cai_Dat_He_Thong.bat" hoặc "Start_STEM_Robotic.bat".
+   - Tạo biểu tượng ngoài màn hình Desktop: nhấp đúp "Tao_Icon_Desktop.bat".
+   - Chạy kiểm thử tự động Unit Test chấm điểm: mở terminal tại thư mục gốc và gõ "npm test".
+   - Khi dùng xong: nhấn phím [ENTER] hoặc đóng cửa sổ điều khiển [X] để hệ thống tự giải phóng sạch Port 3005 & 5000.

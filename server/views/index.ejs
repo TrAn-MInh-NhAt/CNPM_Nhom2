@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>STEM Robotic | Học Viện Sáng Tạo Premium</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+    <link rel="shortcut icon" type="image/x-icon" href="/public/favicon.ico?v=3">
+    <link rel="apple-touch-icon" sizes="192x192" href="/public/app-icon-192.png?v=3">
+    <link rel="manifest" href="/public/manifest.json?v=3">
     <link rel="stylesheet" href="/css/theme.css">
     <style>
       .hero-bento-cta {
@@ -57,6 +61,7 @@
             <ul class="nav-links">
                 <li><a href="#courses" class="nav-link">Lộ Trình Đào Tạo</a></li>
                 <li><a href="#leaderboard" class="nav-link">Bảng Xếp Hạng</a></li>
+                <li><a href="/community" class="nav-link">Cộng Đồng &amp; Vinh Danh</a></li>
                 <% if (user) { %>
                     <li>
                         <a href="/profile" class="nav-link" style="display: flex; align-items: center; gap: 6px; font-weight: 700;">
@@ -600,6 +605,11 @@
                         <div style="font-size: 0.8rem; color: var(--c-text-dim); margin-top: 2px;">
                             Tác giả: Trần Minh Nhật (10/1) · GV thẩm định: TS. Vũ Thị Trà
                         </div>
+                        <div style="margin-top: 14px;">
+                            <a href="/community" class="btn btn-secondary btn-sm" style="width: 100%; text-align: center;">
+                                Khám Phá Thêm Video Wall of Fame ↗
+                            </a>
+                        </div>
                     </div>
                 </div>
                 
@@ -846,6 +856,8 @@
                     </div>
                     <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem;">
                         <li><a href="#leaderboard" style="color: #94A3B8;">Bảng Xếp Hạng Thành Tích Lớp Học</a></li>
+                        <li><a href="/community#wallOfFameSection" style="color: #94A3B8;">Bảng Vinh Danh Dự Án Xuất Sắc</a></li>
+                        <li><a href="/community#forumSection" style="color: #94A3B8;">Diễn Đàn Trao Đổi Kỹ Thuật</a></li>
                         <li><a href="#courses" style="color: #94A3B8;">Thư Viện Lộ Trình &amp; Học Liệu Số</a></li>
                         <li><a href="javascript:void(0)" style="color: #94A3B8;">FastAPI Judge Engine Cô Lập</a></li>
                         <li><a href="javascript:void(0)" style="color: #94A3B8;">7 Luồng Vận Hành Tự Động</a></li>
