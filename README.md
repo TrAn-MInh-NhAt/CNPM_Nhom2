@@ -14,12 +14,12 @@
 
 | STT | Họ và tên | Lớp | Vai trò / Nhiệm vụ chính | Tỷ lệ đóng góp |
 | :-: | :--- | :---: | :--- | :-: |
-| 1 | **Phạm Kỳ Hải** | 23SPT | Phân tích kiến trúc hệ thống, Thiết kế CSDL & Kiểm thử | 17% |
-| 2 | **Trần Minh Nhật** | 23SPT | Trưởng nhóm, Phát triển Backend API & Luồng nghiệp vụ | 17% |
-| 3 | **Hồ Khánh Quỳnh** | 23SPT | Đặc tả yêu cầu (SRS), Quản lý Học liệu & Dự án | 17% |
-| 4 | **Phạm Thị Mỹ Lệ** | 23SPT | Thiết kế giao diện UI/UX, Lộ trình học tập & Hồ sơ | 17% |
-| 5 | **Nguyễn Thu Huyền** | 23SPT | Xử lý bài nộp, Phòng thi trực tuyến & Báo cáo | 16% |
-| 6 | **Nguyễn Phú Hưng** | 23SPT | Tích hợp Judge Engine, Hỗ trợ kỹ thuật & Tài liệu | 16% |
+| 1 | **Phạm Kỳ Hải** | 23SPT | - **Trưởng nhóm**, phân tích kiến trúc hệ thống, thiết kế CSDL & kiểm thử.<br>- Lập trình và lắp ráp mô hình của các bài học STEM.<br>- Thiết kế hệ thống và giao diện. | **18,5%** |
+| 2 | **Trần Minh Nhật** | 23SPT | - Phát triển Backend API & các luồng nghiệp vụ hệ thống.<br>- Lập trình và lắp ráp mô hình của các bài học STEM.<br>- Thiết kế hệ thống và giao diện. | **18,5%** |
+| 3 | **Hồ Khánh Quỳnh** | 23SPT | - Đặc tả yêu cầu (SRS), quản lý Học liệu & Dự án.<br>- Chụp ảnh, quay video, biên soạn tài liệu hướng dẫn chi tiết các bài học STEM.<br>- Làm slide thuyết trình và viết báo cáo. | **16%** |
+| 4 | **Phạm Thị Mỹ Lệ** | 23SPT | - Thiết kế giao diện UI/UX, lộ trình học tập & hồ sơ cá nhân.<br>- Chụp ảnh, quay video, biên soạn tài liệu hướng dẫn chi tiết các bài học STEM.<br>- Làm slide thuyết trình và viết báo cáo. | **16%** |
+| 5 | **Nguyễn Thu Huyền** | 23SPT | - Xử lý bài nộp, phòng thi trực tuyến & báo cáo thống kê.<br>- Chụp ảnh, quay video, biên soạn tài liệu hướng dẫn chi tiết các bài học STEM.<br>- Làm slide thuyết trình và viết báo cáo. | **16%** |
+| 6 | **Nguyễn Phú Hưng** | 23SPT | - Tích hợp Judge Engine (máy chấm tự động), hỗ trợ kỹ thuật & tài liệu.<br>- Lập trình và lắp ráp mô hình của các bài học STEM.<br>- Chụp ảnh, quay video, biên soạn tài liệu hướng dẫn chi tiết các bài học STEM. | **15%** |
 | | **Tổng cộng** | | **06 thành viên** | **100%** |
 
 ## 3. Kiến trúc Hệ thống (6 Phân hệ — 11 Nhóm chức năng — 25 Mô-đun)
@@ -41,7 +41,12 @@ Hệ thống tập trung trọn vẹn vào **25 mô-đun nghiệp vụ cốt lõ
 
 ## 4. Cài đặt & Khởi chạy Nhanh (1-Click trên Windows)
 
-### Cách 1: Cài đặt & Chạy tự động 1-Click (Khuyến nghị)
+### Cách 1: Khởi chạy trực tiếp dạng Ứng dụng PC (`.exe` — Khuyến nghị)
+1. Nhấp đúp tệp [`STEM_Robotic_Edu.exe`](./STEM_Robotic_Edu.exe) để tự động khởi động ngầm Judge Engine (`:5000`), Web Server (`:3005`) và mở giao diện ứng dụng toàn màn hình (`F11` bật/tắt toàn màn hình, `Alt + F4` để thoát).
+2. Hệ thống hỗ trợ tự động kết nối SQL Server hoặc dự phòng sang CSDL nhúng SQLite ([`data/stem_robotic.db`](./data/stem_robotic.db)) khi máy chưa cài SQL Server.
+3. Để đưa biểu tượng ứng dụng `.exe` ra Desktop, nhấp đúp [`Tao_Icon_Desktop.bat`](./Tao_Icon_Desktop.bat).
+
+### Cách 2: Cài đặt & Chạy tự động 1-Click bằng Script `.bat`
 1. Nhấp đúp tệp [`Cai_Dat_He_Thong.bat`](./Cai_Dat_He_Thong.bat) để tự động:
    - Tạo tệp `.env` (`PORT=3005`, `DB_NAME=STEM_RoboticDB`, `DB_SERVER=localhost\SQLEXPRESS`).
    - Cài đặt thư viện Node.js (`server/`) và môi trường ảo Python (`judge_engine/venv`).
@@ -49,7 +54,7 @@ Hệ thống tập trung trọn vẹn vào **25 mô-đun nghiệp vụ cốt lõ
 2. Nhấp đúp tệp [`Start_STEM_Robotic.bat`](./Start_STEM_Robotic.bat) để khởi chạy đồng thời Judge Engine (`:5000`) và Web Server (`:3005`).
 3. Mở trình duyệt truy cập: `http://localhost:3005`
 
-### Cách 2: Cài đặt thủ công qua dòng lệnh
+### Cách 3: Cài đặt thủ công qua dòng lệnh
 1. Chạy [`database_schema.sql`](./database_schema.sql) trên SQL Server (`STEM_RoboticDB`).
 2. Sao chép `.env.example` thành `.env` và kiểm tra thông số kết nối (`PORT=3005`, `DB_NAME=STEM_RoboticDB`).
 3. Cài đặt và khởi chạy:
@@ -67,4 +72,4 @@ Bộ kiểm thử dịch vụ chấm điểm tự động ([`src/services/codeSu
 npm test
 ```
 
-Kết quả kỳ vọng: **10/10 test cases PASS** (`UT-01` → `UT-10`).
+Kết quả kỳ vọng: **14/14 test cases PASS** (`UT-01` → `UT-14`).

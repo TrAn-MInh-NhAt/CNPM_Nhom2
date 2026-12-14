@@ -191,32 +191,30 @@ namespace StemRoboticEduLauncher
         {
             string projectDir = ResolveProjectDirectory(false);
             string browserPath = FindAppBrowserPath();
-            string nodePath = FindExecutable("node.exe", new string[] {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "nodejs", "node.exe")
-            });
-            string pythonPath = null;
-            if (!string.IsNullOrEmpty(projectDir))
-            {
-                string venvPy = Path.Combine(projectDir, "judge_engine", "venv", "Scripts", "python.exe");
-                if (File.Exists(venvPy))
-                {
-                    pythonPath = venvPy;
-                }
-            }
-            if (string.IsNullOrEmpty(pythonPath))
-            {
-                pythonPath = FindExecutable("python.exe", new string[0]);
-            }
+            string bundledNode = !string.IsNullOrEmpty(projectDir) ? Path.Combine(projectDir, "runtime", "node", "node.exe") : null;
+            string bundledPy = !string.IsNullOrEmpty(projectDir) ? Path.Combine(projectDir, "runtime", "python", "python.exe") : null;
+            string sqliteDb = !string.IsNullOrEmpty(projectDir) ? Path.Combine(projectDir, "data", "stem_robotic.db") : null;
+
+            bool hasBundledNode = (!string.IsNullOrEmpty(bundledNode) && File.Exists(bundledNode));
+            bool hasBundledPy = (!string.IsNullOrEmpty(bundledPy) && File.Exists(bundledPy));
+            bool hasSqliteDb = (!string.IsNullOrEmpty(sqliteDb) && File.Exists(sqliteDb));
+
+            string nodePath = FindPortableOrSystemNode(projectDir);
+            string pythonPath = FindPortableOrSystemPython(projectDir);
 
             string avatarIcoPath = !string.IsNullOrEmpty(projectDir) ? Path.Combine(projectDir, "avatar.ico") : null;
             bool avatarIcoExists = (!string.IsNullOrEmpty(avatarIcoPath) && File.Exists(avatarIcoPath));
+            string runtimeMode = (hasBundledNode && hasBundledPy && hasSqliteDb) ? "Portable" : "System";
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("STEM_Robotic_Edu Diagnostic Check");
             sb.AppendLine("Timestamp: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             sb.AppendLine("ExecutablePath: " + Application.ExecutablePath);
             sb.AppendLine("ProjectDir: " + (projectDir ?? "<NOT_FOUND>"));
+            sb.AppendLine("RuntimeMode: " + runtimeMode);
+            sb.AppendLine("BundledNodeFound: " + hasBundledNode);
+            sb.AppendLine("BundledPythonFound: " + hasBundledPy);
+            sb.AppendLine("SqliteDbFound: " + hasSqliteDb);
             sb.AppendLine("AvatarIcoFound: " + avatarIcoExists + (avatarIcoExists ? (" (" + avatarIcoPath + ")") : ""));
             sb.AppendLine("BrowserPath: " + (browserPath ?? "<NOT_FOUND>"));
             sb.AppendLine("NodeFound: " + (!string.IsNullOrEmpty(nodePath) ? nodePath : "<NOT_FOUND>"));
@@ -347,8 +345,31 @@ namespace StemRoboticEduLauncher
             string envFile = Path.Combine(projectDir, ".env");
             string nodeModulesDir = Path.Combine(projectDir, "server", "node_modules");
             string venvPython = Path.Combine(projectDir, "judge_engine", "venv", "Scripts", "python.exe");
+            string bundledNode = Path.Combine(projectDir, "runtime", "node", "node.exe");
+            string bundledPy = Path.Combine(projectDir, "runtime", "python", "python.exe");
+            string sqliteDb = Path.Combine(projectDir, "data", "stem_robotic.db");
 
-            if (File.Exists(envFile) && Directory.Exists(nodeModulesDir) && File.Exists(venvPython))
+            bool isPortablePackage = File.Exists(bundledNode) && Directory.Exists(nodeModulesDir) && File.Exists(sqliteDb);
+            if (isPortablePackage)
+            {
+                if (!File.Exists(envFile))
+                {
+                    try
+                    {
+                        string portableEnv =
+                            "PORT=3005\r\n" +
+                            "DB_ENGINE=sqlite\r\n" +
+                            "SESSION_SECRET=stem-robotic-portable-secret-2026\r\n" +
+                            "JUDGE_API_URL=http://127.0.0.1:5000\r\n";
+                        File.WriteAllText(envFile, portableEnv, new UTF8Encoding(false));
+                    }
+                    catch { }
+                }
+                return true;
+            }
+
+            bool hasPythonEnv = File.Exists(venvPython) || File.Exists(bundledPy);
+            if (File.Exists(envFile) && Directory.Exists(nodeModulesDir) && hasPythonEnv)
             {
                 return true;
             }
@@ -386,6 +407,40 @@ namespace StemRoboticEduLauncher
             return false;
         }
 
+        private static string FindPortableOrSystemNode(string projectDir)
+        {
+            if (!string.IsNullOrEmpty(projectDir))
+            {
+                string bundled = Path.Combine(projectDir, "runtime", "node", "node.exe");
+                if (File.Exists(bundled))
+                {
+                    return bundled;
+                }
+            }
+            return FindExecutable("node.exe", new string[] {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "nodejs", "node.exe")
+            });
+        }
+
+        private static string FindPortableOrSystemPython(string projectDir)
+        {
+            if (!string.IsNullOrEmpty(projectDir))
+            {
+                string bundled = Path.Combine(projectDir, "runtime", "python", "python.exe");
+                if (File.Exists(bundled))
+                {
+                    return bundled;
+                }
+                string venvPy = Path.Combine(projectDir, "judge_engine", "venv", "Scripts", "python.exe");
+                if (File.Exists(venvPy))
+                {
+                    return venvPy;
+                }
+            }
+            return FindExecutable("python.exe", new string[0]);
+        }
+
         private static bool StartBackendServices(string projectDir, SplashForm splash, out string errorMsg)
         {
             errorMsg = null;
@@ -397,11 +452,7 @@ namespace StemRoboticEduLauncher
                 string mainPy = Path.Combine(judgeDir, "main.py");
                 if (File.Exists(mainPy))
                 {
-                    string pyExe = Path.Combine(judgeDir, "venv", "Scripts", "python.exe");
-                    if (!File.Exists(pyExe))
-                    {
-                        pyExe = FindExecutable("python.exe", new string[0]);
-                    }
+                    string pyExe = FindPortableOrSystemPython(projectDir);
                     if (!string.IsNullOrEmpty(pyExe))
                     {
                         string judgeLog = Path.Combine(Path.GetTempPath(), "stem_app_judge.log");
@@ -423,10 +474,7 @@ namespace StemRoboticEduLauncher
             splash.UpdateStatus("[2/3] Dang khoi dong Web Server Node.js (Cong 3005)...", 58);
             if (!IsPortListening("127.0.0.1", WEB_PORT))
             {
-                string nodeExe = FindExecutable("node.exe", new string[] {
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe"),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "nodejs", "node.exe")
-                });
+                string nodeExe = FindPortableOrSystemNode(projectDir);
                 if (string.IsNullOrEmpty(nodeExe))
                 {
                     errorMsg = "Khong tim thay Node.js tren may tinh.";
@@ -479,6 +527,7 @@ namespace StemRoboticEduLauncher
                 psi.RedirectStandardError = true;
                 psi.StandardOutputEncoding = Encoding.UTF8;
                 psi.StandardErrorEncoding = Encoding.UTF8;
+                psi.EnvironmentVariables["NODE_NO_WARNINGS"] = "1";
 
                 File.WriteAllText(logPath, "", Encoding.UTF8);
                 object logLock = new object();

@@ -149,7 +149,7 @@ async function ensureVideoDeadlineSchema(pool) {
     const pool = await connectDB();
     await ensureVideoDeadlineSchema(pool);
     await ensureUserActivitySchema(pool);
-    console.log('✅ Kết nối SQL Server thành công!');
+    console.log(pool.isSqlite ? '✅ Kết nối CSDL SQLite Portable thành công!' : '✅ Kết nối SQL Server thành công!');
 
     // Tự động quét & nhắc nhở học sinh quá 7 ngày chưa làm bài (sau 3 giây và định kỳ mỗi 6 giờ)
     const runScheduledReminderSweep = async () => {
