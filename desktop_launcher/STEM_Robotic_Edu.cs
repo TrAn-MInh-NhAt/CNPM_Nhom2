@@ -38,6 +38,9 @@ namespace StemRoboticEduLauncher
         [DllImport("user32.dll")]
         public static extern bool IsWindowVisible(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        public static extern bool IsWindow(IntPtr hWnd);
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
@@ -71,6 +74,7 @@ namespace StemRoboticEduLauncher
         private static bool startedJudgeByUs = false;
         private static bool startedWebByUs = false;
         private static string currentProjectDir = null;
+        private static IntPtr trackedAppHwnd = IntPtr.Zero;
 
         private static string AppStateDir
         {
@@ -887,6 +891,7 @@ namespace StemRoboticEduLauncher
 
                     if (foundHwnd != IntPtr.Zero)
                     {
+                        trackedAppHwnd = foundHwnd;
                         ApplyIconAndFocus(foundHwnd, smallIcon, bigIcon, !fullscreen);
                         Thread.Sleep(1500);
                         ApplyIconAndFocus(foundHwnd, smallIcon, bigIcon, false);
@@ -979,25 +984,26 @@ namespace StemRoboticEduLauncher
             ContextMenu menu = new ContextMenu();
             MenuItem openFullscreenItem = new MenuItem("Mo cua so Toan man hinh (F11)", delegate (object s, EventArgs e)
             {
-                if (trackedBrowser == null || trackedBrowser.HasExited)
+                if (trackedAppHwnd != IntPtr.Zero && NativeWin32.IsWindow(trackedAppHwnd))
                 {
-                    trackedBrowser = LaunchAppBrowser(true);
+                    NativeWin32.SetForegroundWindow(trackedAppHwnd);
+                    return;
+                }
+                IntPtr existing = FindAppBrowserWindow(0);
+                if (existing != IntPtr.Zero)
+                {
+                    trackedAppHwnd = existing;
+                    NativeWin32.SetForegroundWindow(existing);
                 }
                 else
                 {
-                    IntPtr hwnd = FindAppBrowserWindow((uint)trackedBrowser.Id);
-                    if (hwnd != IntPtr.Zero)
-                    {
-                        NativeWin32.SetForegroundWindow(hwnd);
-                    }
-                    else
-                    {
-                        trackedBrowser = LaunchAppBrowser(true);
-                    }
+                    trackedAppHwnd = IntPtr.Zero;
+                    trackedBrowser = LaunchAppBrowser(true);
                 }
             });
             MenuItem openWindowItem = new MenuItem("Mo cua so Thuong (Toi da)", delegate (object s, EventArgs e)
             {
+                trackedAppHwnd = IntPtr.Zero;
                 trackedBrowser = LaunchAppBrowser(false);
             });
             MenuItem openBrowserItem = new MenuItem("Mo tren trinh duyet thuong", delegate (object s, EventArgs e)
@@ -1022,24 +1028,43 @@ namespace StemRoboticEduLauncher
                 openFullscreenItem.PerformClick();
             };
 
+            // Chi tu dong tat Server khi cua so App THUC SU da mo va nguoi dung da dong cua so do (tranh loi Edge launcher thoat som gay "Failed to fetch")
             System.Windows.Forms.Timer watchTimer = new System.Windows.Forms.Timer();
-            watchTimer.Interval = 1200;
-            bool hadBrowserProc = (trackedBrowser != null);
+            watchTimer.Interval = 1500;
+            bool everSawWindow = false;
+            int missingWindowTicks = 0;
             watchTimer.Tick += delegate (object s, EventArgs e)
             {
-                if (hadBrowserProc && trackedBrowser != null)
+                try
                 {
-                    try
+                    if (trackedAppHwnd != IntPtr.Zero && NativeWin32.IsWindow(trackedAppHwnd))
                     {
-                        if (trackedBrowser.HasExited)
+                        everSawWindow = true;
+                        missingWindowTicks = 0;
+                        return;
+                    }
+
+                    IntPtr liveHwnd = FindAppBrowserWindow(0);
+                    if (liveHwnd != IntPtr.Zero)
+                    {
+                        trackedAppHwnd = liveHwnd;
+                        everSawWindow = true;
+                        missingWindowTicks = 0;
+                        return;
+                    }
+
+                    if (everSawWindow)
+                    {
+                        missingWindowTicks += 1;
+                        if (missingWindowTicks >= 3)
                         {
                             watchTimer.Stop();
                             trayIcon.Visible = false;
                             Application.ExitThread();
                         }
                     }
-                    catch { }
                 }
+                catch { }
             };
             watchTimer.Start();
 
