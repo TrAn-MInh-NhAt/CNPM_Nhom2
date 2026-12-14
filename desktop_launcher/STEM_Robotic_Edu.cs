@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
+using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -60,6 +63,8 @@ namespace StemRoboticEduLauncher
         private const int JUDGE_PORT = 5000;
         private const string APP_URL = "http://localhost:3005";
         private const string ICON_VERSION = "avatar_ico_v3";
+        private const string PORTABLE_NODE_URL = "https://nodejs.org/dist/v24.14.1/node-v24.14.1-win-x64.zip";
+        private const string PORTABLE_NODE_FOLDER = "node-v24.14.1-win-x64";
 
         private static Process judgeProc = null;
         private static Process webProc = null;
@@ -343,14 +348,10 @@ namespace StemRoboticEduLauncher
         private static bool EnsureFirstRunSetup(string projectDir)
         {
             string envFile = Path.Combine(projectDir, ".env");
-            string nodeModulesDir = Path.Combine(projectDir, "server", "node_modules");
-            string venvPython = Path.Combine(projectDir, "judge_engine", "venv", "Scripts", "python.exe");
-            string bundledNode = Path.Combine(projectDir, "runtime", "node", "node.exe");
-            string bundledPy = Path.Combine(projectDir, "runtime", "python", "python.exe");
             string sqliteDb = Path.Combine(projectDir, "data", "stem_robotic.db");
 
-            bool isPortablePackage = File.Exists(bundledNode) && Directory.Exists(nodeModulesDir) && File.Exists(sqliteDb);
-            if (isPortablePackage)
+            // Neu co CSDL SQLite nhung (tai tu GitHub hoac ban Portable), tu dong tao .env va bootstrap ngam trong Splash Screen (khong hoi nguoi dung)
+            if (File.Exists(sqliteDb))
             {
                 if (!File.Exists(envFile))
                 {
@@ -368,6 +369,9 @@ namespace StemRoboticEduLauncher
                 return true;
             }
 
+            string nodeModulesDir = Path.Combine(projectDir, "server", "node_modules");
+            string venvPython = Path.Combine(projectDir, "judge_engine", "venv", "Scripts", "python.exe");
+            string bundledPy = Path.Combine(projectDir, "runtime", "python", "python.exe");
             bool hasPythonEnv = File.Exists(venvPython) || File.Exists(bundledPy);
             if (File.Exists(envFile) && Directory.Exists(nodeModulesDir) && hasPythonEnv)
             {
@@ -405,6 +409,220 @@ namespace StemRoboticEduLauncher
                 return setupProc.ExitCode == 0;
             }
             return false;
+        }
+
+        private static int GetNodeMajorVersion(string nodeExe)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = nodeExe;
+                psi.Arguments = "-v";
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                using (Process p = Process.Start(psi))
+                {
+                    if (p == null) return 0;
+                    string outText = p.StandardOutput.ReadToEnd().Trim();
+                    p.WaitForExit(3000);
+                    if (outText.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+                    {
+                        outText = outText.Substring(1);
+                    }
+                    int dot = outText.IndexOf('.');
+                    string majorStr = (dot > 0) ? outText.Substring(0, dot) : outText;
+                    int major = 0;
+                    if (int.TryParse(majorStr, out major))
+                    {
+                        return major;
+                    }
+                }
+            }
+            catch { }
+            return 0;
+        }
+
+        private static string EnsureNodeRuntime(string projectDir, SplashForm splash, out string errorMsg)
+        {
+            errorMsg = null;
+            string bundled = Path.Combine(projectDir, "runtime", "node", "node.exe");
+            if (File.Exists(bundled))
+            {
+                return bundled;
+            }
+
+            string sysNode = FindExecutable("node.exe", new string[] {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "nodejs", "node.exe")
+            });
+            if (!string.IsNullOrEmpty(sysNode) && GetNodeMajorVersion(sysNode) >= 22)
+            {
+                return sysNode;
+            }
+
+            // Tu dong tai ban Node.js di dong (khong can cai dat, khong can quyen Admin)
+            string runtimeDir = Path.Combine(projectDir, "runtime");
+            string tmpExtractDir = Path.Combine(runtimeDir, "_tmp_node");
+            string targetNodeDir = Path.Combine(runtimeDir, "node");
+            string zipPath = Path.Combine(Path.GetTempPath(), "stem_node_v24_portable.zip");
+
+            try
+            {
+                Directory.CreateDirectory(runtimeDir);
+                if (File.Exists(zipPath)) File.Delete(zipPath);
+                if (Directory.Exists(tmpExtractDir)) Directory.Delete(tmpExtractDir, true);
+
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                splash.UpdateStatus("Lan chay dau: Dang tai moi truong Node.js di dong (35MB)...", 12);
+
+                Exception downloadErr = null;
+                using (ManualResetEvent doneEvent = new ManualResetEvent(false))
+                using (WebClient wc = new WebClient())
+                {
+                    wc.Headers.Add("User-Agent", "STEM-Robotic-Edu-Launcher/2.0");
+                    wc.DownloadProgressChanged += delegate (object s, DownloadProgressChangedEventArgs e)
+                    {
+                        int pct = 12 + (int)(e.ProgressPercentage * 0.25);
+                        splash.UpdateStatus(
+                            string.Format("Lan chay dau: Dang tai Node.js di dong... ({0}%)", e.ProgressPercentage),
+                            pct
+                        );
+                    };
+                    wc.DownloadFileCompleted += delegate (object s, AsyncCompletedEventArgs e)
+                    {
+                        if (e.Error != null) downloadErr = e.Error;
+                        doneEvent.Set();
+                    };
+                    wc.DownloadFileAsync(new Uri(PORTABLE_NODE_URL), zipPath);
+                    doneEvent.WaitOne();
+                }
+
+                if (downloadErr != null)
+                {
+                    throw downloadErr;
+                }
+
+                splash.UpdateStatus("Lan chay dau: Dang giai nen Node.js di dong...", 40);
+                ZipFile.ExtractToDirectory(zipPath, tmpExtractDir);
+
+                string extractedInner = Path.Combine(tmpExtractDir, PORTABLE_NODE_FOLDER);
+                if (!Directory.Exists(extractedInner))
+                {
+                    string[] dirs = Directory.GetDirectories(tmpExtractDir);
+                    if (dirs.Length > 0) extractedInner = dirs[0];
+                }
+
+                if (Directory.Exists(targetNodeDir))
+                {
+                    Directory.Delete(targetNodeDir, true);
+                }
+                Directory.Move(extractedInner, targetNodeDir);
+
+                try { File.Delete(zipPath); } catch { }
+                try { if (Directory.Exists(tmpExtractDir)) Directory.Delete(tmpExtractDir, true); } catch { }
+
+                if (File.Exists(bundled))
+                {
+                    return bundled;
+                }
+                errorMsg = "Giai nen Node.js di dong nhung khong tim thay runtime\\node\\node.exe.";
+                return null;
+            }
+            catch (Exception ex)
+            {
+                errorMsg = "Khong the tu dong tai Node.js di dong (vui long kiem tra ket noi Internet lan chay dau).\nChi tiet: " + ex.Message;
+                return null;
+            }
+        }
+
+        private static bool EnsureServerDependencies(string projectDir, string nodeExe, SplashForm splash, out string errorMsg)
+        {
+            errorMsg = null;
+            string expressPkg = Path.Combine(projectDir, "server", "node_modules", "express", "package.json");
+            if (File.Exists(expressPkg))
+            {
+                return true;
+            }
+
+            string nodeDir = Path.GetDirectoryName(nodeExe);
+            string npmCmd = Path.Combine(nodeDir, "npm.cmd");
+            if (!File.Exists(npmCmd))
+            {
+                npmCmd = FindExecutable("npm.cmd", new string[0]);
+            }
+            if (string.IsNullOrEmpty(npmCmd))
+            {
+                errorMsg = "Khong tim thay npm.cmd de cai dat thu vien server.";
+                return false;
+            }
+
+            splash.UpdateStatus("Lan chay dau: Dang tai thu vien he thong (~15 giay)...", 46);
+            string bootLog = Path.Combine(Path.GetTempPath(), "stem_app_bootstrap.log");
+
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = "cmd.exe";
+                psi.Arguments = "/c \"\"" + npmCmd + "\" install --omit=dev --omit=optional --no-audit --no-fund\"";
+                psi.WorkingDirectory = Path.Combine(projectDir, "server");
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                psi.StandardOutputEncoding = Encoding.UTF8;
+                psi.StandardErrorEncoding = Encoding.UTF8;
+
+                string oldPath = Environment.GetEnvironmentVariable("PATH") ?? "";
+                psi.EnvironmentVariables["PATH"] = nodeDir + ";" + oldPath;
+
+                File.WriteAllText(bootLog, "", Encoding.UTF8);
+                object logLock = new object();
+
+                using (Process proc = new Process())
+                {
+                    proc.StartInfo = psi;
+                    proc.OutputDataReceived += delegate (object s, DataReceivedEventArgs e)
+                    {
+                        if (e.Data != null)
+                        {
+                            lock (logLock)
+                            {
+                                try { File.AppendAllText(bootLog, e.Data + Environment.NewLine, Encoding.UTF8); } catch { }
+                            }
+                        }
+                    };
+                    proc.ErrorDataReceived += delegate (object s, DataReceivedEventArgs e)
+                    {
+                        if (e.Data != null)
+                        {
+                            lock (logLock)
+                            {
+                                try { File.AppendAllText(bootLog, e.Data + Environment.NewLine, Encoding.UTF8); } catch { }
+                            }
+                        }
+                    };
+
+                    proc.Start();
+                    proc.BeginOutputReadLine();
+                    proc.BeginErrorReadLine();
+                    proc.WaitForExit();
+
+                    if (proc.ExitCode != 0 || !File.Exists(expressPkg))
+                    {
+                        errorMsg = "Cai dat thu vien he thong that bai (ma loi " + proc.ExitCode + ").\nLog:\n" + ReadLogTail(bootLog, 15);
+                        return false;
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMsg = "Loi cai dat thu vien he thong: " + ex.Message;
+                return false;
+            }
         }
 
         private static string FindPortableOrSystemNode(string projectDir)
@@ -445,14 +663,17 @@ namespace StemRoboticEduLauncher
         {
             errorMsg = null;
 
-            splash.UpdateStatus("[1/3] Kiem tra May cham Judge Engine (Cong 5000)...", 25);
+            splash.UpdateStatus("[1/3] Kiem tra moi truong & May cham Judge Engine...", 25);
             if (!IsPortListening("127.0.0.1", JUDGE_PORT))
             {
                 string judgeDir = Path.Combine(projectDir, "judge_engine");
                 string mainPy = Path.Combine(judgeDir, "main.py");
                 if (File.Exists(mainPy))
                 {
-                    string pyExe = FindPortableOrSystemPython(projectDir);
+                    // Chi khoi chay uvicorn khi co san runtime Python di dong hoac venv (neu khong, server.js se tu bat Built-in Judge cong 5000)
+                    string bundledPy = Path.Combine(projectDir, "runtime", "python", "python.exe");
+                    string venvPy = Path.Combine(judgeDir, "venv", "Scripts", "python.exe");
+                    string pyExe = File.Exists(bundledPy) ? bundledPy : (File.Exists(venvPy) ? venvPy : null);
                     if (!string.IsNullOrEmpty(pyExe))
                     {
                         string judgeLog = Path.Combine(Path.GetTempPath(), "stem_app_judge.log");
@@ -474,13 +695,18 @@ namespace StemRoboticEduLauncher
             splash.UpdateStatus("[2/3] Dang khoi dong Web Server Node.js (Cong 3005)...", 58);
             if (!IsPortListening("127.0.0.1", WEB_PORT))
             {
-                string nodeExe = FindPortableOrSystemNode(projectDir);
+                string nodeExe = EnsureNodeRuntime(projectDir, splash, out errorMsg);
                 if (string.IsNullOrEmpty(nodeExe))
                 {
-                    errorMsg = "Khong tim thay Node.js tren may tinh.";
                     return false;
                 }
 
+                if (!EnsureServerDependencies(projectDir, nodeExe, splash, out errorMsg))
+                {
+                    return false;
+                }
+
+                splash.UpdateStatus("[2/3] Dang khoi chay Web Server Node.js (Cong 3005)...", 64);
                 string webLog = Path.Combine(Path.GetTempPath(), "stem_app_web.log");
                 webProc = StartHiddenLoggedProcess(
                     nodeExe,

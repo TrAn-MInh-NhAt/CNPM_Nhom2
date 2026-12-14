@@ -21,7 +21,7 @@ if not exist "app_icon.ico" (
 )
 
 echo [*] Dang bien dich STEM_Robotic_Edu.exe...
-"%CSC%" /nologo /target:winexe /optimize+ /platform:anycpu /win32icon:app_icon.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.dll /out:..\STEM_Robotic_Edu.exe STEM_Robotic_Edu.cs
+"%CSC%" /nologo /target:winexe /optimize+ /platform:anycpu /win32icon:app_icon.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.dll /r:System.IO.Compression.FileSystem.dll /out:..\STEM_Robotic_Edu.exe STEM_Robotic_Edu.cs
 if errorlevel 1 (
     echo [LOI] Bien dich that bai!
     exit /b 1

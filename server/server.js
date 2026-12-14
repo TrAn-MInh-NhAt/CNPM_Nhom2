@@ -9,6 +9,7 @@ const { isLoggedIn } = require('./middleware/authMiddleware');
 const realtimeBus = require('./services/realtimeBus');
 const { ensureUserActivitySchema } = require('./services/authActivityLogger');
 const { runInactiveStudentReminderSweep } = require('./utils/inactiveReminder');
+const { startBuiltinJudgeIfNeeded } = require('./services/builtinJudge');
 
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
@@ -149,6 +150,7 @@ async function ensureVideoDeadlineSchema(pool) {
     const pool = await connectDB();
     await ensureVideoDeadlineSchema(pool);
     await ensureUserActivitySchema(pool);
+    startBuiltinJudgeIfNeeded(5000);
     console.log(pool.isSqlite ? '✅ Kết nối CSDL SQLite Portable thành công!' : '✅ Kết nối SQL Server thành công!');
 
     // Tự động quét & nhắc nhở học sinh quá 7 ngày chưa làm bài (sau 3 giây và định kỳ mỗi 6 giờ)
