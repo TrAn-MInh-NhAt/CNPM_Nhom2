@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
+const { recordLogin, recordLogout } = require('../services/authActivityLogger');
 
 function redirectByRole(res, role) {
   if (!role) return res.redirect('/');
@@ -191,6 +192,8 @@ router.post('/login', async (req, res) => {
       VaiTro: user.VaiTro
     };
 
+    await recordLogin(pool, user.MaNguoiDung, req);
+
     return redirectByRole(res, user.VaiTro);
   } catch (err) {
     console.error('Lỗi đăng nhập trang:', err.message);
@@ -362,7 +365,11 @@ router.get('/print-report', isLoggedIn, async (req, res) => {
 });
 
 // GET /logout
-router.get('/logout', (req, res) => {
+router.get('/logout', async (req, res) => {
+  const userId = req.session && req.session.user ? req.session.user.MaNguoiDung : null;
+  if (userId) {
+    await recordLogout(getPool(), userId, req);
+  }
   req.session.destroy((err) => {
     if (err) console.error('Lỗi hủy session:', err.message);
     res.clearCookie('connect.sid');

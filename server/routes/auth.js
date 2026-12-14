@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
 const realtimeBus = require('../services/realtimeBus');
+const { recordLogin } = require('../services/authActivityLogger');
 
 // POST /api/auth/register - Đăng ký & Kích hoạt tài khoản Học sinh kèm xác thực Thẻ học sinh
 router.post('/register', async (req, res) => {
@@ -170,6 +171,8 @@ router.post('/login', async (req, res) => {
       Email: user.Email,
       VaiTro: user.VaiTro
     };
+
+    await recordLogin(pool, user.MaNguoiDung, req);
 
     return res.json({
       success: true,

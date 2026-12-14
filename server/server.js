@@ -6,6 +6,7 @@ const session = require('express-session');
 const { connectDB } = require('./config/db');
 const { isLoggedIn } = require('./middleware/authMiddleware');
 const realtimeBus = require('./services/realtimeBus');
+const { ensureUserActivitySchema } = require('./services/authActivityLogger');
 
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
@@ -84,6 +85,7 @@ async function ensureVideoDeadlineSchema(pool) {
   try {
     const pool = await connectDB();
     await ensureVideoDeadlineSchema(pool);
+    await ensureUserActivitySchema(pool);
     console.log('✅ Kết nối SQL Server thành công!');
     app.listen(PORT, () => {
       console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
