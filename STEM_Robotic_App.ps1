@@ -83,13 +83,16 @@ try {
     Write-Host "==========================================================" -ForegroundColor Cyan
     Write-Host "Thu muc goc: $scriptDir" -ForegroundColor DarkGray
 
-    # Kiem tra dieu kien tien quyet (.env & node_modules)
-    if (-not (Test-Path "$scriptDir\.env") -and (Test-Path "$scriptDir\.env.example")) {
-        Copy-Item "$scriptDir\.env.example" "$scriptDir\.env" -Force
-        Write-Host "[!] Chua co .env -> Da tu dong sao chep tu .env.example." -ForegroundColor Yellow
-    }
-    if (-not (Test-Path "$scriptDir\server\node_modules")) {
-        Write-Host "[!] CANH BAO: Chua tim thay thu muc server\node_modules. Hay chay Cai_Dat_He_Thong.bat truoc!" -ForegroundColor Yellow
+    # Kiem tra dieu kien tien quyet: neu thieu .env, node_modules hoac venv thi tu dong cai dat 1-Click
+    if ((-not (Test-Path "$scriptDir\.env")) -or (-not (Test-Path "$scriptDir\server\node_modules")) -or (-not (Test-Path "$scriptDir\judge_engine\venv\Scripts\python.exe"))) {
+        Write-Host "`n[*] Phat hien lan chay dau tien hoac thieu thu vien -> Tu dong chay Cai_Dat_He_Thong.bat..." -ForegroundColor Yellow
+        & cmd.exe /c "`"$scriptDir\Cai_Dat_He_Thong.bat`" --no-pause"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "`n[LOI] Cai dat tu dong chua thanh cong. Vui long kiem tra lai Node.js / Python / SQL Server theo thong bao phia tren!" -ForegroundColor Red
+            Write-Host "Nhan [ENTER] de dong..." -ForegroundColor Yellow
+            Read-Host | Out-Null
+            return
+        }
     }
 
     # Dọn sạch cổng trước khi bật
@@ -115,10 +118,10 @@ try {
     Write-Host "[2/3] Dang bat Web Server Node.js (Port 3005)..." -ForegroundColor Gray
     $script:webProc = Start-Process -FilePath "node" -ArgumentList "server.js" -WorkingDirectory "$scriptDir\server" -RedirectStandardError $webErrLog -WindowStyle Hidden -PassThru
 
-    # Cho toi da 10 giay de 2 cong 5000 & 3005 lang nghe thuc te
+    # Cho toi da 15 giay de 2 cong 5000 & 3005 lang nghe thuc te
     $judgeReady = $false
     $webReady = $false
-    for ($w = 0; $w -lt 10; $w++) {
+    for ($w = 0; $w -lt 15; $w++) {
         $judgeReady = Test-PortListening -Port 5000
         $webReady = Test-PortListening -Port 3005
         if ($judgeReady -and $webReady) { break }

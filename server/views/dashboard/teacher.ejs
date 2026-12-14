@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Không gian Giáo viên — STEM Robotic</title>
   <link rel="stylesheet" href="/css/theme.css">
+  <script>window.__PAGE_ROLE__ = 'Giáo viên';</script>
+  <script src="/js/tab-session.js"></script>
 </head>
 <body>
   <!-- Nền Blobs lơ lửng -->
@@ -78,6 +80,36 @@
             <span>Thống kê &amp; Phân tích</span>
           </a>
         </li>
+        <!-- Cộng đồng & Vinh danh: Menu thả xuống phân hệ con -->
+        <li class="sidebar-nav-item sidebar-dropdown" id="teacherCommunityDropdown">
+          <button type="button" class="sidebar-dropdown-toggle" onclick="toggleSidebarDropdown(this)">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+              <span>Cộng đồng &amp; Vinh danh</span>
+            </div>
+            <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <ul class="sidebar-submenu">
+            <li>
+              <a href="/community#wallOfFameSection" target="_blank" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Bảng Vinh Danh</span>
+              </a>
+            </li>
+            <li>
+              <a href="/community#forumSection" target="_blank" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Diễn đàn Trao đổi</span>
+              </a>
+            </li>
+            <li>
+              <a href="/community#newPostModalBtn" target="_blank" class="sidebar-sub-link">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Đăng thảo luận mới</span>
+              </a>
+            </li>
+          </ul>
+        </li>
         <li class="sidebar-nav-item">
           <a href="/api/reports/grades-excel" target="_blank" class="sidebar-nav-link">
             <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -106,7 +138,7 @@
       </ul>
 
       <div class="sidebar-footer">
-        <a href="/logout" class="btn-sidebar-logout">
+        <a href="/logout?role=Gi%C3%A1o%20vi%C3%AAn" class="btn-sidebar-logout">
           <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           <span>Đăng xuất tài khoản</span>
         </a>
@@ -257,14 +289,20 @@
                     <strong style="color: #DC2626;">Không đạt (Fail)</strong>
                   </label>
                 </div>
-                <small style="display:block; margin-top: 6px; font-size: 0.8rem; color: var(--c-text-dim);">
-                  Khi chọn Đạt và chốt điểm, dự án tiếp theo sẽ được tự động mở khóa cho học sinh.
+                <small id="gradeThresholdHint" style="display:block; margin-top: 6px; font-size: 0.8rem; color: var(--c-text-dim);">
+                  Công thức: Tổng điểm = (Điểm Code + Điểm Video) / 2. Mốc đạt dự án: 8.0đ.
                 </small>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="tongDiem">Tổng điểm bài tập (thang điểm 10) *</label>
-                <input type="number" id="tongDiem" name="tongDiem" class="form-control" step="0.5" min="0" max="10" required>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label class="form-label" for="diemVideo">Điểm Video (thang 10) *</label>
+                  <input type="number" id="diemVideo" name="diemVideo" class="form-control" step="0.5" min="0" max="10" oninput="updateGradingFinalScore()" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="tongDiem">Tổng điểm = (Code + Video) / 2</label>
+                  <input type="number" id="tongDiem" name="tongDiem" class="form-control" step="0.01" min="0" max="10" readonly style="background: #F1F5F9; font-weight: 800; color: var(--c-primary);">
+                </div>
               </div>
 
               <div class="form-group">
@@ -357,11 +395,17 @@
                 </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label" for="thoiGianNopVideoPhut">Giới hạn thời gian nộp Video (phút — tùy chỉnh)</label>
-                <input type="number" id="thoiGianNopVideoPhut" name="thoiGianNopVideoPhut" class="form-control" min="0" step="1" value="" placeholder="Nhập số phút tùy chỉnh (vd: 5, 10, 15...) hoặc để trống = không giới hạn">
-                <small style="font-size: 0.78rem; color: var(--c-text-dim);">Để trống (hoặc 0) = không giới hạn thời gian nộp Video. Nếu nhập số phút &gt; 0, học sinh được nộp Code trước và bổ sung Video trong đúng thời gian quy định sau khi Code đạt ≥ 8.0đ.</small>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                  <label class="form-label" for="thoiGianNopVideoPhut">Giới hạn nộp Video (phút — tùy chỉnh)</label>
+                  <input type="number" id="thoiGianNopVideoPhut" name="thoiGianNopVideoPhut" class="form-control" min="0" step="1" value="" placeholder="Trống/0 = không giới hạn">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="diemDatToiThieu">Mốc điểm đạt tối thiểu (thang 10) *</label>
+                  <input type="number" id="diemDatToiThieu" name="diemDatToiThieu" class="form-control" min="0" max="10" step="0.5" value="8.0" required>
+                </div>
               </div>
+              <small style="display:block; margin-top: -10px; margin-bottom: 14px; font-size: 0.78rem; color: var(--c-text-dim);">Mốc điểm đạt áp dụng cho cả vòng Code và điểm trung bình cộng cuối cùng = (Code + Video) / 2. Nếu nhập giới hạn phút Video &gt; 0, học sinh nộp Code đạt mốc trước rồi nộp Video trong thời gian quy định.</small>
 
               <div class="form-group">
                 <label class="form-label" for="yeuCauDuAn">Yêu cầu &amp; Hướng dẫn thực hiện dự án *</label>
@@ -775,26 +819,51 @@
         </div>
       </div>
 
-      <!-- Bảng danh sách học sinh Lớp 10/1 -->
+      <!-- Bảng danh sách học sinh & Theo dõi tiến độ học tập (KTĐG.01) -->
       <section class="card" style="border: 1.5px solid rgba(11, 15, 25, 0.08);">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h3 class="card-title" style="font-size: 1.25rem; font-weight: 800;">Danh Sách Học Sinh Lớp 10/1</h3>
-            <p class="card-subtitle">Theo dõi tiến trình bài tập, điểm số trung bình và trạng thái định danh phòng Lab.</p>
+            <h3 class="card-title" style="font-size: 1.25rem; font-weight: 800;">Danh Sách &amp; Tiến Độ Học Sinh (KTĐG.01)</h3>
+            <p class="card-subtitle">Theo dõi tiến trình bài tập, điểm trung bình và tự động tô đỏ cảnh báo học sinh kẹt bài quá hạn.</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <label for="filterRosterClass" style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-main); white-space: nowrap;">Lớp:</label>
+              <select id="filterRosterClass" class="form-control" style="font-size: 0.82rem; padding: 6px 10px; min-width: 130px;" onchange="loadClassRoster()">
+                <option value="10/1">Lớp 10/1</option>
+                <option value="all">Tất cả lớp</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <label for="filterStuckDays" style="font-size: 0.82rem; font-weight: 700; color: var(--c-text-main); white-space: nowrap;">Cảnh báo kẹt:</label>
+              <select id="filterStuckDays" class="form-control" style="font-size: 0.82rem; padding: 6px 10px;" onchange="loadClassRoster()">
+                <option value="3">&ge; 3 ngày</option>
+                <option value="7" selected>&ge; 7 ngày</option>
+                <option value="14">&ge; 14 ngày</option>
+              </select>
+            </div>
+            <span id="classStuckBadge" class="badge badge-success" style="font-size: 0.8rem;">0 kẹt bài</span>
+            <button type="button" id="btnRunAutoReminders" onclick="runAutoInactiveReminders(this)" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;" title="Quét và gửi thông báo nhắc nhở tự động cho tất cả học sinh quá hạn chưa nộp bài">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span>Nhắc nhở tự động</span>
+            </button>
+            <button type="button" onclick="openReminderHistoryModal()" class="btn btn-secondary btn-sm" style="white-space: nowrap;">
+              Lịch sử nhắc nhở
+            </button>
           </div>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" style="overflow-x: auto;">
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 70px;">Mã</th>
+                <th style="width: 72px;">Mã</th>
                 <th>Học Sinh</th>
                 <th>Danh Hiệu STEM</th>
                 <th>Tiến Trình Hoàn Thành</th>
-                <th>Điểm Trung Bình</th>
+                <th>Điểm TB</th>
                 <th>Trạng Thái Thẻ</th>
-                <th style="text-align: right; width: 140px;">Thao Tác</th>
+                <th style="text-align: right; min-width: 190px;">Thao Tác</th>
               </tr>
             </thead>
             <tbody id="classStudentsTableBody">
@@ -1056,13 +1125,171 @@
 
         <div id="teacherReportAlert" style="display:none; padding: 12px 16px; border-radius: var(--radius-input); font-size: 0.88rem; margin-bottom: 16px;"></div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 12px;">
-          <button type="button" class="btn btn-secondary" onclick="closeTeacherIssueModal()">Hủy</button>
-          <button type="submit" id="btnSubmitTeacherIssue" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 24px;">
-            Gửi Báo Cáo Sự Cố
-          </button>
+          <div style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" class="btn btn-secondary" onclick="closeTeacherIssueModal()">Hủy</button>
+            <button type="submit" id="btnSubmitTeacherIssue" class="btn-playful btn-playful-primary magnet-btn" style="padding: 10px 24px;">
+              Gửi Báo Cáo Sự Cố
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <!-- Modal Xem & Xác Thực Ảnh Thẻ Học Sinh Vào Lớp -->
+  <div class="modal-overlay" id="studentCardModal" style="display: none;">
+    <div class="modal-box" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-primary)" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="11" r="2.2"/><line x1="14" y1="9" x2="19" y2="9"/><line x1="14" y1="13" x2="19" y2="13"/></svg>
+          <span>Kiểm Tra &amp; Xác Thực Ảnh Thẻ Học Sinh</span>
+        </h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeStudentCardModal()">&times;</button>
+      </div>
+      <div style="padding: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 1.05rem; font-weight: 800; color: var(--c-text-main);" id="cardModalStudentName">--</div>
+            <div style="font-size: 0.84rem; color: var(--c-text-dim);" id="cardModalStudentMeta">--</div>
+          </div>
+          <span id="cardModalStatusBadge" class="badge badge-warning">--</span>
         </div>
-      </form>
+
+        <div id="cardModalImageContainer" style="background: #F8FAFC; border: 1.5px dashed rgba(11,15,25,0.2); border-radius: 14px; padding: 14px; min-height: 200px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+          <span class="text-muted">Chưa có ảnh thẻ học sinh</span>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <a href="#" target="_blank" rel="noopener" id="cardModalRawLink" class="btn btn-secondary btn-sm">Mở ảnh gốc ↗</a>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="#" id="cardModalProfileLink" class="btn btn-secondary btn-sm">Xem hồ sơ ↗</a>
+            <button type="button" id="cardModalRejectBtn" class="btn btn-secondary btn-sm" style="color: #DC2626; border-color: #DC2626;">Yêu cầu tải lại</button>
+            <button type="button" id="cardModalApproveBtn" class="btn btn-primary btn-sm">Xác thực &amp; Duyệt vào lớp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Theo Dõi Tiến Độ Học Tập Từng Học Sinh (KTĐG.01 & DF-02) -->
+  <div class="modal-overlay" id="studentProgressModal" style="display: none;">
+    <div class="modal-box" style="max-width: 820px; width: 95%;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-primary)" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          <span>Theo Dõi Tiến Độ Học Tập &amp; Mở Khóa Thử Thách (KTĐG.01 · DF-02)</span>
+        </h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeStudentProgressModal()">&times;</button>
+      </div>
+      <div style="padding: 24px; max-height: 80vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 1.15rem; font-weight: 800; color: var(--c-text-main);" id="progModalStudentName">--</div>
+            <div style="font-size: 0.85rem; color: var(--c-text-dim);" id="progModalStudentMeta">--</div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span id="progModalRankBadge" class="badge badge-primary">--</span>
+            <span id="progModalStuckBadge" class="badge badge-danger" style="display: none;">--</span>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px;">
+          <div style="background: var(--c-bg); padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(11,15,25,0.08);">
+            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--c-text-dim);">Tiến Độ</div>
+            <div style="font-size: 1.45rem; font-weight: 800; color: var(--c-primary);" id="progModalPct">0%</div>
+          </div>
+          <div style="background: var(--c-bg); padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(11,15,25,0.08);">
+            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--c-text-dim);">Dự Án Đạt</div>
+            <div style="font-size: 1.45rem; font-weight: 800; color: #047857;" id="progModalPassed">0/5</div>
+          </div>
+          <div style="background: var(--c-bg); padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(11,15,25,0.08);">
+            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--c-text-dim);">Mở Khóa DF-02</div>
+            <div style="font-size: 1.45rem; font-weight: 800; color: var(--c-text-main);" id="progModalUnlocked">0/5</div>
+          </div>
+          <div style="background: var(--c-bg); padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(11,15,25,0.08);">
+            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--c-text-dim);">Điểm TB / Nộp</div>
+            <div style="font-size: 1.45rem; font-weight: 800; color: var(--c-text-main);" id="progModalAvg">0.0</div>
+          </div>
+        </div>
+
+        <div style="border-top: 1.5px dashed rgba(11,15,25,0.12); padding-top: 16px; margin-bottom: 18px;">
+          <h4 style="font-size: 0.95rem; font-weight: 800; margin-bottom: 10px;">Chi Tiết Lộ Trình Thử Thách Tăng Dần (DF-02)</h4>
+          <div class="table-container">
+            <table style="font-size: 0.84rem;">
+              <thead>
+                <tr>
+                  <th>Cấp Độ</th>
+                  <th>Dự Án &amp; Điều Kiện Tiên Quyết</th>
+                  <th>Trạng Thái Mở Khóa</th>
+                  <th>Lượt Nộp</th>
+                  <th>Điểm Cao Nhất</th>
+                </tr>
+              </thead>
+              <tbody id="progModalProjectsBody">
+                <tr><td colspan="5" class="text-muted" style="text-align:center;">Đang tải...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="border-top: 1.5px dashed rgba(11,15,25,0.12); padding-top: 16px; margin-bottom: 18px;">
+          <h4 style="font-size: 0.95rem; font-weight: 800; margin-bottom: 10px;">Lịch Sử Kỳ Thi Trực Tuyến</h4>
+          <div class="table-container">
+            <table style="font-size: 0.84rem;">
+              <thead>
+                <tr>
+                  <th>Kỳ Thi</th>
+                  <th>Chuyển Tab (DF-06)</th>
+                  <th>Trạng Thái</th>
+                  <th>Điểm Tổng</th>
+                </tr>
+              </thead>
+              <tbody id="progModalExamsBody">
+                <tr><td colspan="4" class="text-muted" style="text-align:center;">Chưa tham gia kỳ thi nào.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <a href="#" id="progModalProfileLink" class="btn btn-primary btn-sm">Mở Hồ Sơ Chi Tiết ↗</a>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeStudentProgressModal()">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lịch Sử Nhắc Nhở Tự Động (> 7 Ngày Chưa Làm Bài) -->
+  <div class="modal-overlay" id="reminderHistoryModal" style="display: none;">
+    <div class="modal-box" style="max-width: 780px; width: 95%;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.12rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--c-primary)" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Lịch Sử Luồng Tự Động Nhắc Nhở Học Sinh (&gt; 7 Ngày)</span>
+        </h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeReminderHistoryModal()">&times;</button>
+      </div>
+      <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
+          <p style="font-size: 0.84rem; color: var(--c-text-dim); margin: 0;">Hệ thống tự động quét định kỳ mỗi 6 giờ và ghi nhận lịch sử nhắc bài của từng học sinh quá hạn.</p>
+          <button type="button" class="btn btn-primary btn-sm" onclick="runAutoInactiveReminders(this, true)">Quét &amp; gửi ngay</button>
+        </div>
+        <div class="table-container" style="overflow-x: auto;">
+          <table style="font-size: 0.84rem;">
+            <thead>
+              <tr>
+                <th>Học Sinh</th>
+                <th>Nội Dung Nhắc Nhở</th>
+                <th>Mức Độ</th>
+                <th>Trạng Thái</th>
+                <th>Thời Điểm</th>
+              </tr>
+            </thead>
+            <tbody id="reminderHistoryTableBody">
+              <tr><td colspan="5" class="text-muted" style="text-align:center;">Đang tải lịch sử nhắc nhở...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1165,13 +1392,14 @@
           const videoLimitText = (p.ThoiGianNopVideoPhut && Number(p.ThoiGianNopVideoPhut) > 0)
             ? `Giới hạn nộp Video: ${p.ThoiGianNopVideoPhut} phút`
             : 'Không giới hạn thời gian nộp Video';
+          const passMarkText = `Mốc đạt: ${Number(p.DiemDatToiThieu ?? 8.0)}đ`;
           const btnHtml = isClosed
             ? `<button type="button" class="btn btn-sm btn-primary" onclick="toggleProjectStatus(${p.MaDuAn}, 'Đang mở')">Mở nhận bài</button>`
             : `<button type="button" class="btn btn-sm btn-secondary" style="color:#DC2626;" onclick="toggleProjectStatus(${p.MaDuAn}, 'Đã đóng')">Đóng bài tập</button>`;
           return `
             <tr>
               <td><strong>#${p.MaDuAn}</strong></td>
-              <td><strong>${p.TenDuAn}</strong><br><small class="text-muted">${videoLimitText}</small></td>
+              <td><strong>${p.TenDuAn}</strong><br><small class="text-muted">${passMarkText} · ${videoLimitText}</small></td>
               <td><span class="badge badge-primary">${p.CapDo || 'Cơ bản'}</span></td>
               <td style="font-size: 0.82rem;">${p.HanNop ? new Date(p.HanNop).toLocaleString('vi-VN') : '--'}</td>
               <td><span class="badge ${badgeCls}">${p.TrangThai || 'Đang mở'}</span></td>
@@ -1512,7 +1740,7 @@
           <td>${s.TenDuAn}</td>
           <td>${new Date(s.ThoiGianNop).toLocaleDateString('vi-VN')}</td>
           <td>${s.DiemCode !== null ? s.DiemCode : '--'}</td>
-          <td>${s.KetQuaVideo || '<span class="text-muted">Chưa duyệt</span>'}</td>
+          <td>${s.KetQuaVideo ? `${s.KetQuaVideo}${s.DiemVideo !== null && s.DiemVideo !== undefined ? ` (${s.DiemVideo}/10)` : ''}` : '<span class="text-muted">Chưa duyệt</span>'}</td>
           <td><strong style="font-size:1.05rem; color:${s.TongDiem >= 8 ? '#047857' : (s.TongDiem >= 5 ? '#B45309' : '#DC2626')};">${s.TongDiem !== null ? s.TongDiem : '--'}</strong></td>
           <td><span class="badge ${badgeClass}">${s.TrangThai}</span></td>
           <td style="max-width: 220px; font-size:0.85rem; color:var(--c-text-dim);">${s.NhanXet || '--'}</td>
@@ -1521,22 +1749,48 @@
       });
     }
 
+    let currentGradeCodeScore = 10;
+    let currentGradePassThreshold = 8.0;
+
+    function updateGradingFinalScore() {
+      const videoInput = document.getElementById('diemVideo');
+      const tongInput = document.getElementById('tongDiem');
+      const hintEl = document.getElementById('gradeThresholdHint');
+      const rawV = parseFloat(videoInput ? videoInput.value : '');
+      const validV = Number.isFinite(rawV) ? Math.min(10, Math.max(0, rawV)) : 0;
+      const avg = Number(((currentGradeCodeScore + validV) / 2).toFixed(2));
+      if (tongInput) {
+        tongInput.value = Number.isFinite(rawV) ? avg : '';
+      }
+      if (hintEl) {
+        const statusTxt = Number.isFinite(rawV)
+          ? (avg >= currentGradePassThreshold ? 'ĐẠT mốc dự án' : 'CHƯA ĐẠT mốc dự án')
+          : 'Nhập điểm Video để tính tự động';
+        hintEl.textContent = `Tổng điểm = (${currentGradeCodeScore} + ${Number.isFinite(rawV) ? validV : '?'}) / 2 = ${Number.isFinite(rawV) ? avg : '--'}đ · Mốc đạt: ${currentGradePassThreshold}đ (${statusTxt}).`;
+      }
+    }
+
     // 2. Khung duyệt & xem video nhúng (KQBN.01, KQBN.02)
     function openGrading(maBaiNop) {
       const sub = currentSubmissions.find(s => s.MaBaiNop === maBaiNop);
       if (!sub) return;
 
+      currentGradeCodeScore = (sub.DiemCode !== null && sub.DiemCode !== undefined) ? Number(sub.DiemCode) : 10;
+      currentGradePassThreshold = (sub.DiemDatToiThieu !== null && sub.DiemDatToiThieu !== undefined) ? Number(sub.DiemDatToiThieu) : 8.0;
+
       document.getElementById('gradeMaBaiNop').value = sub.MaBaiNop;
       document.getElementById('gradingTitle').textContent = `Kiểm duyệt Video Vận hành & Chốt điểm: Bài nộp #${sub.MaBaiNop}`;
       document.getElementById('gradeStudentName').textContent = `${sub.TenHocSinh} (#${sub.MaNguoiDung})`;
       document.getElementById('gradeProjectName').textContent = sub.TenDuAn;
-      document.getElementById('gradeCodeScore').textContent = `${sub.DiemCode || 10} / 10 (Đạt 100% TestCase)`;
+      document.getElementById('gradeCodeScore').textContent = `${currentGradeCodeScore} / 10 (Mốc đạt: ${currentGradePassThreshold}đ)`;
       
       const vLink = document.getElementById('gradeVideoLink');
       vLink.href = sub.VideoVanHanh;
       vLink.textContent = sub.VideoVanHanh;
 
-      document.getElementById('tongDiem').value = sub.DiemCode || 10;
+      const defaultVideoScore = (sub.DiemVideo !== null && sub.DiemVideo !== undefined) ? Number(sub.DiemVideo) : currentGradeCodeScore;
+      document.getElementById('diemVideo').value = defaultVideoScore;
+      updateGradingFinalScore();
       document.getElementById('nhanXet').value = 'Robot lắp ráp đúng sơ đồ linh kiện, phản hồi cảm biến nhạy và thuật toán vận hành mượt mà.';
 
       // Tự động nhúng video nếu là YouTube
@@ -1587,6 +1841,7 @@
 
       const maBaiNop = parseInt(document.getElementById('gradeMaBaiNop').value);
       const ketQuaVideo = form.querySelector('input[name="ketQuaVideo"]:checked').value;
+      const diemVideo = parseFloat(document.getElementById('diemVideo').value);
       const tongDiem = parseFloat(document.getElementById('tongDiem').value);
       const nhanXet = document.getElementById('nhanXet').value;
 
@@ -1597,6 +1852,7 @@
           body: JSON.stringify({
             maBaiNop,
             ketQuaVideo,
+            diemVideo,
             tongDiem,
             nhanXet
           })
@@ -1613,9 +1869,9 @@
 
           if (result.df02_unlocked && result.unlockedProjects.length > 0) {
             const pNames = result.unlockedProjects.map(p => `"${p.tenDuAn}"`).join(', ');
-            alertText.textContent = `Học sinh đã đạt yêu cầu! Hệ thống tự động mở khóa dự án tiếp theo (${pNames}) cho học sinh theo quy tắc DF-02.`;
+            alertText.textContent = `Học sinh đạt tổng điểm ${result.tongDiem}/10đ (Code: ${result.diemCode}, Video: ${result.diemVideo})! Tự động mở khóa dự án tiếp theo (${pNames}) theo DF-02.`;
           } else {
-            alertText.textContent = `Đã chốt điểm bài tập #${maBaiNop} với kết quả: ${ketQuaVideo}, Tổng điểm: ${tongDiem}.`;
+            alertText.textContent = `Đã chốt điểm bài tập #${maBaiNop}: Code ${result.diemCode}/10, Video ${result.diemVideo}/10 -> Tổng điểm = ${result.tongDiem}/10 (${ketQuaVideo}).`;
           }
           alertBox.scrollIntoView({ behavior: 'smooth' });
         } else {
@@ -1728,6 +1984,8 @@
         form.reset();
         const vidLimitEl = document.getElementById('thoiGianNopVideoPhut');
         if (vidLimitEl) vidLimitEl.value = '';
+        const passScoreEl = document.getElementById('diemDatToiThieu');
+        if (passScoreEl) passScoreEl.value = '8.0';
         document.getElementById('selectEditProject').value = '';
         submitBtn.innerHTML = `Khởi tạo &amp; Giao Dự án Thực hành <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         
@@ -1781,6 +2039,12 @@
           vidLimitEl.value = (data.project.ThoiGianNopVideoPhut !== null && data.project.ThoiGianNopVideoPhut !== undefined && Number(data.project.ThoiGianNopVideoPhut) > 0)
             ? data.project.ThoiGianNopVideoPhut
             : '';
+        }
+        const passScoreEl = document.getElementById('diemDatToiThieu');
+        if (passScoreEl) {
+          passScoreEl.value = (data.project.DiemDatToiThieu !== null && data.project.DiemDatToiThieu !== undefined)
+            ? data.project.DiemDatToiThieu
+            : 8.0;
         }
         document.getElementById('yeuCauDuAn').value = data.project.YeuCauDuAn || '';
 
@@ -1866,6 +2130,9 @@
       const rawVideoLimit = document.getElementById('thoiGianNopVideoPhut')
         ? document.getElementById('thoiGianNopVideoPhut').value.trim()
         : '';
+      const rawPassScore = document.getElementById('diemDatToiThieu')
+        ? document.getElementById('diemDatToiThieu').value.trim()
+        : '';
 
       const payload = {
         tenDuAn: document.getElementById('tenDuAn').value.trim(),
@@ -1874,6 +2141,7 @@
         capDo: document.getElementById('capDo').value,
         hanNop: document.getElementById('hanNop').value || null,
         thoiGianNopVideoPhut: rawVideoLimit === '' ? null : Number(rawVideoLimit),
+        diemDatToiThieu: rawPassScore === '' ? 8.0 : Number(rawPassScore),
         yeuCauDuAn: document.getElementById('yeuCauDuAn').value.trim(),
         testCases
       };
@@ -2375,27 +2643,52 @@
     // =========================================================================
     // QUẢN LÝ LỚP HỌC 10/1 & DUYỆT THẺ HỌC SINH (GIÁO VIÊN CHỦ NHIỆM)
     // =========================================================================
+    function toggleSidebarDropdown(btn) {
+      const parent = btn ? btn.closest('.sidebar-dropdown') : null;
+      if (parent) parent.classList.toggle('open');
+    }
+
     async function loadClassRoster() {
       try {
-        const res = await fetch('/api/teacher/class-roster');
+        const classSel = document.getElementById('filterRosterClass');
+        const stuckSel = document.getElementById('filterStuckDays');
+        const selectedLop = classSel ? classSel.value : '10/1';
+        const stuckDays = stuckSel ? stuckSel.value : '7';
+
+        const res = await fetch(`/api/teacher/class-roster?lop=${encodeURIComponent(selectedLop)}&stuckDays=${encodeURIComponent(stuckDays)}`);
         const data = await res.json();
         if (!data.success) {
           console.error('Không thể tải danh sách lớp:', data.message);
           return;
         }
 
+        if (classSel && Array.isArray(data.availableClasses)) {
+          const prevVal = selectedLop;
+          classSel.innerHTML = data.availableClasses.map(c => `<option value="${c}">Lớp ${c}</option>`).join('') +
+            '<option value="all">Tất cả lớp</option>';
+          if ([...classSel.options].some(o => o.value === prevVal)) {
+            classSel.value = prevVal;
+          }
+        }
+
+        const stuckBadge = document.getElementById('classStuckBadge');
+        if (stuckBadge) {
+          const sc = data.stuckCount || 0;
+          stuckBadge.className = sc > 0 ? 'badge badge-danger' : 'badge badge-success';
+          stuckBadge.textContent = sc > 0 ? `${sc} HS kẹt bài (> ${data.stuckThresholdDays || 7} ngày)` : '0 HS kẹt bài';
+        }
+
         const students = data.students || [];
         const activeStudents = students.filter(s => s.TrangThai === 'Đang hoạt động');
         const pendingStudents = students.filter(s => s.TrangThai === 'Chờ duyệt' || (s.TrangThaiXacThucThe && s.TrangThaiXacThucThe.includes('Chờ duyệt')));
 
-        // 1. Cập nhật thẻ chỉ số
         const countEl = document.getElementById('classStudentCount');
         if (countEl) countEl.textContent = `${activeStudents.length} học sinh`;
 
         const avgProgressEl = document.getElementById('classAvgProgress');
         if (avgProgressEl) {
           const avgProg = activeStudents.length > 0
-            ? Math.round(activeStudents.reduce((acc, s) => acc + (s.TienTrinhPhanTram || 0), 0) / activeStudents.length)
+            ? Math.round(activeStudents.reduce((acc, s) => acc + (s.TienTrinhPhanTram ?? 0), 0) / activeStudents.length)
             : 0;
           avgProgressEl.textContent = `${avgProg}%`;
         }
@@ -2403,18 +2696,24 @@
         const avgScoreEl = document.getElementById('classAvgScore');
         if (avgScoreEl) {
           const avgScore = activeStudents.length > 0
-            ? (activeStudents.reduce((acc, s) => acc + (s.DiemTrungBinh || 0), 0) / activeStudents.length).toFixed(1)
+            ? (activeStudents.reduce((acc, s) => acc + (Number(s.DiemTrungBinh) || 0), 0) / activeStudents.length).toFixed(1)
             : '0.0';
           avgScoreEl.textContent = `${avgScore} / 10đ`;
         }
 
         const cardVerifiedEl = document.getElementById('classCardVerifiedCount');
         if (cardVerifiedEl) {
-          const verifiedCount = activeStudents.filter(s => s.TrangThaiXacThucThe && s.TrangThaiXacThucThe.includes('Đã xác thực')).length;
+          const verifiedCount = activeStudents.filter(s => {
+            const hasImg = Boolean(s.AnhTheHocSinh && String(s.AnhTheHocSinh).trim().length > 0);
+            const st = s.TrangThaiXacThucThe || '';
+            return hasImg && (st.includes('Đã xác thực') || st.includes('Đã duyệt'));
+          }).length;
           cardVerifiedEl.textContent = `${verifiedCount} / ${activeStudents.length} thẻ`;
         }
 
-        // 2. Hàng đợi chờ duyệt thẻ (nếu có học sinh đăng ký vào lớp 10/1)
+        window.classStudentsMap = new Map();
+        students.forEach(st => window.classStudentsMap.set(Number(st.MaNguoiDung), st));
+
         const pendingSec = document.getElementById('classPendingApprovalSection');
         const pendingBadge = document.getElementById('classPendingCountBadge');
         const pendingList = document.getElementById('classPendingStudentsList');
@@ -2433,21 +2732,27 @@
                   ${ps.HoTen ? ps.HoTen.charAt(0) : 'H'}
                 </div>
                 <div>
-                  <h4 style="font-size:1rem; font-weight:800; color:var(--c-text-main); margin-bottom:2px;">${ps.HoTen}</h4>
-                  <div style="font-size:0.8rem; color:var(--c-text-dim);">${ps.Email}</div>
-                  <div style="font-size:0.75rem; color:#DC2626; font-weight:600; margin-top:2px;">
+                  <h4 style="font-size:1rem; font-weight:800; color:var(--c-text-main); margin-bottom:2px;">${ps.HoTen} <small class="text-muted">(${ps.MaDinhDanhHS || '#' + ps.MaNguoiDung})</small></h4>
+                  <div style="font-size:0.8rem; color:var(--c-text-dim);">${ps.Email} · Lớp ${ps.Lop || '10/1'}</div>
+                  <div style="font-size:0.75rem; color:#B45309; font-weight:700; margin-top:2px;">
                     ${ps.TrangThaiXacThucThe || 'Chờ duyệt thẻ'}
                   </div>
                 </div>
               </div>
               ${ps.AnhTheHocSinh ? `
-                <div style="border-radius:8px; overflow:hidden; border:1px solid #E2E8F0; max-height:100px; display:flex; align-items:center; justify-content:center; background:#F8FAFC;">
-                  <img src="${ps.AnhTheHocSinh}" alt="Thẻ học sinh" style="max-height:100px; width:auto; object-fit:contain;">
+                <div onclick="openStudentCardModal(${ps.MaNguoiDung})" style="cursor:pointer; border-radius:8px; overflow:hidden; border:1px solid #E2E8F0; max-height:130px; display:flex; align-items:center; justify-content:center; background:#F8FAFC;" title="Bấm để phóng to kiểm tra ảnh thẻ">
+                  <img src="${ps.AnhTheHocSinh}" alt="Thẻ học sinh" style="max-height:130px; width:auto; object-fit:contain;">
                 </div>
               ` : ''}
-              <button class="btn btn-primary btn-sm" onclick="approveStudentFromTeacher(${ps.MaNguoiDung})" style="width:100%; justify-content:center;">
-                Duyệt Vào Lớp 10/1
-              </button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="approveStudentFromTeacher(${ps.MaNguoiDung})" style="flex:1; justify-content:center;">
+                  Duyệt vào lớp ${ps.Lop || '10/1'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="rejectStudentCardFromTeacher(${ps.MaNguoiDung})" style="color:#DC2626; border-color:#DC2626;">
+                  Tải lại
+                </button>
+                <a href="/profile/${ps.MaNguoiDung}?role=Gi%C3%A1o%20vi%C3%AAn" class="btn btn-secondary btn-sm">Hồ sơ ↗</a>
+              </div>
             `;
             pendingList.appendChild(card);
           });
@@ -2455,7 +2760,6 @@
           pendingSec.style.display = 'none';
         }
 
-        // 3. Render danh sách học sinh chính thức
         const tbody = document.getElementById('classStudentsTableBody');
         tbody.innerHTML = '';
 
@@ -2466,50 +2770,83 @@
 
         activeStudents.forEach((s) => {
           const tr = document.createElement('tr');
-          const isCardVerified = s.TrangThaiXacThucThe && s.TrangThaiXacThucThe.includes('Đã xác thực');
+          const rawCardStatus = s.TrangThaiXacThucThe || '';
+          const hasCardImg = Boolean(s.AnhTheHocSinh && String(s.AnhTheHocSinh).trim().length > 0);
+          const isCardVerified = hasCardImg && (rawCardStatus.includes('Đã xác thực') || rawCardStatus.includes('Đã duyệt'));
+          const isCardNeedReupload = rawCardStatus.includes('Yêu cầu cung cấp') || rawCardStatus.includes('Cần tải') || rawCardStatus.includes('Từ chối');
+          const isStuck = Boolean(s.BiKetBai);
+          const pct = s.TienTrinhPhanTram ?? 0;
+          const totalProj = s.TongSoDuAn || data.totalOpenProjects || 5;
+          const completedProj = s.SoDuAnDat ?? 0;
+          const avgDiem = (s.DiemTrungBinh !== null && s.DiemTrungBinh !== undefined) ? Number(s.DiemTrungBinh).toFixed(1) : '0.0';
+          const barColor = isStuck ? '#DC2626' : 'var(--c-primary)';
+
+          if (isStuck) {
+            tr.style.background = '#FEF2F2';
+            tr.style.borderLeft = '4px solid #DC2626';
+          }
 
           tr.innerHTML = `
-            <td><strong>#${s.MaNguoiDung}</strong></td>
+            <td><strong>${s.MaDinhDanhHS || ('#' + s.MaNguoiDung)}</strong></td>
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:36px; height:36px; border-radius:50%; background:rgba(90,82,255,0.12); color:var(--c-primary); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.95rem; flex-shrink:0;">
+                <div style="width:36px; height:36px; border-radius:50%; background:${isStuck ? 'rgba(220,38,38,0.12)' : 'rgba(90,82,255,0.12)'}; color:${isStuck ? '#DC2626' : 'var(--c-primary)'}; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.95rem; flex-shrink:0;">
                   ${s.HoTen.charAt(0)}
                 </div>
                 <div>
-                  <strong style="color:var(--c-text-main); font-size:0.95rem;">${s.HoTen}</strong>
+                  <strong style="color:${isStuck ? '#991B1B' : 'var(--c-text-main)'}; font-size:0.95rem;">${s.HoTen}</strong>
+                  <span style="font-size:0.74rem; color:var(--c-text-dim); margin-left:4px;">(${s.Lop || '10/1'})</span>
                   <br><small class="text-muted">${s.Email}</small>
                 </div>
               </div>
             </td>
             <td>
               <span class="badge badge-primary" style="font-weight:700; font-size:0.75rem;">
-                ${s.DanhHieu || 'Bậc Thầy Robotics'}
+                ${s.DanhHieu || 'Đang Khởi Động'}
               </span>
+              ${isStuck ? `
+                <div style="margin-top:4px;">
+                  <span class="badge badge-danger" style="display:inline-flex; align-items:center; gap:4px; font-size:0.72rem;" title="${s.LyDoCanhBao || ''}">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Kẹt bài (${s.SoNgayKhongTienTrien} ngày)
+                  </span>
+                </div>
+              ` : ''}
             </td>
-            <td>
+            <td onclick="openStudentProgressModal(${s.MaNguoiDung})" style="cursor:pointer;" title="Bấm để xem chi tiết tiến độ học tập & mở khóa DF-02 của ${s.HoTen}">
               <div style="min-width:140px;">
                 <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:4px;">
-                  <span style="color:var(--c-primary);">${s.TienTrinhPhanTram || 100}%</span>
-                  <span style="color:var(--c-text-dim);">${s.SoDuAnDat || 5}/5 dự án</span>
+                  <span style="color:${barColor};">${pct}%</span>
+                  <span style="color:var(--c-text-dim);">${completedProj}/${totalProj} dự án</span>
                 </div>
                 <div style="background:#E2E8F0; height:6px; border-radius:3px; overflow:hidden;">
-                  <div style="background:var(--c-primary); width:${s.TienTrinhPhanTram || 100}%; height:100%;"></div>
+                  <div style="background:${barColor}; width:${pct}%; height:100%;"></div>
                 </div>
               </div>
             </td>
             <td>
-              <strong style="font-size:1.05rem; color:var(--c-text-main);">${s.DiemTrungBinh ? s.DiemTrungBinh.toFixed(1) : '10.0'}</strong>
+              <strong style="font-size:1.05rem; color:${isStuck ? '#DC2626' : 'var(--c-text-main)'};">${avgDiem}</strong>
               <small class="text-muted">/ 10</small>
             </td>
             <td>
-              ${isCardVerified
-                ? '<span class="badge badge-success" style="display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Đã xác thực thẻ</span>'
-                : '<span class="badge badge-warning">Chờ duyệt thẻ</span>'}
+              <button type="button" onclick="openStudentCardModal(${s.MaNguoiDung})" class="badge ${isCardVerified ? 'badge-success' : (isCardNeedReupload ? 'badge-danger' : 'badge-warning')}" style="cursor:pointer; border: 1.5px solid currentColor; display:inline-flex; align-items:center; gap:5px; font-weight:800; padding: 5px 10px;" title="${hasCardImg ? 'Bấm để kiểm tra ảnh thẻ & xác thực' : 'Học sinh chưa có ảnh thẻ — Bấm để kiểm tra & yêu cầu cung cấp'}">
+                ${isCardVerified
+                  ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Đã xác thực thẻ</span>'
+                  : (isCardNeedReupload
+                      ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>Yêu cầu cung cấp ảnh thẻ</span>'
+                      : '<span>Chờ duyệt thẻ</span>')}
+              </button>
             </td>
             <td style="text-align:right;">
-              <a href="/profile" class="btn btn-secondary btn-sm" title="Xem hồ sơ">
-                Hồ sơ ↗
-              </a>
+              <div style="display:inline-flex; gap:5px; align-items:center; justify-content:flex-end; white-space:nowrap;">
+                ${isStuck ? `<button type="button" onclick="sendManualReminder(${s.MaNguoiDung}, this)" class="btn btn-secondary btn-sm" style="padding:5px 8px; font-size:0.76rem; color:#DC2626; border-color:#DC2626;" title="Gửi nhắc nhở làm bài ngay cho ${s.HoTen}">Nhắc bài</button>` : ''}
+                <button type="button" onclick="openStudentProgressModal(${s.MaNguoiDung})" class="btn btn-primary btn-sm" style="padding:5px 9px; font-size:0.76rem;" title="Theo dõi chi tiết tiến độ học tập từng bài của ${s.HoTen}">
+                  Tiến độ
+                </button>
+                <a href="/profile/${s.MaNguoiDung}?role=Gi%C3%A1o%20vi%C3%AAn" class="btn btn-secondary btn-sm" style="padding:5px 9px; font-size:0.76rem;" title="Xem hồ sơ và thẻ học sinh">
+                  Hồ sơ ↗
+                </a>
+              </div>
             </td>
           `;
           tbody.appendChild(tr);
@@ -2520,13 +2857,263 @@
       }
     }
 
-    async function approveStudentFromTeacher(userId) {
-      if (!confirm(`Xác nhận phê duyệt thẻ học sinh và chấp thuận vào lớp 10/1 cho học sinh #${userId}?`)) return;
+    async function openStudentProgressModal(studentId) {
+      const modal = document.getElementById('studentProgressModal');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      setTimeout(() => modal.classList.add('active'), 10);
+
+      document.getElementById('progModalStudentName').textContent = 'Đang nạp tiến độ học sinh...';
+      document.getElementById('progModalStudentMeta').textContent = '--';
+      document.getElementById('progModalProjectsBody').innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;">Đang tải dữ liệu...</td></tr>';
+
+      try {
+        const stuckDays = document.getElementById('filterStuckDays')?.value || 7;
+        const res = await fetch(`/api/teacher/students/${studentId}/progress?stuckDays=${encodeURIComponent(stuckDays)}`);
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Không thể tải tiến độ học sinh.');
+        }
+
+        const st = data.student || {};
+        const sum = data.summary || {};
+        document.getElementById('progModalStudentName').textContent = st.HoTen || 'Học sinh';
+        document.getElementById('progModalStudentMeta').textContent = `${st.MaDinhDanhHS || ('#' + st.MaNguoiDung)} · Lớp ${st.Lop || '10/1'} · ${st.Email || ''} · Mức cao nhất mở khóa: ${sum.capDoCaoNhatMoKhoa || 'Cơ bản'}`;
+        document.getElementById('progModalRankBadge').textContent = sum.danhHieu || 'Đang Khởi Động';
+
+        const stuckBadge = document.getElementById('progModalStuckBadge');
+        if (sum.biKetBai) {
+          stuckBadge.style.display = 'inline-flex';
+          stuckBadge.textContent = `Cảnh báo kẹt bài (${sum.soNgayKhongTienTrien} ngày)`;
+        } else {
+          stuckBadge.style.display = 'none';
+        }
+
+        document.getElementById('progModalPct').textContent = `${sum.tienTrinhPhanTram || 0}%`;
+        document.getElementById('progModalPassed').textContent = `${sum.soDuAnDat || 0}/${sum.tongSoDuAn || 0}`;
+        document.getElementById('progModalUnlocked').textContent = `${sum.soDuAnDaMoKhoa || 0}/${sum.tongSoDuAn || 0}`;
+        document.getElementById('progModalAvg').textContent = `${sum.diemTrungBinh ?? 0} (${sum.tongLuotNop || 0} lượt)`;
+        document.getElementById('progModalProfileLink').href = `/profile/${st.MaNguoiDung}?role=Gi%C3%A1o%20vi%C3%AAn`;
+
+        const pBody = document.getElementById('progModalProjectsBody');
+        const list = data.projectProgress || [];
+        if (list.length === 0) {
+          pBody.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;">Chưa có dự án nào.</td></tr>';
+        } else {
+          pBody.innerHTML = list.map(pr => {
+            const stCls = pr.isPassed ? 'badge-success' : (pr.isUnlocked ? 'badge-primary' : 'badge-locked');
+            return `
+              <tr>
+                <td><span class="tech-chip" style="margin:0; font-size:0.74rem; padding:2px 8px;">${pr.CapDo}</span></td>
+                <td>
+                  <strong>#${pr.MaDuAn} · ${pr.TenDuAn}</strong>
+                  <br><small class="text-muted">${pr.unlockReason}</small>
+                </td>
+                <td><span class="badge ${stCls}">${pr.statusLabel}</span></td>
+                <td>${pr.soLanNop} lần</td>
+                <td><strong>${pr.tongDiemCaoNhat !== null ? pr.tongDiemCaoNhat + '/10' : '--'}</strong></td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        const eBody = document.getElementById('progModalExamsBody');
+        const exams = data.examHistory || [];
+        if (exams.length === 0) {
+          eBody.innerHTML = '<tr><td colspan="4" class="text-muted" style="text-align:center;">Học sinh chưa tham gia kỳ thi trực tuyến nào.</td></tr>';
+        } else {
+          eBody.innerHTML = exams.map(ex => `
+            <tr>
+              <td><strong>${ex.TenBaiThi}</strong></td>
+              <td>${ex.SoLanChuyenTabHS || 0}/${ex.GioiHanChuyenTab || 3} lần</td>
+              <td><span class="badge ${String(ex.TrangThaiBaiNop || '').includes('khóa') ? 'badge-danger' : 'badge-primary'}">${ex.TrangThaiBaiNop || '--'}</span></td>
+              <td><strong>${ex.TongDiem !== null && ex.TongDiem !== undefined ? ex.TongDiem + '/10' : '--'}</strong></td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        document.getElementById('progModalProjectsBody').innerHTML = `<tr><td colspan="5" style="color:#DC2626; text-align:center;">${err.message}</td></tr>`;
+      }
+    }
+
+    function closeStudentProgressModal() {
+      const modal = document.getElementById('studentProgressModal');
+      if (!modal) return;
+      modal.classList.remove('active');
+      setTimeout(() => { modal.style.display = 'none'; }, 200);
+    }
+
+    async function runAutoInactiveReminders(btn, refreshModal = false) {
+      const stuckDays = document.getElementById('filterStuckDays')?.value || 7;
+      const lop = document.getElementById('filterRosterClass')?.value || 'all';
+      try {
+        if (btn) btn.disabled = true;
+        const res = await fetch('/api/teacher/reminders/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stuckDays, lop })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Không thể chạy luồng nhắc nhở.');
+        if (typeof showToast === 'function') showToast(data.message, data.sentCount > 0 ? 'success' : 'warning');
+        else alert(data.message);
+        if (refreshModal) await loadReminderHistory();
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message, 'error');
+        else alert(err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function sendManualReminder(studentId, btn) {
+      try {
+        if (btn) btn.disabled = true;
+        const res = await fetch(`/api/teacher/reminders/send/${studentId}`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Không thể gửi nhắc nhở.');
+        if (typeof showToast === 'function') showToast(data.message, 'success');
+        else alert(data.message);
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message, 'error');
+        else alert(err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function loadReminderHistory() {
+      const tbody = document.getElementById('reminderHistoryTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;">Đang tải...</td></tr>';
+      try {
+        const res = await fetch('/api/teacher/reminders/history');
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Lỗi tải lịch sử.');
+        const rows = data.reminders || [];
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center; padding: 18px;">Chưa có nhắc nhở tự động nào được gửi.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.HoTen}</strong><br><small class="text-muted">${r.MaDinhDanhHS || ('#' + r.MaNguoiDung)} · Lớp ${r.Lop || '10/1'}</small></td>
+            <td><strong>${r.TieuDe}</strong><br><small class="text-muted">${r.NoiDung}</small></td>
+            <td><span class="badge ${r.MucDoUuTien === 'Khẩn cấp' ? 'badge-danger' : 'badge-warning'}">${r.MucDoUuTien || 'Cao'}</span></td>
+            <td><span class="badge ${r.TrangThai === 'Đã hoàn thành' ? 'badge-success' : (r.TrangThai === 'Đã xem' ? 'badge-primary' : 'badge-warning')}">${r.TrangThai}</span></td>
+            <td style="white-space:nowrap; font-size:0.8rem;">${r.NgayTaoFmt || '--'}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#DC2626; text-align:center;">${err.message}</td></tr>`;
+      }
+    }
+
+    function openReminderHistoryModal() {
+      const modal = document.getElementById('reminderHistoryModal');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      setTimeout(() => modal.classList.add('active'), 10);
+      loadReminderHistory();
+    }
+
+    function closeReminderHistoryModal() {
+      const modal = document.getElementById('reminderHistoryModal');
+      if (!modal) return;
+      modal.classList.remove('active');
+      setTimeout(() => { modal.style.display = 'none'; }, 200);
+    }
+
+    function openStudentCardModal(userId) {
+      const s = window.classStudentsMap && window.classStudentsMap.get(Number(userId));
+      if (!s) return;
+      document.getElementById('cardModalStudentName').textContent = s.HoTen || 'Học sinh';
+      document.getElementById('cardModalStudentMeta').textContent = `${s.MaDinhDanhHS || ('#' + s.MaNguoiDung)} · Lớp ${s.Lop || '10/1'} · ${s.Email || ''}`;
+
+      const hasCard = Boolean(s.AnhTheHocSinh && String(s.AnhTheHocSinh).trim().length > 0);
+      const badge = document.getElementById('cardModalStatusBadge');
+      const rawSt = (!hasCard && (s.TrangThaiXacThucThe === 'Đã duyệt' || !s.TrangThaiXacThucThe)) ? 'Chờ duyệt thẻ' : (s.TrangThaiXacThucThe || 'Chờ duyệt thẻ');
+      badge.textContent = rawSt;
+      const isOk = hasCard && (rawSt.includes('Đã xác thực') || rawSt.includes('Đã duyệt'));
+      const isBad = rawSt.includes('Yêu cầu cung cấp') || rawSt.includes('Cần tải') || rawSt.includes('Từ chối');
+      badge.className = 'badge ' + (isOk ? 'badge-success' : (isBad ? 'badge-danger' : 'badge-warning'));
+
+      const container = document.getElementById('cardModalImageContainer');
+      const rawLink = document.getElementById('cardModalRawLink');
+      const approveBtn = document.getElementById('cardModalApproveBtn');
+      const rejectBtn = document.getElementById('cardModalRejectBtn');
+
+      if (hasCard) {
+        container.innerHTML = `<img src="${s.AnhTheHocSinh}" alt="Thẻ học sinh ${s.HoTen}" style="max-height: 360px; max-width: 100%; border-radius: 10px; object-fit: contain;">`;
+        rawLink.href = s.AnhTheHocSinh;
+        rawLink.style.display = 'inline-flex';
+        approveBtn.style.display = 'inline-flex';
+        approveBtn.textContent = 'Xác nhận đã xác thực thẻ';
+        rejectBtn.textContent = 'Chưa đạt — Yêu cầu tải lại ảnh thẻ';
+      } else {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 18px; max-width: 420px;">
+            <div style="display: inline-flex; width: 46px; height: 46px; border-radius: 50%; background: rgba(220, 38, 38, 0.1); color: #DC2626; align-items: center; justify-content: center; margin-bottom: 10px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="11" r="2"/><line x1="14" y1="9" x2="19" y2="9"/><line x1="14" y1="13" x2="19" y2="13"/></svg>
+            </div>
+            <div style="font-weight: 800; color: #991B1B; margin-bottom: 6px;">Chưa có file ảnh thẻ học sinh</div>
+            <div style="font-size: 0.85rem; color: var(--c-text-dim); line-height: 1.5;">
+              Học sinh <strong>${s.HoTen}</strong> chưa tải lên file ảnh thẻ để đối chiếu xác minh. Bấm nút bên dưới để yêu cầu học sinh cung cấp ảnh thẻ.
+            </div>
+          </div>
+        `;
+        rawLink.style.display = 'none';
+        approveBtn.style.display = 'none';
+        rejectBtn.textContent = 'Yêu cầu cung cấp file ảnh thẻ';
+      }
+
+      document.getElementById('cardModalProfileLink').href = `/profile/${s.MaNguoiDung}?role=Gi%C3%A1o%20vi%C3%AAn`;
+      approveBtn.onclick = async () => {
+        await approveStudentFromTeacher(s.MaNguoiDung, true);
+        closeStudentCardModal();
+      };
+      rejectBtn.onclick = async () => {
+        await rejectStudentCardFromTeacher(s.MaNguoiDung, true);
+        closeStudentCardModal();
+      };
+
+      const modal = document.getElementById('studentCardModal');
+      modal.style.display = 'flex';
+      setTimeout(() => modal.classList.add('active'), 10);
+    }
+
+    function closeStudentCardModal() {
+      const modal = document.getElementById('studentCardModal');
+      if (!modal) return;
+      modal.classList.remove('active');
+      setTimeout(() => { modal.style.display = 'none'; }, 200);
+    }
+
+    async function approveStudentFromTeacher(userId, skipConfirm = false) {
+      if (!skipConfirm && !confirm(`Xác nhận phê duyệt thẻ học sinh và chấp thuận vào lớp cho học sinh #${userId}?`)) return;
       try {
         const res = await fetch(`/api/teacher/approve-student/${userId}`, { method: 'POST' });
         const data = await res.json();
         if (data.success) {
-          alert(data.message || 'Đã duyệt học sinh vào lớp 10/1 thành công!');
+          if (typeof showToast === 'function') showToast(data.message || 'Đã xác thực thẻ và duyệt học sinh vào lớp!', 'success');
+          else alert(data.message || 'Đã duyệt học sinh vào lớp thành công!');
+          loadClassRoster();
+        } else {
+          alert('Lỗi: ' + data.message);
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
+    async function rejectStudentCardFromTeacher(userId, skipConfirm = false) {
+      if (!skipConfirm && !confirm(`Yêu cầu học sinh #${userId} tải lại ảnh thẻ học sinh rõ nét hơn?`)) return;
+      try {
+        const res = await fetch(`/api/teacher/reject-student-card/${userId}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          if (typeof showToast === 'function') showToast(data.message || 'Đã yêu cầu học sinh tải lại ảnh thẻ!', 'warning');
+          else alert(data.message);
           loadClassRoster();
         } else {
           alert('Lỗi: ' + data.message);

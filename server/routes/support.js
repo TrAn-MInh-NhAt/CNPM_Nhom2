@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getPool, sql } = require('../config/db');
-const { isLoggedIn, isAdmin } = require('../middleware/authMiddleware');
+const { isLoggedIn, isAdmin, getReqUser } = require('../middleware/authMiddleware');
 const realtimeBus = require('../services/realtimeBus');
 
 // ==============================================================================
@@ -274,6 +274,64 @@ router.post('/admin/announcements/:id/toggle', isAdmin, async (req, res) => {
 
   } catch (err) {
     console.error('Lỗi chuyển trạng thái thông báo:', err.message);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==============================================================================
+// 8. NHẮC NHỞ TỰ ĐỘNG CHO HỌC SINH QUÁ 7 NGÀY CHƯA LÀM BÀI
+// ==============================================================================
+router.get('/my-reminders', isLoggedIn, async (req, res) => {
+  const user = getReqUser(req, ['Học sinh']) || (req.session && req.session.user);
+  if (!user || !user.MaNguoiDung) {
+    return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập.' });
+  }
+  try {
+    const pool = getPool();
+    const r = await pool.request()
+      .input('uid', sql.Int, user.MaNguoiDung)
+      .query(`
+        SELECT TOP 5
+          MaHoTro, MaNguoiDung, LoaiThongTin, TieuDe, NoiDung, MucDoUuTien, TrangThai,
+          FORMAT(NgayTao, 'dd/MM/yyyy HH:mm') AS NgayTaoFmt, NgayTao
+        FROM HoTroThongBao
+        WHERE MaNguoiDung = @uid
+          AND LoaiThongTin = N'Nhắc nhở tự động'
+          AND TrangThai = N'Đang hoạt động'
+        ORDER BY MaHoTro DESC
+      `);
+    return res.json({ success: true, reminders: r.recordset });
+  } catch (err) {
+    console.error('Lỗi lấy nhắc nhở học sinh:', err.message);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/my-reminders/:id/dismiss', isLoggedIn, async (req, res) => {
+  const user = getReqUser(req, ['Học sinh']) || (req.session && req.session.user);
+  const id = parseInt(req.params.id, 10);
+  if (!user || !user.MaNguoiDung) {
+    return res.status(401).json({ success: false, message: 'Vui lòng đăng nhập.' });
+  }
+  if (isNaN(id)) {
+    return res.status(400).json({ success: false, message: 'Mã nhắc nhở không hợp lệ.' });
+  }
+  try {
+    const pool = getPool();
+    const upd = await pool.request()
+      .input('id', sql.Int, id)
+      .input('uid', sql.Int, user.MaNguoiDung)
+      .query(`
+        UPDATE HoTroThongBao
+        SET TrangThai = N'Đã xem'
+        WHERE MaHoTro = @id AND MaNguoiDung = @uid AND LoaiThongTin = N'Nhắc nhở tự động'
+      `);
+    if (upd.rowsAffected[0] === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy nhắc nhở tương ứng.' });
+    }
+    return res.json({ success: true, message: 'Đã xác nhận thông báo nhắc nhở.' });
+  } catch (err) {
+    console.error('Lỗi xác nhận nhắc nhở:', err.message);
     return res.status(500).json({ success: false, message: err.message });
   }
 });

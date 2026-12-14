@@ -7,9 +7,12 @@ const axios = require('axios');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
 const realtimeBus = require('../services/realtimeBus');
+const { runInactiveStudentReminderSweep, resolveStudentRemindersOnSubmission } = require('../utils/inactiveReminder');
 const {
   evaluateCodeSubmission,
+  calculateProjectFinalScore,
   lamTron2ChuSo,
+  MAX_SCORE,
   DEFAULT_TIME_LIMIT_MS,
   DEFAULT_PASS_THRESHOLD
 } = require('../../src/services/codeSubmissionEvaluator');
@@ -45,8 +48,11 @@ const upload = multer({
   }
 });
 
-// Helper lấy MaNguoiDung từ session hoặc request body/headers
+// Helper lấy MaNguoiDung từ activeUser (theo tab), session hoặc request body/headers
 function getStudentId(req) {
+  if (req.activeUser && req.activeUser.MaNguoiDung) {
+    return req.activeUser.MaNguoiDung;
+  }
   if (req.session && req.session.user) {
     return req.session.user.MaNguoiDung;
   }
@@ -54,6 +60,9 @@ function getStudentId(req) {
 }
 
 function getTeacherId(req) {
+  if (req.activeUser && (req.activeUser.VaiTro === 'Giáo viên' || req.activeUser.VaiTro === 'Admin')) {
+    return req.activeUser.MaNguoiDung;
+  }
   if (req.session && req.session.user && req.session.user.VaiTro === 'Giáo viên') {
     return req.session.user.MaNguoiDung;
   }
@@ -85,6 +94,24 @@ function chuanHoaThoiGianNopVideo(rawValue) {
   return { ok: true, value: num === 0 ? null : num };
 }
 
+function chuanHoaDiemDatToiThieu(rawValue) {
+  if (rawValue === undefined || rawValue === null) {
+    return { ok: true, value: DEFAULT_PASS_THRESHOLD };
+  }
+  const text = String(rawValue).trim();
+  if (text === '') {
+    return { ok: true, value: DEFAULT_PASS_THRESHOLD };
+  }
+  const num = Number(text);
+  if (!Number.isFinite(num) || num < 0 || num > MAX_SCORE) {
+    return {
+      ok: false,
+      message: 'Mốc điểm đạt tối thiểu phải là số trong khoảng từ 0 đến 10.'
+    };
+  }
+  return { ok: true, value: lamTron2ChuSo(num) };
+}
+
 /**
  * CÔNG THỨC TÍNH HẠN NỘP VIDEO BỔ SUNG:
  *   HanNopVideo = ThoiGianNop + ThoiGianNopVideoPhut * 60 * 1000 (ms)
@@ -101,8 +128,8 @@ function tinhHanNopVideo(thoiGianNop, thoiGianNopVideoPhut) {
 /**
  * Hàm dùng chung kiểm tra điều kiện tiên quyết mở khóa bài học nâng cao (DF-02).
  * Học sinh được coi là ĐÃ QUA bài tiên quyết khi có ít nhất 1 bài nộp thỏa 1 trong 2 nhánh:
- *   1. Đã được Giáo viên chốt điểm (`Đã chốt điểm`) với `TongDiem >= 5.0` hoặc `KetQuaVideo = 'Đạt'`.
- *   2. Đang chờ duyệt Video (`Chờ duyệt Video`) và vòng Code đã đạt chuẩn (`KetQuaCode = 'Đạt'` hoặc `DiemCode >= 8.0`).
+ *   1. Đã được Giáo viên chốt điểm (`Đã chốt điểm`) với `TongDiem >= DiemDatToiThieu` hoặc `KetQuaVideo = 'Đạt'`.
+ *   2. Đang chờ duyệt Video (`Chờ duyệt Video`) và vòng Code đã đạt chuẩn (`KetQuaCode = 'Đạt'` hoặc `DiemCode >= DiemDatToiThieu`).
  */
 async function kiemTraDaQuaBaiTienQuyet(pool, maDuAnTienQuyet, studentId) {
   if (!maDuAnTienQuyet) return true;
@@ -115,10 +142,11 @@ async function kiemTraDaQuaBaiTienQuyet(pool, maDuAnTienQuyet, studentId) {
       SELECT TOP 1 bn.MaBaiNop
       FROM BaiNop bn
       JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+      JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
       WHERE bn.MaDuAn = @prereqId AND bn.MaNguoiDung = @studentId
         AND (
-          (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= 5.0 OR kq.KetQuaVideo = N'Đạt'))
-          OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= @passCodeThreshold))
+          (bn.TrangThai = N'Đã chốt điểm' AND (kq.TongDiem >= ISNULL(da.DiemDatToiThieu, @passCodeThreshold) OR kq.KetQuaVideo = N'Đạt'))
+          OR (bn.TrangThai = N'Chờ duyệt Video' AND (kq.KetQuaCode = N'Đạt' OR kq.DiemCode >= ISNULL(da.DiemDatToiThieu, @passCodeThreshold)))
         )
       ORDER BY ISNULL(kq.TongDiem, kq.DiemCode) DESC, bn.MaBaiNop DESC
     `);
@@ -139,7 +167,8 @@ router.get('/projects', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           da.MaDuAn, da.TenDuAn, da.YeuCauDuAn, da.NgayGiao, da.HanNop, da.CapDo, 
-          da.ThoiGianNopVideoPhut, da.TrangThai, da.MaDuAnTienQuyet,
+          da.ThoiGianNopVideoPhut, ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
+          da.TrangThai, da.MaDuAnTienQuyet,
           tq.TenDuAn AS TenDuAnTienQuyet,
           lt.TenLoTrinh,
           -- Kiểm tra bài nộp mới nhất của học sinh đối với dự án này
@@ -220,7 +249,8 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           da.MaDuAn, da.TenDuAn, da.YeuCauDuAn, da.NgayGiao, da.HanNop, da.CapDo, 
-          da.ThoiGianNopVideoPhut, da.TrangThai, da.MaDuAnTienQuyet, da.MaLoTrinh,
+          da.ThoiGianNopVideoPhut, ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
+          da.TrangThai, da.MaDuAnTienQuyet, da.MaLoTrinh,
           tq.TenDuAn AS TenDuAnTienQuyet,
           lt.TenLoTrinh, lt.ThuTuHoc, lt.ChuDe
         FROM DuAnBaiTap da
@@ -263,7 +293,7 @@ router.get('/projects/:id', isLoggedIn, async (req, res) => {
         SELECT TOP 1 
           bn.MaBaiNop, bn.MaNguon, bn.VideoVanHanh, bn.TrangThai, bn.ThoiGianNop, bn.HanNopVideo,
           CASE WHEN bn.HanNopVideo IS NOT NULL THEN DATEDIFF(SECOND, GETDATE(), bn.HanNopVideo) ELSE NULL END AS ConLaiGiayVideo,
-          kq.TongDiem, kq.DiemCode, kq.KetQuaCode, kq.KetQuaVideo, kq.NhanXet, kq.NgayChotDiem
+          kq.TongDiem, kq.DiemCode, kq.DiemVideo, kq.KetQuaCode, kq.KetQuaVideo, kq.NhanXet, kq.NgayChotDiem
         FROM BaiNop bn
         LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
         WHERE bn.MaDuAn = @id AND bn.MaNguoiDung = @studentId
@@ -365,7 +395,7 @@ function docMaNguonNop(req) {
 async function kiemTraDieuKienDuAn(pool, maDuAn, maNguoiDung) {
   const projectRes = await pool.request()
     .input('maDuAn', sql.Int, maDuAn)
-    .query(`SELECT MaDuAn, TenDuAn, MaDuAnTienQuyet, TrangThai, HanNop, ThoiGianNopVideoPhut FROM DuAnBaiTap WHERE MaDuAn = @maDuAn`);
+    .query(`SELECT MaDuAn, TenDuAn, MaDuAnTienQuyet, TrangThai, HanNop, ThoiGianNopVideoPhut, ISNULL(DiemDatToiThieu, 8.0) AS DiemDatToiThieu FROM DuAnBaiTap WHERE MaDuAn = @maDuAn`);
 
   if (projectRes.recordset.length === 0) {
     return { ok: false, status: 404, message: 'Dự án không tồn tại' };
@@ -404,7 +434,7 @@ async function kiemTraDieuKienDuAn(pool, maDuAn, maNguoiDung) {
  *  - Điểm tổng làm tròn 2 chữ số thập phân khớp `DECIMAL(5,2)`.
  *  - Quyết định duy nhất: `evalSummary.DatDieuKienCode` (`DiemCode >= 8.0`, không Error, không TLE > 3000ms).
  */
-async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCases, maDuAn, maNguoiDung) {
+async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCases, maDuAn, maNguoiDung, nguongDiemDat = DEFAULT_PASS_THRESHOLD) {
   const judgeUrl = mayCham.DiaChiAPI.replace('localhost', '127.0.0.1') + '-json';
 
   let judgeResult;
@@ -448,6 +478,7 @@ async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCase
     };
   });
 
+  const mocDat = Number.isFinite(Number(nguongDiemDat)) ? Number(nguongDiemDat) : DEFAULT_PASS_THRESHOLD;
   const evalSummary = evaluateCodeSubmission(
     {
       MaBaiNop: `SUB_${maDuAn}_${maNguoiDung}_${Date.now()}`,
@@ -455,10 +486,10 @@ async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCase
       MaBaiTap: String(maDuAn)
     },
     danhSachKetQuaTest,
-    { gioiHanThoiGian_ms: DEFAULT_TIME_LIMIT_MS, nguongDiemDat: DEFAULT_PASS_THRESHOLD }
+    { gioiHanThoiGian_ms: DEFAULT_TIME_LIMIT_MS, nguongDiemDat: mocDat }
   );
 
-  // Kết quả quyết định DUY NHẤT từ bộ đánh giá chuẩn (khớp 100% Unit Test UT-02: >= 8.0đ là qua duyệt Video)
+  // Kết quả quyết định DUY NHẤT từ bộ đánh giá chuẩn (>= nguongDiemDat là qua duyệt Video)
   const datVongCode = evalSummary.DatDieuKienCode;
   const diemCode = evalSummary.DiemTong;
   const ketQuaCode = datVongCode ? 'Đạt' : 'Không đạt';
@@ -473,6 +504,7 @@ async function goiMayChamVaTinhDiem(mayCham, fileContent, originalName, testCase
     evalSummary,
     datDieuKienCode: datVongCode,
     diemCode,
+    nguongDiemDat: mocDat,
     ketQuaCode,
     trangThaiBaiNop,
     logLoi,
@@ -615,13 +647,15 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
     const mayCham = judgeRes.recordset[0] || { MaMayCham: 1, DiaChiAPI: 'http://127.0.0.1:5000/api/judge' };
 
     // Bước 4: Chạy TestCase trên Judge Engine (:5000, giới hạn 3000ms) & chấm điểm tập trung qua evaluateCodeSubmission()
+    const nguongDiemDat = Number(dk.project.DiemDatToiThieu ?? DEFAULT_PASS_THRESHOLD);
     const ketQuaCham = await goiMayChamVaTinhDiem(
       mayCham,
       nguonNop.fileContent,
       nguonNop.originalName,
       testCases,
       maDuAn,
-      maNguoiDung
+      maNguoiDung,
+      nguongDiemDat
     );
 
     // Bước 5: Xác định hạn nộp Video (nếu có) và lưu bảng BaiNop + KetQuaDiem (DF-04)
@@ -653,15 +687,21 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
     const { datDieuKienCode, diemCode, ketQuaCode, logLoi, totalTimeMs, judgeResult, evalSummary } = ketQuaCham;
     const choBoSungVideo = trangThaiBaiNop === 'Chờ bổ sung Video';
 
+    if (datDieuKienCode) {
+      try {
+        await resolveStudentRemindersOnSubmission(pool, maNguoiDung);
+      } catch (_) {}
+    }
+
     realtimeBus.broadcast('submissions_updated', { maBaiNop, maDuAn, maNguoiDung, trangThai: trangThaiBaiNop });
 
     let thongBaoKetQua;
     if (choBoSungVideo) {
-      thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ). Vui lòng nộp bổ sung Video minh chứng trong vòng ${gioiHanVideoPhut} phút (hạn cuối: ${hanNopVideo.toLocaleTimeString('vi-VN')}).`;
+      thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ mốc ${nguongDiemDat.toFixed(1)}đ). Vui lòng nộp bổ sung Video minh chứng trong vòng ${gioiHanVideoPhut} phút (hạn cuối: ${hanNopVideo.toLocaleTimeString('vi-VN')}).`;
     } else if (datDieuKienCode) {
-      thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ, không lỗi thực thi/TLE > ${DEFAULT_TIME_LIMIT_MS}ms). Trạng thái tự động chuyển sang "Chờ duyệt Video" (DF-01).`;
+      thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ mốc ${nguongDiemDat.toFixed(1)}đ, không lỗi thực thi/TLE > ${DEFAULT_TIME_LIMIT_MS}ms). Trạng thái tự động chuyển sang "Chờ duyệt Video" (DF-01).`;
     } else {
-      thongBaoKetQua = `Code chưa đạt ngưỡng ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ hoặc có lỗi thực thi / quá thời gian ${DEFAULT_TIME_LIMIT_MS}ms (${diemCode}/10.0đ). Vui lòng xem Log lỗi và nộp lại (XLBN.03).`;
+      thongBaoKetQua = `Code chưa đạt mốc ${nguongDiemDat.toFixed(1)}đ hoặc có lỗi thực thi / quá thời gian ${DEFAULT_TIME_LIMIT_MS}ms (${diemCode}/10.0đ). Vui lòng xem Log lỗi và nộp lại (XLBN.03).`;
     }
 
     return res.json({
@@ -803,9 +843,9 @@ router.get('/submissions/my-history', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           bn.MaBaiNop, bn.MaNguoiDung,
-          da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut,
+          da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut, ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
           bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.HanNopVideo, bn.TrangThai,
-          kq.DiemCode, kq.KetQuaCode, kq.LogLoi, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
+          kq.DiemCode, kq.DiemVideo, kq.KetQuaCode, kq.LogLoi, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
         FROM BaiNop bn
         LEFT JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
         LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
@@ -829,9 +869,9 @@ router.get('/teacher/submissions', isTeacherOrAdmin, async (req, res) => {
     const result = await pool.request().query(`
       SELECT 
         bn.MaBaiNop, bn.MaNguoiDung, nd.HoTen AS TenHocSinh, nd.Email,
-        da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut,
+        da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut, ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
         bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.HanNopVideo, bn.TrangThai,
-        kq.DiemCode, kq.KetQuaCode, kq.LogLoi, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
+        kq.DiemCode, kq.DiemVideo, kq.KetQuaCode, kq.LogLoi, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
       FROM BaiNop bn
       JOIN NguoiDung nd ON bn.MaNguoiDung = nd.MaNguoiDung
       LEFT JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
@@ -849,18 +889,15 @@ router.get('/teacher/submissions', isTeacherOrAdmin, async (req, res) => {
 // =========================================================================
 // 4. POST /api/teacher/grade - Giáo viên Duyệt Video & Chốt điểm (KQBN.02, DF-02)
 // -------------------------------------------------------------------------
-// CÔNG THỨC CHỐT ĐIỂM DỰ ÁN THỰC HÀNH (KQBN.02):
-// - Nếu Giáo viên nhập trực tiếp `tongDiem` (0.0 → 10.0 sau khi thẩm định video
-//   vận hành phần cứng + chất lượng lắp ráp) → lấy `tongDiem` và làm tròn 2 chữ
-//   số thập phân qua `lamTron2ChuSo()` để khớp `DECIMAL(5,2)`.
-// - Nếu không nhập `tongDiem` → mặc định kế thừa `DiemCode` từ máy chấm tự động.
+// CÔNG THỨC CHỐT ĐIỂM 2 THANG ĐIỂM (Code tối đa 10 + Video tối đa 10):
+// - TongDiem = (DiemCode + DiemVideo) / 2 (tính tập trung qua calculateProjectFinalScore).
 // - Điều kiện ĐẠT để kích hoạt mở khóa dự án kế tiếp (`DF-02`):
-//     (ketQuaVideo === 'Đạt' hoặc 'Pass') VÀ (TongDiem >= 5.0).
+//     (ketQuaVideo === 'Đạt' hoặc 'Pass') VÀ (TongDiem >= DiemDatToiThieu).
 // =========================================================================
 router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
   const pool = getPool();
   try {
-    const { maBaiNop, ketQuaVideo, tongDiem, nhanXet } = req.body;
+    const { maBaiNop, ketQuaVideo, tongDiem, diemVideo, nhanXet } = req.body;
     const maGiaoVien = parseInt(getTeacherId(req), 10);
 
     if (!maBaiNop || !ketQuaVideo) {
@@ -870,13 +907,16 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
       });
     }
 
-    // 1. Kiểm tra bài nộp
+    // 1. Kiểm tra bài nộp kèm mốc điểm đạt của dự án
     const bnRes = await pool.request()
       .input('maBaiNop', sql.Int, maBaiNop)
       .query(`
-        SELECT bn.MaBaiNop, bn.MaNguoiDung, bn.MaDuAn, bn.TrangThai, kq.DiemCode, kq.KetQuaCode
+        SELECT bn.MaBaiNop, bn.MaNguoiDung, bn.MaDuAn, bn.TrangThai,
+               kq.DiemCode, kq.KetQuaCode,
+               ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu
         FROM BaiNop bn
         LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+        LEFT JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
         WHERE bn.MaBaiNop = @maBaiNop
       `);
 
@@ -885,21 +925,39 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
     }
 
     const sub = bnRes.recordset[0];
-    const diemTho = tongDiem !== undefined && tongDiem !== null && tongDiem !== ''
-      ? parseFloat(tongDiem)
-      : (sub.DiemCode !== null ? parseFloat(sub.DiemCode) : 10.0);
-    const diemFinal = lamTron2ChuSo(Math.min(10.0, Math.max(0.0, Number.isNaN(diemTho) ? 0.0 : diemTho)));
+    const diemCodeNum = sub.DiemCode !== null && sub.DiemCode !== undefined ? Number(sub.DiemCode) : 10.0;
+    const nguongDat = sub.DiemDatToiThieu !== null && sub.DiemDatToiThieu !== undefined ? Number(sub.DiemDatToiThieu) : DEFAULT_PASS_THRESHOLD;
 
-    // 2. Cập nhật KetQuaDiem
+    let diemVideoNum = null;
+    let diemFinal;
+
+    if (diemVideo !== undefined && diemVideo !== null && String(diemVideo).trim() !== '') {
+      const parsedVideo = Number(diemVideo);
+      if (!Number.isFinite(parsedVideo) || parsedVideo < 0 || parsedVideo > MAX_SCORE) {
+        return res.status(400).json({ success: false, message: 'Điểm Video phải nằm trong khoảng từ 0 đến 10.' });
+      }
+      const calc = calculateProjectFinalScore(diemCodeNum, parsedVideo, nguongDat);
+      diemVideoNum = calc.DiemVideo;
+      diemFinal = calc.TongDiem;
+    } else {
+      const diemTho = tongDiem !== undefined && tongDiem !== null && tongDiem !== ''
+        ? parseFloat(tongDiem)
+        : diemCodeNum;
+      diemFinal = lamTron2ChuSo(Math.min(MAX_SCORE, Math.max(0.0, Number.isNaN(diemTho) ? 0.0 : diemTho)));
+    }
+
+    // 2. Cập nhật KetQuaDiem (lưu cả DiemVideo và TongDiem trung bình cộng)
     await pool.request()
       .input('maBaiNop', sql.Int, maBaiNop)
       .input('maGiaoVien', sql.Int, maGiaoVien)
+      .input('diemVideo', sql.Decimal(5, 2), diemVideoNum)
       .input('ketQuaVideo', sql.NVarChar(30), ketQuaVideo)
       .input('tongDiem', sql.Decimal(5, 2), diemFinal)
       .input('nhanXet', sql.NVarChar(sql.MAX), nhanXet || 'Đạt yêu cầu mô hình thực tế.')
       .query(`
         UPDATE KetQuaDiem
         SET MaNguoiDung = @maGiaoVien,
+            DiemVideo = @diemVideo,
             KetQuaVideo = @ketQuaVideo,
             TongDiem = @tongDiem,
             NhanXet = @nhanXet,
@@ -917,9 +975,8 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
       `);
 
     // 4. THỰC THI CHUẨN NGHIỆP VỤ DF-02:
-    // Khi Giáo viên chốt điểm Đạt tại KQBN.02, tự động mở khóa dự án nâng cao tiếp theo (MaDuAnTienQuyet) cho học sinh đó.
     let unlockedProjects = [];
-    const isPass = (ketQuaVideo === 'Đạt' || ketQuaVideo === 'Pass') && diemFinal >= 5.0;
+    const isPass = (ketQuaVideo === 'Đạt' || ketQuaVideo === 'Pass') && diemFinal >= nguongDat;
 
     if (isPass && sub.MaDuAn) {
       const nextProjectsRes = await pool.request()
@@ -939,6 +996,9 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
       success: true,
       message: '✅ Đã chốt điểm và lưu minh chứng thành công (KQBN.02)!',
       maBaiNop,
+      diemCode: diemCodeNum,
+      diemVideo: diemVideoNum,
+      nguongDiemDat: nguongDat,
       tongDiem: diemFinal,
       ketQuaVideo,
       trangThai: 'Đã chốt điểm',
@@ -978,7 +1038,8 @@ router.get('/lotrinh', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           da.MaDuAn, da.MaLoTrinh, da.TenDuAn, da.YeuCauDuAn, da.NgayGiao, da.HanNop, da.CapDo, 
-          da.ThoiGianNopVideoPhut, da.TrangThai, da.MaDuAnTienQuyet,
+          da.ThoiGianNopVideoPhut, ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
+          da.TrangThai, da.MaDuAnTienQuyet,
           tq.TenDuAn AS TenDuAnTienQuyet,
           (
             SELECT TOP 1 bn.TrangThai 
@@ -1046,6 +1107,7 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
   try {
     const { tenDuAn, maLoTrinh, maDuAnTienQuyet, yeuCauDuAn, hanNop, capDo, testCases } = req.body;
     const rawVideoLimit = req.body.thoiGianNopVideoPhut !== undefined ? req.body.thoiGianNopVideoPhut : req.body.ThoiGianNopVideoPhut;
+    const rawPassScore = req.body.diemDatToiThieu !== undefined ? req.body.diemDatToiThieu : req.body.DiemDatToiThieu;
     const maGiaoVien = parseInt(getTeacherId(req));
 
     if (!tenDuAn || !yeuCauDuAn) {
@@ -1060,6 +1122,12 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
       return res.status(400).json({ success: false, message: videoLimitCheck.message });
     }
     const thoiGianNopVideoPhutVal = videoLimitCheck.value;
+
+    const passScoreCheck = chuanHoaDiemDatToiThieu(rawPassScore);
+    if (!passScoreCheck.ok) {
+      return res.status(400).json({ success: false, message: passScoreCheck.message });
+    }
+    const diemDatToiThieuVal = passScoreCheck.value;
 
     const hanNopVal = hanNop ? new Date(hanNop) : new Date(Date.now() + 30 * 24 * 3600 * 1000);
     const capDoVal = capDo || 'Cơ bản';
@@ -1076,10 +1144,11 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
       .input('hanNop', sql.DateTime, hanNopVal)
       .input('capDo', sql.NVarChar(50), capDoVal)
       .input('thoiGianNopVideoPhut', sql.Int, thoiGianNopVideoPhutVal)
+      .input('diemDatToiThieu', sql.Decimal(4, 2), diemDatToiThieuVal)
       .query(`
-        INSERT INTO DuAnBaiTap (MaNguoiDung, MaLoTrinh, MaDuAnTienQuyet, TenDuAn, YeuCauDuAn, HanNop, CapDo, ThoiGianNopVideoPhut, TrangThai)
+        INSERT INTO DuAnBaiTap (MaNguoiDung, MaLoTrinh, MaDuAnTienQuyet, TenDuAn, YeuCauDuAn, HanNop, CapDo, ThoiGianNopVideoPhut, DiemDatToiThieu, TrangThai)
         OUTPUT INSERTED.MaDuAn
-        VALUES (@maGiaoVien, @maLoTrinh, @maDuAnTienQuyet, @tenDuAn, @yeuCauDuAn, @hanNop, @capDo, @thoiGianNopVideoPhut, N'Đang mở')
+        VALUES (@maGiaoVien, @maLoTrinh, @maDuAnTienQuyet, @tenDuAn, @yeuCauDuAn, @hanNop, @capDo, @thoiGianNopVideoPhut, @diemDatToiThieu, N'Đang mở')
       `);
 
     const newMaDuAn = insertProject.recordset[0].MaDuAn;
@@ -1113,6 +1182,7 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
       maDuAn: newMaDuAn,
       tenDuAn,
       thoiGianNopVideoPhut: thoiGianNopVideoPhutVal,
+      diemDatToiThieu: diemDatToiThieuVal,
       testCasesCount: addedCount
     });
 
@@ -1177,7 +1247,7 @@ router.get('/teacher/projects/:id/testcases', isTeacherOrAdmin, async (req, res)
     const projectId = parseInt(req.params.id);
     const projRes = await pool.request()
       .input('id', sql.Int, projectId)
-      .query(`SELECT MaDuAn, TenDuAn, MaLoTrinh, MaDuAnTienQuyet, YeuCauDuAn, HanNop, CapDo, ThoiGianNopVideoPhut, TrangThai FROM DuAnBaiTap WHERE MaDuAn = @id`);
+      .query(`SELECT MaDuAn, TenDuAn, MaLoTrinh, MaDuAnTienQuyet, YeuCauDuAn, HanNop, CapDo, ThoiGianNopVideoPhut, ISNULL(DiemDatToiThieu, 8.0) AS DiemDatToiThieu, TrangThai FROM DuAnBaiTap WHERE MaDuAn = @id`);
     
     if (projRes.recordset.length === 0) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy dự án' });
@@ -1205,6 +1275,7 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
     const projectId = parseInt(req.params.id);
     const { tenDuAn, maLoTrinh, maDuAnTienQuyet, yeuCauDuAn, hanNop, capDo, testCases } = req.body;
     const rawVideoLimit = req.body.thoiGianNopVideoPhut !== undefined ? req.body.thoiGianNopVideoPhut : req.body.ThoiGianNopVideoPhut;
+    const rawPassScore = req.body.diemDatToiThieu !== undefined ? req.body.diemDatToiThieu : req.body.DiemDatToiThieu;
 
     if (!tenDuAn || !yeuCauDuAn) {
       return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ Tên dự án và Yêu cầu dự án.' });
@@ -1215,6 +1286,12 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
       return res.status(400).json({ success: false, message: videoLimitCheck.message });
     }
     const thoiGianNopVideoPhutVal = videoLimitCheck.value;
+
+    const passScoreCheck = chuanHoaDiemDatToiThieu(rawPassScore);
+    if (!passScoreCheck.ok) {
+      return res.status(400).json({ success: false, message: passScoreCheck.message });
+    }
+    const diemDatToiThieuVal = passScoreCheck.value;
 
     const hanNopVal = hanNop ? new Date(hanNop) : null;
     const capDoVal = capDo || 'Cơ bản';
@@ -1231,6 +1308,7 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
       .input('hanNop', sql.DateTime, hanNopVal)
       .input('capDo', sql.NVarChar(50), capDoVal)
       .input('thoiGianNopVideoPhut', sql.Int, thoiGianNopVideoPhutVal)
+      .input('diemDatToiThieu', sql.Decimal(4, 2), diemDatToiThieuVal)
       .query(`
         UPDATE DuAnBaiTap
         SET MaLoTrinh = @maLoTrinh,
@@ -1239,7 +1317,8 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
             YeuCauDuAn = @yeuCauDuAn,
             HanNop = ISNULL(@hanNop, HanNop),
             CapDo = @capDo,
-            ThoiGianNopVideoPhut = @thoiGianNopVideoPhut
+            ThoiGianNopVideoPhut = @thoiGianNopVideoPhut,
+            DiemDatToiThieu = @diemDatToiThieu
         WHERE MaDuAn = @id
       `);
 
@@ -1276,6 +1355,7 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
       maDuAn: projectId,
       tenDuAn,
       thoiGianNopVideoPhut: thoiGianNopVideoPhutVal,
+      diemDatToiThieu: diemDatToiThieuVal,
       testCasesCount: addedCount
     });
 
@@ -1298,9 +1378,9 @@ router.get('/submissions/:id', isLoggedIn, async (req, res) => {
       .query(`
         SELECT 
           bn.MaBaiNop, bn.MaNguoiDung, nd.HoTen AS TenHocSinh, nd.Email,
-          da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut,
+          da.MaDuAn, da.TenDuAn, da.CapDo, da.ThoiGianNopVideoPhut, ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
           bn.MaNguon, bn.VideoVanHanh, bn.ThoiGianNop, bn.HanNopVideo, bn.TrangThai,
-          kq.DiemCode, kq.KetQuaCode, kq.LogLoi, kq.ThoiGianChay_ms,
+          kq.DiemCode, kq.DiemVideo, kq.KetQuaCode, kq.LogLoi, kq.ThoiGianChay_ms,
           kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem,
           mc.TenMayCham, mc.DiaChiAPI
         FROM BaiNop bn
@@ -1323,60 +1403,114 @@ router.get('/submissions/:id', isLoggedIn, async (req, res) => {
 });
 
 // =========================================================================
-// 8. QUẢN LÝ LỚP HỌC CHO GIÁO VIÊN CHỦ NHIỆM (TS. VŨ THỊ TRÀ - LỚP 10/1)
+// 8. QUẢN LÝ LỚP HỌC & THEO DÕI TIẾN ĐỘ (KTĐG.01 - TS. VŨ THỊ TRÀ - LỚP 10/1)
 // =========================================================================
 router.get('/teacher/class-roster', isTeacherOrAdmin, async (req, res) => {
   try {
     const pool = getPool();
     const teacherId = getTeacherId(req) || 2;
+    const requestedLop = (req.query.lop || '').toString().trim();
+    const stuckThresholdDays = Math.max(1, parseInt(req.query.stuckDays, 10) || 7);
 
-    const classRes = await pool.request()
-      .input('teacherId', sql.Int, teacherId)
-      .query(`
-        SELECT TOP 1 MaLop, TenLop, KhoiLop, NienKhoa, MoTa
-        FROM LopHoc
-        WHERE MaGiaoVienCN = @teacherId OR TenLop = N'10/1'
-        ORDER BY MaLop ASC
-      `);
+    const [classRes, allClassesRes, openProjRes] = await Promise.all([
+      pool.request()
+        .input('teacherId', sql.Int, teacherId)
+        .query(`
+          SELECT TOP 1 MaLop, TenLop, KhoiLop, NienKhoa, MoTa
+          FROM LopHoc
+          WHERE MaGiaoVienCN = @teacherId OR TenLop = N'10/1'
+          ORDER BY MaLop ASC
+        `),
+      pool.request().query(`
+        SELECT TenLop FROM LopHoc
+        UNION
+        SELECT DISTINCT Lop AS TenLop FROM NguoiDung WHERE VaiTro = N'Học sinh' AND Lop IS NOT NULL AND LTRIM(RTRIM(Lop)) <> ''
+        ORDER BY TenLop ASC
+      `),
+      pool.request().query(`
+        SELECT COUNT(*) AS TongSoDuAn FROM DuAnBaiTap WHERE TrangThai != N'Đã đóng'
+      `)
+    ]);
 
-    const lopInfo = classRes.recordset[0] || { TenLop: '10/1', KhoiLop: 10, NienKhoa: '2025-2026', MoTa: 'Lớp Chuyên Kỹ Thuật Robotics 10/1' };
+    const defaultLop = classRes.recordset[0] || { TenLop: '10/1', KhoiLop: 10, NienKhoa: '2025-2026', MoTa: 'Lớp Chuyên Kỹ Thuật Robotics 10/1' };
+    const selectedLop = requestedLop || defaultLop.TenLop;
+    const totalOpenProjects = Math.max(1, parseInt(openProjRes.recordset[0]?.TongSoDuAn, 10) || 5);
+    const availableClasses = allClassesRes.recordset.map(r => r.TenLop).filter(Boolean);
+    if (!availableClasses.includes(defaultLop.TenLop)) availableClasses.unshift(defaultLop.TenLop);
 
-    const studentsRes = await pool.request()
-      .input('tenLop', sql.NVarChar, lopInfo.TenLop)
-      .query(`
-        SELECT 
-          nd.MaNguoiDung, nd.HoTen, nd.Email, nd.Lop, nd.TruongHoc, nd.MaDinhDanhHS,
-          nd.TrangThaiXacThucThe, nd.TrangThai, nd.AnhTheHocSinh, nd.NgayTao,
-          (
-            SELECT COUNT(DISTINCT bn.MaDuAn)
-            FROM BaiNop bn
-            JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-            WHERE bn.MaNguoiDung = nd.MaNguoiDung AND (kq.KetQuaVideo = N'Đạt' OR kq.TongDiem >= 5.0)
-          ) AS SoDuAnHoanThanh,
-          (
-            SELECT ROUND(AVG(kq.TongDiem), 1)
-            FROM BaiNop bn
-            JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
-            WHERE bn.MaNguoiDung = nd.MaNguoiDung AND kq.TongDiem IS NOT NULL
-          ) AS DiemTrungBinh
-        FROM NguoiDung nd
-        WHERE nd.VaiTro = N'Học sinh' AND (nd.Lop = @tenLop OR nd.Lop IS NULL)
-        ORDER BY nd.TrangThai DESC, nd.HoTen ASC
-      `);
+    const stuReq = pool.request();
+    let lopFilterSql = '';
+    if (selectedLop !== 'all') {
+      stuReq.input('tenLop', sql.NVarChar, selectedLop);
+      lopFilterSql = selectedLop === defaultLop.TenLop
+        ? 'AND (nd.Lop = @tenLop OR nd.Lop IS NULL)'
+        : 'AND nd.Lop = @tenLop';
+    }
 
+    const studentsRes = await stuReq.query(`
+      SELECT 
+        nd.MaNguoiDung, nd.HoTen, nd.Email, nd.Lop, nd.TruongHoc, nd.MaDinhDanhHS,
+        nd.TrangThaiXacThucThe, nd.TrangThai, nd.AnhTheHocSinh, nd.NgayTao,
+        (
+          SELECT COUNT(DISTINCT bn.MaDuAn)
+          FROM BaiNop bn
+          JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
+          JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+          WHERE bn.MaNguoiDung = nd.MaNguoiDung
+            AND (kq.KetQuaVideo = N'Đạt' OR kq.TongDiem >= ISNULL(da.DiemDatToiThieu, 8.0))
+        ) AS SoDuAnHoanThanh,
+        (
+          SELECT ROUND(AVG(kq.TongDiem), 1)
+          FROM BaiNop bn
+          JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+          WHERE bn.MaNguoiDung = nd.MaNguoiDung AND kq.TongDiem IS NOT NULL
+        ) AS DiemTrungBinh,
+        (
+          SELECT MAX(COALESCE(kq.NgayChotDiem, bn.ThoiGianNop))
+          FROM BaiNop bn
+          LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+          WHERE bn.MaNguoiDung = nd.MaNguoiDung
+        ) AS LanHoatDongCuoi
+      FROM NguoiDung nd
+      WHERE nd.VaiTro = N'Học sinh' ${lopFilterSql}
+      ORDER BY nd.TrangThai DESC, nd.HoTen ASC
+    `);
+
+    const nowMs = Date.now();
+    let stuckCount = 0;
     const students = studentsRes.recordset.map(s => {
       const completed = s.SoDuAnHoanThanh || 0;
-      const pct = Math.min(100, Math.round((completed / 5) * 100));
+      const pct = Math.min(100, Math.round((completed / totalOpenProjects) * 100));
+      const lastActivity = s.LanHoatDongCuoi ? new Date(s.LanHoatDongCuoi) : new Date(s.NgayTao || nowMs);
+      const inactiveDays = Math.max(0, Math.floor((nowMs - lastActivity.getTime()) / (1000 * 60 * 60 * 24)));
+      const isStuck = (s.TrangThai === 'Đang hoạt động') && (completed < totalOpenProjects) && (inactiveDays >= stuckThresholdDays);
+      if (isStuck) stuckCount++;
+
+      let danhHieu = 'Đang Khởi Động';
+      if (pct >= 100) danhHieu = 'Bậc Thầy Robotics';
+      else if (pct >= 60) danhHieu = 'Kỹ Sư Thực Hành';
+      else if (completed >= 1) danhHieu = 'Học Viên Tích Cực';
+
       return {
         ...s,
+        DanhHieu: danhHieu,
+        SoDuAnDat: completed,
+        TongSoDuAn: totalOpenProjects,
         TienTrinhPhanTram: pct,
-        SoDuAnDatText: `${completed}/5 Dự án`
+        SoDuAnDatText: `${completed}/${totalOpenProjects} Dự án`,
+        SoNgayKhongTienTrien: inactiveDays,
+        BiKetBai: isStuck,
+        LyDoCanhBao: isStuck ? `Chưa hoàn thành bài mới trong ${inactiveDays} ngày (ngưỡng ${stuckThresholdDays} ngày)` : null
       };
     });
 
     return res.json({
       success: true,
-      lop: lopInfo,
+      lop: { ...defaultLop, TenLopHienTai: selectedLop },
+      availableClasses,
+      stuckThresholdDays,
+      totalOpenProjects,
+      stuckCount,
       students
     });
   } catch (err) {
@@ -1386,19 +1520,39 @@ router.get('/teacher/class-roster', isTeacherOrAdmin, async (req, res) => {
 });
 
 router.post('/teacher/approve-student/:id', isTeacherOrAdmin, async (req, res) => {
-  const userId = parseInt(req.params.id);
+  const userId = parseInt(req.params.id, 10);
   if (isNaN(userId)) {
     return res.status(400).json({ success: false, message: 'Mã học sinh không hợp lệ' });
   }
 
   try {
     const pool = getPool();
+    const stuRes = await pool.request()
+      .input('id', sql.Int, userId)
+      .query('SELECT MaNguoiDung, HoTen, Lop, MaDinhDanhHS, AnhTheHocSinh FROM NguoiDung WHERE MaNguoiDung = @id');
+
+    if (stuRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ học sinh cần xác thực.' });
+    }
+
+    const stu = stuRes.recordset[0];
+    if (!stu.AnhTheHocSinh || !String(stu.AnhTheHocSinh).trim()) {
+      return res.status(400).json({
+        success: false,
+        missingCard: true,
+        message: `Học sinh ${stu.HoTen} chưa cung cấp file ảnh thẻ học sinh. Vui lòng bấm yêu cầu học sinh tải lên ảnh thẻ trước khi xác thực!`
+      });
+    }
+
+    const nextCardStatus = 'Đã xác thực (GVCN duyệt)';
+
     await pool.request()
       .input('id', sql.Int, userId)
+      .input('xacThuc', sql.NVarChar(50), nextCardStatus)
       .query(`
         UPDATE NguoiDung
         SET TrangThai = N'Đang hoạt động',
-            TrangThaiXacThucThe = N'Đã xác thực (GVCN duyệt)'
+            TrangThaiXacThucThe = @xacThuc
         WHERE MaNguoiDung = @id
       `);
 
@@ -1406,7 +1560,8 @@ router.post('/teacher/approve-student/:id', isTeacherOrAdmin, async (req, res) =
 
     return res.json({
       success: true,
-      message: `Giáo viên chủ nhiệm đã phê duyệt thẻ học sinh #${userId} vào Lớp 10/1 thành công!`
+      trangThaiXacThucThe: nextCardStatus,
+      message: `Giáo viên chủ nhiệm đã xác thực thẻ của ${stu.HoTen} (${stu.MaDinhDanhHS || '#' + userId}) và chấp thuận vào Lớp ${stu.Lop || '10/1'}!`
     });
   } catch (err) {
     console.error('Lỗi GVCN duyệt học sinh:', err);
@@ -1414,4 +1569,350 @@ router.post('/teacher/approve-student/:id', isTeacherOrAdmin, async (req, res) =
   }
 });
 
+router.post('/teacher/reject-student-card/:id', isTeacherOrAdmin, async (req, res) => {
+  const userId = parseInt(req.params.id, 10);
+  if (isNaN(userId)) {
+    return res.status(400).json({ success: false, message: 'Mã học sinh không hợp lệ' });
+  }
+
+  try {
+    const pool = getPool();
+    const stuRes = await pool.request()
+      .input('id', sql.Int, userId)
+      .query('SELECT MaNguoiDung, HoTen, MaDinhDanhHS, AnhTheHocSinh FROM NguoiDung WHERE MaNguoiDung = @id');
+
+    if (stuRes.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ học sinh.' });
+    }
+
+    const stu = stuRes.recordset[0];
+    const hasCard = Boolean(stu.AnhTheHocSinh && String(stu.AnhTheHocSinh).trim());
+    const nextCardStatus = 'Yêu cầu cung cấp ảnh thẻ';
+
+    await pool.request()
+      .input('id', sql.Int, userId)
+      .input('xacThuc', sql.NVarChar(50), nextCardStatus)
+      .query(`
+        UPDATE NguoiDung
+        SET TrangThaiXacThucThe = @xacThuc
+        WHERE MaNguoiDung = @id
+      `);
+
+    realtimeBus.broadcast('users_updated', { userId, action: 'reject-card' });
+
+    return res.json({
+      success: true,
+      trangThaiXacThucThe: nextCardStatus,
+      message: hasCard
+        ? `Ảnh thẻ của ${stu.HoTen} (${stu.MaDinhDanhHS || '#' + userId}) chưa đạt yêu cầu — đã gửi yêu cầu cung cấp lại ảnh thẻ rõ nét.`
+        : `Học sinh ${stu.HoTen} (${stu.MaDinhDanhHS || '#' + userId}) chưa có ảnh thẻ — đã gửi yêu cầu cung cấp file ảnh thẻ học sinh.`
+    });
+  } catch (err) {
+    console.error('Lỗi từ chối ảnh thẻ học sinh:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi cập nhật trạng thái ảnh thẻ' });
+  }
+});
+
+// =========================================================================
+// 9. THEO DÕI TIẾN ĐỘ HỌC TẬP CỦA TỪNG HỌC SINH (KTĐG.01 & DF-02)
+// =========================================================================
+async function buildStudentProgressData(pool, studentId, stuckThresholdDays = 7) {
+  const [stuRes, projRes, subRes, examRes] = await Promise.all([
+    pool.request()
+      .input('id', sql.Int, studentId)
+      .query(`
+        SELECT MaNguoiDung, HoTen, Email, VaiTro, Lop, TruongHoc, MaDinhDanhHS,
+               TrangThai, TrangThaiXacThucThe, AnhTheHocSinh, AnhDaiDien, NgayTao
+        FROM NguoiDung
+        WHERE MaNguoiDung = @id
+      `),
+    pool.request().query(`
+      SELECT da.MaDuAn, da.TenDuAn, da.CapDo, da.HanNop, da.TrangThai, da.MaDuAnTienQuyet, da.MaLoTrinh,
+             ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
+             tq.TenDuAn AS TenDuAnTienQuyet,
+             lt.TenLoTrinh, lt.ThuTuHoc
+      FROM DuAnBaiTap da
+      LEFT JOIN DuAnBaiTap tq ON da.MaDuAnTienQuyet = tq.MaDuAn
+      LEFT JOIN KhoaHocLoTrinh lt ON da.MaLoTrinh = lt.MaLoTrinh
+      WHERE da.TrangThai != N'Đã đóng'
+      ORDER BY
+        CASE da.CapDo
+          WHEN N'Cơ bản' THEN 1
+          WHEN N'Trung bình' THEN 2
+          WHEN N'Nâng cao' THEN 3
+          WHEN N'Chuyên sâu' THEN 4
+          ELSE 5
+        END,
+        da.MaDuAn ASC
+    `),
+    pool.request()
+      .input('studentId', sql.Int, studentId)
+      .query(`
+        SELECT bn.MaBaiNop, bn.MaDuAn, bn.TrangThai, bn.ThoiGianNop,
+               ISNULL(da.DiemDatToiThieu, 8.0) AS DiemDatToiThieu,
+               kq.DiemCode, kq.DiemVideo, kq.KetQuaCode, kq.KetQuaVideo, kq.TongDiem, kq.NhanXet, kq.NgayChotDiem
+        FROM BaiNop bn
+        JOIN DuAnBaiTap da ON bn.MaDuAn = da.MaDuAn
+        LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+        WHERE bn.MaNguoiDung = @studentId AND bn.MaDuAn IS NOT NULL
+        ORDER BY bn.MaBaiNop DESC
+      `),
+    pool.request()
+      .input('studentId', sql.Int, studentId)
+      .query(`
+        SELECT bn.MaBaiNop, bn.MaBaiThi, bt.TenBaiThi, bn.SoLanChuyenTabHS, bt.SoLanChuyenTab AS GioiHanChuyenTab,
+               bn.TrangThai AS TrangThaiBaiNop, bn.ThoiGianNop,
+               kq.DiemCode, kq.TongDiem, kq.KetQuaCode
+        FROM BaiNop bn
+        JOIN BaiThi bt ON bn.MaBaiThi = bt.MaBaiThi
+        LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
+        WHERE bn.MaNguoiDung = @studentId AND bn.MaBaiThi IS NOT NULL
+        ORDER BY bn.MaBaiNop DESC
+      `)
+  ]);
+
+  if (stuRes.recordset.length === 0) return null;
+  const student = stuRes.recordset[0];
+  const submissions = subRes.recordset;
+
+  const isRowPassed = (row) => {
+    if (!row) return false;
+    const passMark = Number(row.DiemDatToiThieu ?? 8.0);
+    if (row.TrangThai === 'Đã chốt điểm' && ((row.TongDiem !== null && Number(row.TongDiem) >= passMark) || row.KetQuaVideo === 'Đạt')) {
+      return true;
+    }
+    if ((row.TrangThai === 'Chờ duyệt Video' || row.TrangThai === 'Chờ bổ sung Video') &&
+        (row.KetQuaCode === 'Đạt' || (row.DiemCode !== null && Number(row.DiemCode) >= passMark))) {
+      return true;
+    }
+    return false;
+  };
+
+  const passedSet = new Set();
+  submissions.forEach((row) => {
+    if (isRowPassed(row)) passedSet.add(row.MaDuAn);
+  });
+
+  const projectProgress = projRes.recordset.map((p) => {
+    const mySubs = submissions.filter(s => s.MaDuAn === p.MaDuAn);
+    const isPassed = passedSet.has(p.MaDuAn);
+    const isUnlocked = !p.MaDuAnTienQuyet || passedSet.has(p.MaDuAnTienQuyet);
+    const latestSub = mySubs[0] || null;
+    const bestCodeScore = mySubs.reduce((max, s) => (s.DiemCode !== null && Number(s.DiemCode) > max ? Number(s.DiemCode) : max), -1);
+    const bestTotalScore = mySubs.reduce((max, s) => {
+      const val = s.TongDiem !== null ? Number(s.TongDiem) : (s.DiemCode !== null ? Number(s.DiemCode) : -1);
+      return val > max ? val : max;
+    }, -1);
+
+    let statusLabel = 'Đang khóa (DF-02)';
+    if (isPassed) {
+      const gradedRow = mySubs.find(s => s.TrangThai === 'Đã chốt điểm');
+      statusLabel = gradedRow ? 'Hoàn thành' : (latestSub ? latestSub.TrangThai : 'Chờ duyệt Video');
+    } else if (!isUnlocked) {
+      statusLabel = 'Đang khóa (DF-02)';
+    } else if (mySubs.length > 0) {
+      statusLabel = latestSub.TrangThai || 'Chưa đạt — Cần sửa code';
+    } else {
+      statusLabel = 'Đã mở khóa — Sẵn sàng';
+    }
+
+    return {
+      MaDuAn: p.MaDuAn,
+      TenDuAn: p.TenDuAn,
+      CapDo: p.CapDo || 'Cơ bản',
+      DiemDatToiThieu: Number(p.DiemDatToiThieu ?? 8.0),
+      TenLoTrinh: p.TenLoTrinh || null,
+      ThuTuHoc: p.ThuTuHoc || null,
+      MaDuAnTienQuyet: p.MaDuAnTienQuyet || null,
+      TenDuAnTienQuyet: p.TenDuAnTienQuyet || null,
+      isUnlocked,
+      isPassed,
+      statusLabel,
+      soLanNop: mySubs.length,
+      diemCodeCaoNhat: bestCodeScore >= 0 ? Number(bestCodeScore.toFixed(2)) : null,
+      tongDiemCaoNhat: bestTotalScore >= 0 ? Number(bestTotalScore.toFixed(2)) : null,
+      lanNopCuoi: latestSub ? latestSub.ThoiGianNop : null,
+      nhanXetGV: latestSub ? latestSub.NhanXet : null,
+      unlockReason: !p.MaDuAnTienQuyet
+        ? 'Dự án cơ bản nền tảng (Mở mặc định)'
+        : (isUnlocked
+            ? `Đã mở khóa tự động nhờ đạt '${p.TenDuAnTienQuyet}' (DF-02)`
+            : `Cần hoàn thành đạt '${p.TenDuAnTienQuyet}' để mở khóa (DF-02)`)
+    };
+  });
+
+  const tongSoDuAn = Math.max(1, projectProgress.length);
+  const soDuAnDat = projectProgress.filter(p => p.isPassed).length;
+  const soDuAnDaMoKhoa = projectProgress.filter(p => p.isUnlocked).length;
+  const tienTrinhPhanTram = Math.min(100, Math.round((soDuAnDat / tongSoDuAn) * 100));
+
+  const gradedTotals = submissions.filter(s => s.TongDiem !== null && s.TongDiem !== undefined).map(s => Number(s.TongDiem));
+  const diemTrungBinh = gradedTotals.length > 0
+    ? Number((gradedTotals.reduce((a, b) => a + b, 0) / gradedTotals.length).toFixed(1))
+    : 0;
+
+  const soLanNopLoi = submissions.filter(s => s.KetQuaCode === 'Không đạt' || (s.TrangThai && s.TrangThai.includes('Chưa đạt'))).length;
+  const lastActivityDate = submissions.reduce((latest, s) => {
+    const t = new Date(s.NgayChotDiem || s.ThoiGianNop || 0).getTime();
+    return t > latest ? t : latest;
+  }, new Date(student.NgayTao || Date.now()).getTime());
+  const soNgayKhongTienTrien = Math.max(0, Math.floor((Date.now() - lastActivityDate) / (1000 * 60 * 60 * 24)));
+  const biKetBai = (student.TrangThai === 'Đang hoạt động') && (soDuAnDat < tongSoDuAn) && (soNgayKhongTienTrien >= stuckThresholdDays);
+
+  let danhHieu = 'Đang Khởi Động';
+  if (tienTrinhPhanTram >= 100) danhHieu = 'Bậc Thầy Robotics';
+  else if (tienTrinhPhanTram >= 60) danhHieu = 'Kỹ Sư Thực Hành';
+  else if (soDuAnDat >= 1) danhHieu = 'Học Viên Tích Cực';
+
+  const unlockedList = projectProgress.filter(p => p.isUnlocked);
+  const capDoCaoNhatMoKhoa = unlockedList.length > 0 ? unlockedList[unlockedList.length - 1].CapDo : 'Cơ bản';
+  const duAnTiepTheo = projectProgress.find(p => p.isUnlocked && !p.isPassed) || projectProgress.find(p => !p.isUnlocked) || null;
+
+  return {
+    student,
+    summary: {
+      tongSoDuAn: projectProgress.length,
+      soDuAnDat,
+      soDuAnDaMoKhoa,
+      tienTrinhPhanTram,
+      diemTrungBinh,
+      tongLuotNop: submissions.length,
+      soLanNopLoi,
+      soNgayKhongTienTrien,
+      biKetBai,
+      danhHieu,
+      capDoCaoNhatMoKhoa,
+      duAnTiepTheo
+    },
+    projectProgress,
+    examHistory: examRes.recordset
+  };
+}
+
+router.get('/teacher/students/:id/progress', isTeacherOrAdmin, async (req, res) => {
+  const studentId = parseInt(req.params.id, 10);
+  if (isNaN(studentId)) {
+    return res.status(400).json({ success: false, message: 'Mã học sinh không hợp lệ.' });
+  }
+  const stuckDays = Math.max(1, parseInt(req.query.stuckDays, 10) || 7);
+  try {
+    const pool = getPool();
+    const data = await buildStudentProgressData(pool, studentId, stuckDays);
+    if (!data) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy học sinh.' });
+    }
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    console.error('Lỗi lấy tiến độ học sinh:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi lấy tiến độ học tập của học sinh.' });
+  }
+});
+
+router.get('/student/progress', isLoggedIn, async (req, res) => {
+  const studentId = parseInt(getStudentId(req), 10);
+  if (!studentId) {
+    return res.status(401).json({ success: false, message: 'Chưa xác thực tài khoản học sinh.' });
+  }
+  try {
+    const pool = getPool();
+    const data = await buildStudentProgressData(pool, studentId);
+    if (!data) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ học sinh.' });
+    }
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    console.error('Lỗi lấy tiến độ cá nhân học sinh:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi lấy tiến độ cá nhân.' });
+  }
+});
+
+// =========================================================================
+// 10. LUỒNG TỰ ĐỘNG NHẮC NHỞ HỌC SINH QUÁ 7 NGÀY CHƯA LÀM BÀI
+// =========================================================================
+router.post('/teacher/reminders/run', isTeacherOrAdmin, async (req, res) => {
+  try {
+    const pool = getPool();
+    const thresholdDays = Math.max(1, parseInt(req.body?.stuckDays || req.body?.thresholdDays || 7, 10) || 7);
+    const lop = req.body?.lop || 'all';
+    const force = Boolean(req.body?.force);
+
+    const summary = await runInactiveStudentReminderSweep(pool, {
+      thresholdDays,
+      lop,
+      force,
+      triggerSource: 'teacher'
+    });
+
+    realtimeBus.broadcast('support_updated', { action: 'reminder-sweep', sentCount: summary.sentCount });
+
+    return res.json({
+      success: true,
+      ...summary,
+      message: summary.sentCount > 0
+        ? `Đã gửi nhắc nhở tự động tới ${summary.sentCount} học sinh quá ${thresholdDays} ngày chưa nộp bài (${summary.emailSentCount} email SMTP).`
+        : (summary.totalMatched > 0
+            ? `Có ${summary.totalMatched} học sinh quá hạn nhưng đã được nhắc nhở trong 24 giờ gần đây.`
+            : `Không có học sinh nào quá ${thresholdDays} ngày chưa làm bài cần nhắc nhở.`)
+    });
+  } catch (err) {
+    console.error('Lỗi chạy luồng nhắc nhở tự động:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi gửi nhắc nhở tự động: ' + err.message });
+  }
+});
+
+router.post('/teacher/reminders/send/:studentId', isTeacherOrAdmin, async (req, res) => {
+  const studentId = parseInt(req.params.studentId, 10);
+  if (isNaN(studentId)) {
+    return res.status(400).json({ success: false, message: 'Mã học sinh không hợp lệ.' });
+  }
+  try {
+    const pool = getPool();
+    const summary = await runInactiveStudentReminderSweep(pool, {
+      thresholdDays: 1,
+      studentId,
+      force: true,
+      triggerSource: 'teacher-manual'
+    });
+
+    if (summary.sentCount === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Học sinh đã hoàn thành toàn bộ dự án hoặc mới hoạt động trong hôm nay.'
+      });
+    }
+
+    const item = summary.remindedStudents[0];
+    realtimeBus.broadcast('support_updated', { action: 'reminder-manual', studentId });
+    return res.json({
+      success: true,
+      ...summary,
+      message: `Đã gửi thông báo nhắc làm bài tới ${item.HoTen} (${item.MaDinhDanhHS || '#' + studentId})!`
+    });
+  } catch (err) {
+    console.error('Lỗi gửi nhắc nhở tới học sinh:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi gửi nhắc nhở: ' + err.message });
+  }
+});
+
+router.get('/teacher/reminders/history', isTeacherOrAdmin, async (req, res) => {
+  try {
+    const pool = getPool();
+    const resHist = await pool.request().query(`
+      SELECT TOP 40
+        h.MaHoTro, h.MaNguoiDung, h.TieuDe, h.NoiDung, h.MucDoUuTien, h.TrangThai,
+        FORMAT(h.NgayTao, 'dd/MM/yyyy HH:mm') AS NgayTaoFmt, h.NgayTao,
+        nd.HoTen, nd.Email, nd.Lop, nd.MaDinhDanhHS
+      FROM HoTroThongBao h
+      JOIN NguoiDung nd ON h.MaNguoiDung = nd.MaNguoiDung
+      WHERE h.LoaiThongTin = N'Nhắc nhở tự động'
+      ORDER BY h.MaHoTro DESC
+    `);
+    return res.json({ success: true, reminders: resHist.recordset });
+  } catch (err) {
+    console.error('Lỗi tải lịch sử nhắc nhở:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi tải lịch sử nhắc nhở.' });
+  }
+});
+
+router.buildStudentProgressData = buildStudentProgressData;
 module.exports = router;

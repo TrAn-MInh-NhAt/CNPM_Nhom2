@@ -15,9 +15,10 @@ async function seed() {
   `);
   console.log('✓ Đã dọn dẹp các dự án và tài khoản test tạm thời.');
 
-  // 2. Chuẩn hóa tên và upsert thông tin giáo viên & 6 thành viên nhóm CNPM
+  // 2. Chuẩn hóa tên và upsert thông tin Admin, giáo viên & 6 thành viên nhóm CNPM
   const defaultHashedPass = await bcrypt.hash('123456', 10);
   const teamAccounts = [
+    { hoTen: 'Quản Trị Viên Hệ Thống', email: 'admin@stemrobotic.edu.vn', vaiTro: 'Admin', lop: null, xacThuc: 'Đã duyệt' },
     { hoTen: 'TS. Vũ Thị Trà', email: 'vuthitra@stem.edu.vn', vaiTro: 'Giáo viên', lop: null, xacThuc: 'Đã xác thực' },
     { hoTen: 'Trần Minh Nhật', email: 'hs.minhnhat@stemrobotic.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
     { hoTen: 'Phạm Kỳ Hải', email: 'hs.kyhai@stemrobotic.edu.vn', vaiTro: 'Học sinh', lop: '10/1', xacThuc: 'Đã xác thực (GVCN duyệt)' },
@@ -84,7 +85,13 @@ async function seed() {
   if (teacherId) {
     await pool.request()
       .input('teacherId', sql.Int, teacherId)
-      .query("UPDATE LopHoc SET MaGiaoVienCN = @teacherId WHERE TenLop = N'10/1'");
+      .query(`
+        IF NOT EXISTS (SELECT 1 FROM LopHoc WHERE TenLop = N'10/1')
+          INSERT INTO LopHoc (TenLop, KhoiLop, NienKhoa, MaGiaoVienCN, MoTa)
+          VALUES (N'10/1', 10, '2025-2026', @teacherId, N'Lớp Chuyên Kỹ Thuật Robotics & Tự Động Hóa 10/1');
+        ELSE
+          UPDATE LopHoc SET MaGiaoVienCN = @teacherId WHERE TenLop = N'10/1';
+      `);
   }
   console.log('✓ Đã chuẩn hóa danh sách giáo viên & 6 thành viên nhóm CNPM (Lớp 10/1).');
 
@@ -121,7 +128,7 @@ async function seed() {
   console.log('✓ Đã chuẩn hóa thứ tự 5 dự án thực hành.');
 
   // 5. Seed bài nộp & điểm số cho 6 thành viên nhóm CNPM
-  // Lấy ID người dùng
+  // Lấy ID người dùng và danh sách MaDuAn hiện có
   const uRes = await pool.request().query(`
     SELECT MaNguoiDung, Email, HoTen FROM NguoiDung 
     WHERE Email IN (
@@ -136,6 +143,11 @@ async function seed() {
   const userMap = {};
   uRes.recordset.forEach(u => { userMap[u.Email] = u.MaNguoiDung; });
 
+  const projRes = await pool.request().query('SELECT MaDuAn FROM DuAnBaiTap ORDER BY MaDuAn ASC');
+  const existingProjIds = projRes.recordset.map(r => r.MaDuAn);
+  const hasDiemVideoRes = await pool.request().query(`SELECT COL_LENGTH('dbo.KetQuaDiem', 'DiemVideo') AS colLen`);
+  const hasDiemVideo = hasDiemVideoRes.recordset[0] && hasDiemVideoRes.recordset[0].colLen !== null;
+
   const submissionsToSeed = [
     {
       email: 'hs.minhnhat@stemrobotic.edu.vn',
@@ -143,6 +155,7 @@ async function seed() {
       source: 'uploads/submissions/minhnhat_blink_sos.py',
       video: 'https://www.youtube.com/watch?v=fJWR7dBuc18',
       diemCode: 10.0,
+      diemVideo: 10.0,
       ketQuaCode: 'Đạt',
       tongDiem: 10.0,
       ketQuaVideo: 'Đạt',
@@ -154,6 +167,7 @@ async function seed() {
       source: 'uploads/submissions/kyhai_hcsr04.py',
       video: 'https://www.youtube.com/watch?v=ZejQOX69K5M',
       diemCode: 10.0,
+      diemVideo: 9.0,
       ketQuaCode: 'Đạt',
       tongDiem: 9.5,
       ketQuaVideo: 'Đạt',
@@ -165,6 +179,7 @@ async function seed() {
       source: 'uploads/submissions/khanhquynh_pid.py',
       video: 'https://www.youtube.com/watch?v=dyjo_9KaUEc',
       diemCode: 10.0,
+      diemVideo: 8.4,
       ketQuaCode: 'Đạt',
       tongDiem: 9.2,
       ketQuaVideo: 'Đạt',
@@ -176,6 +191,7 @@ async function seed() {
       source: 'uploads/submissions/myle_avoid_obstacle.py',
       video: 'https://www.youtube.com/watch?v=0v7M3b0u0sM',
       diemCode: 9.5,
+      diemVideo: 8.5,
       ketQuaCode: 'Đạt',
       tongDiem: 9.0,
       ketQuaVideo: 'Đạt',
@@ -187,6 +203,7 @@ async function seed() {
       source: 'uploads/submissions/thuhuyen_blink_sos.py',
       video: 'https://www.youtube.com/watch?v=kUHmYKWwuWs',
       diemCode: 9.0,
+      diemVideo: 8.6,
       ketQuaCode: 'Đạt',
       tongDiem: 8.8,
       ketQuaVideo: 'Đạt',
@@ -198,6 +215,7 @@ async function seed() {
       source: 'uploads/submissions/phuhung_hcsr04.py',
       video: 'https://www.youtube.com/watch?v=4BoIE8YLSQE',
       diemCode: 9.0,
+      diemVideo: 8.0,
       ketQuaCode: 'Đạt',
       tongDiem: 8.5,
       ketQuaVideo: 'Đạt',
@@ -205,14 +223,19 @@ async function seed() {
     }
   ];
 
-  for (const item of submissionsToSeed) {
+  for (let idx = 0; idx < submissionsToSeed.length; idx++) {
+    const item = submissionsToSeed[idx];
     const uid = userMap[item.email];
-    if (!uid) continue;
+    if (!uid || existingProjIds.length === 0) continue;
+
+    const targetMaDuAn = existingProjIds.includes(item.maDuAn)
+      ? item.maDuAn
+      : existingProjIds[idx % existingProjIds.length];
 
     // Kiểm tra xem đã có bài nộp của học sinh cho dự án này chưa
     const checkSub = await pool.request()
       .input('uid', sql.Int, uid)
-      .input('daId', sql.Int, item.maDuAn)
+      .input('daId', sql.Int, targetMaDuAn)
       .query('SELECT MaBaiNop FROM BaiNop WHERE MaNguoiDung = @uid AND MaDuAn = @daId');
 
     let subId;
@@ -223,14 +246,30 @@ async function seed() {
         .input('video', sql.VarChar, item.video)
         .query("UPDATE BaiNop SET VideoVanHanh = @video, TrangThai = N'Đã chốt điểm' WHERE MaBaiNop = @subId");
 
-      await pool.request()
+      const reqUpd = pool.request()
         .input('subId', sql.Int, subId)
         .input('dCode', sql.Decimal(5,2), item.diemCode)
+        .input('dVideo', sql.Decimal(5,2), item.diemVideo)
         .input('kqCode', sql.NVarChar, item.ketQuaCode)
         .input('tongDiem', sql.Decimal(5,2), item.tongDiem)
         .input('kqVideo', sql.NVarChar, item.ketQuaVideo)
-        .input('nhanXet', sql.NVarChar, item.nhanXet)
-        .query(`
+        .input('nhanXet', sql.NVarChar, item.nhanXet);
+
+      if (hasDiemVideo) {
+        await reqUpd.query(`
+          UPDATE KetQuaDiem SET
+            DiemCode = @dCode,
+            DiemVideo = @dVideo,
+            KetQuaCode = @kqCode,
+            TongDiem = @tongDiem,
+            KetQuaVideo = @kqVideo,
+            NhanXet = @nhanXet,
+            ThoiGianChay_ms = 42,
+            NgayChotDiem = CURRENT_TIMESTAMP
+          WHERE MaBaiNop = @subId
+        `);
+      } else {
+        await reqUpd.query(`
           UPDATE KetQuaDiem SET
             DiemCode = @dCode,
             KetQuaCode = @kqCode,
@@ -241,10 +280,11 @@ async function seed() {
             NgayChotDiem = CURRENT_TIMESTAMP
           WHERE MaBaiNop = @subId
         `);
+      }
     } else {
       const insSub = await pool.request()
         .input('uid', sql.Int, uid)
-        .input('daId', sql.Int, item.maDuAn)
+        .input('daId', sql.Int, targetMaDuAn)
         .input('source', sql.VarChar, item.source)
         .input('video', sql.VarChar, item.video)
         .query(`
@@ -254,17 +294,26 @@ async function seed() {
         `);
       subId = insSub.recordset[0].MaBaiNop;
 
-      await pool.request()
+      const reqIns = pool.request()
         .input('subId', sql.Int, subId)
         .input('dCode', sql.Decimal(5,2), item.diemCode)
+        .input('dVideo', sql.Decimal(5,2), item.diemVideo)
         .input('kqCode', sql.NVarChar, item.ketQuaCode)
         .input('tongDiem', sql.Decimal(5,2), item.tongDiem)
         .input('kqVideo', sql.NVarChar, item.ketQuaVideo)
-        .input('nhanXet', sql.NVarChar, item.nhanXet)
-        .query(`
+        .input('nhanXet', sql.NVarChar, item.nhanXet);
+
+      if (hasDiemVideo) {
+        await reqIns.query(`
+          INSERT INTO KetQuaDiem (MaBaiNop, DiemCode, DiemVideo, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
+          VALUES (@subId, @dCode, @dVideo, @kqCode, @tongDiem, @kqVideo, @nhanXet, 42, CURRENT_TIMESTAMP)
+        `);
+      } else {
+        await reqIns.query(`
           INSERT INTO KetQuaDiem (MaBaiNop, DiemCode, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
           VALUES (@subId, @dCode, @kqCode, @tongDiem, @kqVideo, @nhanXet, 42, CURRENT_TIMESTAMP)
         `);
+      }
     }
   }
   console.log('✓ Đã cập nhật kết quả điểm cho 5 thành viên nhóm.');

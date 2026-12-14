@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
-const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
+const { isLoggedIn, requireRole } = require('../middleware/authMiddleware');
 const { recordLogin, recordLogout } = require('../services/authActivityLogger');
+const { buildStudentProgressData } = require('./submissions');
 
 function redirectByRole(res, role) {
   if (!role) return res.redirect('/');
@@ -14,9 +15,48 @@ function redirectByRole(res, role) {
   return res.redirect('/');
 }
 
+async function syncSessionUser(req, roleHint) {
+  if (!req.session) return null;
+  if (!req.session.roleUsers) req.session.roleUsers = {};
+
+  let target = null;
+  if (roleHint && req.session.roleUsers[roleHint]) {
+    target = req.session.roleUsers[roleHint];
+  } else if (roleHint && req.session.user && req.session.user.VaiTro === roleHint) {
+    target = req.session.user;
+  } else if (!roleHint) {
+    target = req.activeUser || req.session.user;
+  }
+
+  if (!target || !target.MaNguoiDung) return target;
+
+  try {
+    const pool = getPool();
+    const res = await pool.request()
+      .input('id', sql.Int, target.MaNguoiDung)
+      .query('SELECT MaNguoiDung, HoTen, Email, VaiTro, AnhDaiDien, SoDienThoai, MaDinhDanhHS, AnhTheHocSinh, TrangThaiXacThucThe FROM NguoiDung WHERE MaNguoiDung = @id');
+    if (res.recordset.length > 0) {
+      const fresh = res.recordset[0];
+      target.HoTen = fresh.HoTen;
+      target.VaiTro = fresh.VaiTro;
+      target.AnhDaiDien = fresh.AnhDaiDien || null;
+      target.SoDienThoai = fresh.SoDienThoai || null;
+      target.MaDinhDanhHS = fresh.MaDinhDanhHS || target.MaDinhDanhHS || null;
+      target.AnhTheHocSinh = fresh.AnhTheHocSinh || null;
+      target.TrangThaiXacThucThe = fresh.TrangThaiXacThucThe || null;
+      req.session.roleUsers[fresh.VaiTro] = target;
+      if (req.session.user && req.session.user.MaNguoiDung === fresh.MaNguoiDung) {
+        req.session.user = target;
+      }
+    }
+  } catch (e) {}
+  return target;
+}
+
 // GET / → Trang Chủ chính thức từ giaodien8.html
 router.get('/', async (req, res) => {
   try {
+    await syncSessionUser(req);
     const pool = getPool();
     const result = await pool.request().query(`
       WITH BestProjectScore AS (
@@ -133,14 +173,14 @@ router.get('/api/leaderboard', async (req, res) => {
   }
 });
 
-// GET /login
+// GET /login (nếu có ?switch=1 thì vẫn hiển thị form để đăng nhập thêm vai trò khác trên tab mới)
 router.get('/login', (req, res) => {
-  if (req.session && req.session.user) {
+  const allowSwitch = req.query.switch === '1' || req.query.mode === 'switch';
+  if (!allowSwitch && req.session && req.session.user) {
     const role = req.session.user.VaiTro;
     if (role === 'Admin' || (typeof role === 'string' && role.toLowerCase() === 'admin')) return res.redirect('/admin');
     if (role === 'Giáo viên' || role === 'Teacher' || (typeof role === 'string' && role.includes('viên'))) return res.redirect('/teacher');
     if (role === 'Học sinh' || role === 'Student' || (typeof role === 'string' && role.includes('sinh'))) return res.redirect('/student');
-    // Nếu role không hợp lệ, xóa sạch session user cũ để không bao giờ bị vòng lặp chuyển hướng
     delete req.session.user;
   }
   res.render('login', { error: null });
@@ -159,7 +199,7 @@ router.post('/login', async (req, res) => {
     const result = await pool.request()
       .input('email', sql.NVarChar, email)
       .query(`
-        SELECT MaNguoiDung, HoTen, Email, MatKhau, VaiTro, TrangThai
+        SELECT MaNguoiDung, HoTen, Email, MatKhau, VaiTro, TrangThai, AnhDaiDien, SoDienThoai, MaDinhDanhHS
         FROM NguoiDung
         WHERE Email = @email
       `);
@@ -169,8 +209,6 @@ router.post('/login', async (req, res) => {
     }
 
     const user = result.recordset[0];
-
-    // So sánh mật khẩu (hỗ trợ cả bcrypt hash và plaintext legacy)
     const isBcrypt = typeof user.MatKhau === 'string' && (user.MatKhau.startsWith('$2a$') || user.MatKhau.startsWith('$2b$'));
     const isPasswordValid = isBcrypt
       ? await bcrypt.compare(password, user.MatKhau)
@@ -180,17 +218,22 @@ router.post('/login', async (req, res) => {
       return res.render('login', { error: 'Email hoặc mật khẩu không đúng' });
     }
 
-    // Kiểm tra Khóa mềm (Luồng DF-07)
     if (user.TrangThai && user.TrangThai !== 'Đang hoạt động') {
       return res.render('login', { error: `Tài khoản đã bị khóa bởi Quản trị viên (DF-07 - ${user.TrangThai}). Vui lòng liên hệ Admin.` });
     }
 
-    req.session.user = {
+    const sessionUserObj = {
       MaNguoiDung: user.MaNguoiDung,
       HoTen: user.HoTen,
       Email: user.Email,
-      VaiTro: user.VaiTro
+      VaiTro: user.VaiTro,
+      AnhDaiDien: user.AnhDaiDien || null,
+      SoDienThoai: user.SoDienThoai || null,
+      MaDinhDanhHS: user.MaDinhDanhHS || null
     };
+    if (!req.session.roleUsers) req.session.roleUsers = {};
+    req.session.roleUsers[user.VaiTro] = sessionUserObj;
+    req.session.user = sessionUserObj;
 
     await recordLogin(pool, user.MaNguoiDung, req);
 
@@ -202,76 +245,120 @@ router.post('/login', async (req, res) => {
 });
 
 // GET /admin
-router.get('/admin', requireRole('Admin'), (req, res) => {
-  res.render('dashboard/admin', { user: req.session.user });
+router.get('/admin', requireRole('Admin'), async (req, res) => {
+  const adminUser = (await syncSessionUser(req, 'Admin')) || req.activeUser || req.session.user;
+  res.render('dashboard/admin', { user: adminUser });
 });
 
 // GET /teacher
-router.get('/teacher', requireRole('Giáo viên'), (req, res) => {
-  res.render('dashboard/teacher', { user: req.session.user });
+router.get('/teacher', requireRole('Giáo viên'), async (req, res) => {
+  const teacherUser = (await syncSessionUser(req, 'Giáo viên')) || req.activeUser || req.session.user;
+  res.render('dashboard/teacher', { user: teacherUser });
 });
 
 // GET /student
-router.get('/student', requireRole('Học sinh'), (req, res) => {
-  res.render('dashboard/student', { user: req.session.user, activeProjectId: req.query.project || null });
+router.get('/student', requireRole('Học sinh'), async (req, res) => {
+  const studentUser = (await syncSessionUser(req, 'Học sinh')) || req.activeUser || req.session.user;
+  res.render('dashboard/student', { user: studentUser, activeProjectId: req.query.project || null });
 });
 
 // GET /student/project/:id - Trang không gian bài tập & nộp bài chi tiết
-router.get('/student/project/:id', requireRole('Học sinh'), (req, res) => {
-  res.render('dashboard/student', { user: req.session.user, activeProjectId: req.params.id });
+router.get('/student/project/:id', requireRole('Học sinh'), async (req, res) => {
+  const studentUser = (await syncSessionUser(req, 'Học sinh')) || req.activeUser || req.session.user;
+  res.render('dashboard/student', { user: studentUser, activeProjectId: req.params.id });
+});
+
+// GET /community - Phân hệ Cộng đồng & Wall of Fame (TTCĐ.01, TTCĐ.02, DF-03)
+router.get('/community', isLoggedIn, async (req, res) => {
+  const commUser = (await syncSessionUser(req, req.query.role)) || req.activeUser || req.session.user;
+  if (commUser && commUser.VaiTro === 'Học sinh') {
+    return res.redirect('/student?view=community-fame');
+  }
+  res.render('community', { user: commUser });
 });
 
 // GET /exam - Phòng thi trực tuyến chống gian lận (KTĐG.02 & DF-06)
-router.get('/exam', requireRole('Học sinh'), (req, res) => {
-  res.render('exam', { user: req.session.user });
+router.get('/exam', requireRole('Học sinh'), async (req, res) => {
+  const studentUser = (await syncSessionUser(req, 'Học sinh')) || req.activeUser || req.session.user;
+  res.render('exam', { user: studentUser });
 });
 
 // ==============================================================================
-// MÔ ĐUN QTHT.02: TRA CỨU & CẬP NHẬT HỒ SƠ CÁ NHÂN (/profile)
+// MÔ ĐUN QTHT.02: TRA CỨU & CẬP NHẬT HỒ SƠ CÁ NHÂN (/profile & /profile/:id)
 // ==============================================================================
-router.get('/profile', isLoggedIn, async (req, res) => {
+async function renderProfilePage(req, res, targetUserId, viewerUser) {
+  const isViewingOther = targetUserId !== viewerUser.MaNguoiDung;
   try {
     const pool = getPool();
-    const userId = req.session.user.MaNguoiDung;
 
-    // Lấy thông tin chi tiết người dùng
     const userRes = await pool.request()
-      .input('id', sql.Int, userId)
+      .input('id', sql.Int, targetUserId)
       .query(`
-        SELECT MaNguoiDung, HoTen, Email, VaiTro, SoDienThoai, AnhDaiDien, TrangThai, NgayTao
+        SELECT MaNguoiDung, HoTen, Email, VaiTro, Lop, TruongHoc, AnhTheHocSinh, TrangThaiXacThucThe, MaDinhDanhHS, SoDienThoai, AnhDaiDien, TrangThai, NgayTao
         FROM NguoiDung
         WHERE MaNguoiDung = @id
       `);
 
-    const profileData = userRes.recordset[0] || req.session.user;
+    if (userRes.recordset.length === 0) {
+      return res.status(404).send('Không tìm thấy hồ sơ người dùng này.');
+    }
 
-    // Lấy thống kê hoạt động thực hành
+    const profileData = userRes.recordset[0];
+
     const statsRes = await pool.request()
-      .input('id', sql.Int, userId)
+      .input('id', sql.Int, targetUserId)
       .query(`
         SELECT 
           COUNT(bn.MaBaiNop) as TongBaiNop,
-          ISNULL(MAX(kq.TongDiem), 0) as DiemCaoNhat,
-          ISNULL(AVG(kq.TongDiem), 0) as DiemTrungBinh,
-          COUNT(CASE WHEN kq.TongDiem >= 5 THEN 1 END) as SoBaiDat
+          ISNULL(MAX(ISNULL(kq.TongDiem, kq.DiemCode)), 0) as DiemCaoNhat,
+          ISNULL(AVG(CAST(ISNULL(kq.TongDiem, kq.DiemCode) AS FLOAT)), 0) as DiemTrungBinh,
+          COUNT(CASE WHEN ISNULL(kq.TongDiem, kq.DiemCode) >= 5 THEN 1 END) as SoBaiDat
         FROM BaiNop bn
         LEFT JOIN KetQuaDiem kq ON bn.MaBaiNop = kq.MaBaiNop
         WHERE bn.MaNguoiDung = @id
       `);
 
-    res.render('profile', {
-      user: req.session.user,
+    let studentProgress = null;
+    if (profileData.VaiTro === 'Học sinh' && typeof buildStudentProgressData === 'function') {
+      try {
+        studentProgress = await buildStudentProgressData(pool, targetUserId);
+      } catch (_) {}
+    }
+
+    return res.render('profile', {
+      user: viewerUser,
       profile: profileData,
-      stats: statsRes.recordset[0] || { TongBaiNop: 0, DiemCaoNhat: 0, DiemTrungBinh: 0, SoBaiDat: 0 }
+      isViewingOther,
+      stats: statsRes.recordset[0] || { TongBaiNop: 0, DiemCaoNhat: 0, DiemTrungBinh: 0, SoBaiDat: 0 },
+      studentProgress
     });
   } catch (err) {
     console.error('Lỗi tải trang hồ sơ cá nhân:', err.message);
-    res.render('profile', {
-      user: req.session.user,
-      profile: req.session.user,
-      stats: { TongBaiNop: 0, DiemCaoNhat: 0, DiemTrungBinh: 0, SoBaiDat: 0 }
+    return res.render('profile', {
+      user: viewerUser,
+      profile: viewerUser,
+      isViewingOther: false,
+      stats: { TongBaiNop: 0, DiemCaoNhat: 0, DiemTrungBinh: 0, SoBaiDat: 0 },
+      studentProgress: null
     });
   }
+}
+
+router.get('/profile', isLoggedIn, async (req, res) => {
+  const viewerUser = (await syncSessionUser(req, req.query.role)) || req.activeUser || req.session.user;
+  return renderProfilePage(req, res, viewerUser.MaNguoiDung, viewerUser);
+});
+
+router.get('/profile/:id', isLoggedIn, async (req, res) => {
+  const viewerUser = (await syncSessionUser(req, req.query.role || (req.session?.roleUsers?.['Giáo viên'] ? 'Giáo viên' : undefined))) || req.activeUser || req.session.user;
+  const targetId = parseInt(req.params.id, 10);
+  if (isNaN(targetId)) {
+    return res.redirect('/profile');
+  }
+  if (targetId !== viewerUser.MaNguoiDung && viewerUser.VaiTro !== 'Giáo viên' && viewerUser.VaiTro !== 'Admin') {
+    return res.redirect('/profile');
+  }
+  return renderProfilePage(req, res, targetId, viewerUser);
 });
 
 // ==============================================================================
@@ -294,6 +381,7 @@ router.get('/print-report', isLoggedIn, async (req, res) => {
         ISNULL(da.TenDuAn, bt.TenBaiThi) AS TenBaiTap,
         da.MaDuAn,
         kq.DiemCode,
+        kq.DiemVideo,
         ISNULL(kq.KetQuaCode, N'Chưa chấm') AS KetQuaCode,
         ISNULL(kq.KetQuaVideo, N'Chưa duyệt') AS KetQuaVideo,
         kq.TongDiem,
@@ -312,14 +400,14 @@ router.get('/print-report', isLoggedIn, async (req, res) => {
 
     if (maDuAn && maDuAn !== 'all') {
       queryStr += ` AND bn.MaDuAn = @maDuAn`;
-      request.input('maDuAn', sql.Int, parseInt(maDuAn));
+      request.input('maDuAn', sql.Int, parseInt(maDuAn, 10));
     }
 
     if (trangThai && trangThai !== 'all') {
       if (trangThai === 'pass') {
-        queryStr += ` AND kq.TongDiem >= 5`;
+        queryStr += ` AND (kq.KetQuaVideo = N'Đạt' OR kq.TongDiem >= ISNULL(da.DiemDatToiThieu, 8.0))`;
       } else if (trangThai === 'fail') {
-        queryStr += ` AND (kq.TongDiem < 5 OR kq.TongDiem IS NULL)`;
+        queryStr += ` AND (kq.TongDiem < ISNULL(da.DiemDatToiThieu, 8.0) OR kq.TongDiem IS NULL)`;
       } else if (trangThai === 'excellent') {
         queryStr += ` AND kq.TongDiem >= 9`;
       } else if (trangThai === 'pending') {
@@ -331,7 +419,6 @@ router.get('/print-report', isLoggedIn, async (req, res) => {
 
     const result = await request.query(queryStr);
 
-    // Ghi log tự động vào bảng BaoCaoThongKe (XBC.02)
     try {
       const logReq = pool.request();
       logReq.input('userId', sql.Int, req.session.user.MaNguoiDung);
@@ -364,12 +451,28 @@ router.get('/print-report', isLoggedIn, async (req, res) => {
   }
 });
 
-// GET /logout
+// GET /logout (hỗ trợ đăng xuất riêng theo ?role=... và ghi nhật ký đăng xuất)
 router.get('/logout', async (req, res) => {
-  const userId = req.session && req.session.user ? req.session.user.MaNguoiDung : null;
-  if (userId) {
-    await recordLogout(getPool(), userId, req);
+  const roleParam = req.query.role ? String(req.query.role).trim() : '';
+  const targetUser = (roleParam && req.session && req.session.roleUsers && req.session.roleUsers[roleParam])
+    ? req.session.roleUsers[roleParam]
+    : (req.session ? req.session.user : null);
+
+  if (targetUser && targetUser.MaNguoiDung) {
+    await recordLogout(getPool(), targetUser.MaNguoiDung, req);
   }
+
+  if (roleParam && req.session && req.session.roleUsers && req.session.roleUsers[roleParam]) {
+    delete req.session.roleUsers[roleParam];
+    if (req.session.user && req.session.user.VaiTro === roleParam) {
+      const remainingKeys = Object.keys(req.session.roleUsers);
+      req.session.user = remainingKeys.length > 0 ? req.session.roleUsers[remainingKeys[0]] : null;
+    }
+    if (Object.keys(req.session.roleUsers).length > 0) {
+      return res.redirect('/login?switch=1');
+    }
+  }
+
   req.session.destroy((err) => {
     if (err) console.error('Lỗi hủy session:', err.message);
     res.clearCookie('connect.sid');

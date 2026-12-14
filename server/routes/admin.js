@@ -3,10 +3,18 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
 const realtimeBus = require('../services/realtimeBus');
+const { generateAccountCode } = require('../utils/accountCode');
 
 // Middleware xác thực quyền Admin
 function requireAdmin(req, res, next) {
+  const tabRole = req.headers['x-tab-role'] ? decodeURIComponent(String(req.headers['x-tab-role'])) : null;
+  if (tabRole === 'Admin' && req.session && req.session.roleUsers && req.session.roleUsers.Admin) {
+    return next();
+  }
   if (req.session && req.session.user && req.session.user.VaiTro === 'Admin') {
+    return next();
+  }
+  if (req.session && req.session.roleUsers && req.session.roleUsers.Admin && !tabRole) {
     return next();
   }
   // Cho phép header test nếu có x-admin-role trong môi trường dev / automation test
@@ -69,7 +77,7 @@ router.get('/users', requireAdmin, async (req, res) => {
     const result = await pool.request().query(`
       SELECT 
         nd.MaNguoiDung, nd.HoTen, nd.Email, nd.VaiTro, nd.Lop, nd.TruongHoc, 
-        nd.TrangThaiXacThucThe, nd.TrangThai, nd.NgayTao,
+        nd.MaDinhDanhHS, nd.TrangThaiXacThucThe, nd.TrangThai, nd.NgayTao,
         (SELECT COUNT(*) FROM BaiNop bn WHERE bn.MaNguoiDung = nd.MaNguoiDung) AS SoBaiNop
       FROM NguoiDung nd
       ORDER BY nd.MaNguoiDung ASC
@@ -115,6 +123,7 @@ router.post('/users', requireAdmin, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email này đã tồn tại trong hệ thống' });
     }
 
+    const accountCode = await generateAccountCode(pool, assignedRole);
     const hashed = await bcrypt.hash(matKhau, 10);
     const ins = await pool.request()
       .input('hoTen', sql.NVarChar, hoTen.trim())
@@ -122,16 +131,17 @@ router.post('/users', requireAdmin, async (req, res) => {
       .input('matKhau', sql.VarChar(255), hashed)
       .input('vaiTro', sql.NVarChar, assignedRole)
       .input('lop', sql.NVarChar, assignedRole === 'Học sinh' ? (lop || '10/1') : null)
+      .input('maDinhDanh', sql.VarChar(50), accountCode)
       .query(`
-        INSERT INTO NguoiDung (HoTen, Email, MatKhau, VaiTro, Lop, TrangThai, TrangThaiXacThucThe)
-        OUTPUT INSERTED.MaNguoiDung, INSERTED.HoTen, INSERTED.Email, INSERTED.VaiTro, INSERTED.Lop, INSERTED.TrangThai
-        VALUES (@hoTen, @email, @matKhau, @vaiTro, @lop, N'Đang hoạt động', N'Đã duyệt')
+        INSERT INTO NguoiDung (HoTen, Email, MatKhau, VaiTro, Lop, MaDinhDanhHS, TrangThai, TrangThaiXacThucThe)
+        OUTPUT INSERTED.MaNguoiDung, INSERTED.HoTen, INSERTED.Email, INSERTED.VaiTro, INSERTED.Lop, INSERTED.MaDinhDanhHS, INSERTED.TrangThai
+        VALUES (@hoTen, @email, @matKhau, @vaiTro, @lop, @maDinhDanh, N'Đang hoạt động', N'Đã duyệt')
       `);
 
     realtimeBus.broadcast('users_updated', { userId: ins.recordset[0].MaNguoiDung, action: 'create' });
     return res.status(201).json({
       success: true,
-      message: `Đã tạo tài khoản ${assignedRole} "${hoTen.trim()}" thành công!`,
+      message: `Đã tạo tài khoản ${assignedRole} "${hoTen.trim()}" (Mã: ${accountCode}) thành công!`,
       user: ins.recordset[0]
     });
   } catch (err) {

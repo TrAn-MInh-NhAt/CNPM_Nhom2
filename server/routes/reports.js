@@ -33,6 +33,7 @@ async function fetchGradesData(pool, maDuAn, trangThai) {
         CASE WHEN da.MaDuAn IS NOT NULL THEN N'Dự án Thực hành' ELSE N'Bài thi Trực tuyến' END AS LoaiBaiTap,
         kq.DiemCode,
         ISNULL(kq.KetQuaCode, N'Chưa chấm') AS KetQuaCode,
+        kq.DiemVideo,
         ISNULL(kq.KetQuaVideo, N'Chưa duyệt') AS KetQuaVideo,
         kq.TongDiem AS TongDiemRaw,
         ISNULL(CAST(kq.TongDiem AS VARCHAR), N'--') AS TongDiem,
@@ -127,7 +128,7 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
       pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
     });
 
-    const colWidths = [6, 10, 24, 30, 38, 18, 12, 14, 14, 12, 22, 20, 42];
+    const colWidths = [6, 10, 24, 30, 38, 18, 12, 14, 12, 14, 12, 22, 20, 42];
     colWidths.forEach((w, idx) => {
       sheet.getColumn(idx + 1).width = w;
     });
@@ -143,7 +144,7 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
       : '--';
 
     // Row 1: Title Banner
-    sheet.mergeCells('A1:M1');
+    sheet.mergeCells('A1:N1');
     const titleCell = sheet.getCell('A1');
     titleCell.value = 'BẢNG TỔNG HỢP ĐIỂM THỰC HÀNH & THI TRỰC TUYẾN — STEM ROBOTIC EDU';
     titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -152,7 +153,7 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
     sheet.getRow(1).height = 32;
 
     // Row 2: Subtitle
-    sheet.mergeCells('A2:M2');
+    sheet.mergeCells('A2:N2');
     const subCell = sheet.getCell('A2');
     subCell.value = `Học phần Công nghệ phần mềm (Nhóm 2 - 23SPT)  |  Thời điểm xuất: ${nowStr}  |  Tổng số bản ghi: ${rows.length}`;
     subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF334155' } };
@@ -161,18 +162,18 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
     sheet.getRow(2).height = 22;
 
     // Row 3: Summary KPI strip
-    sheet.mergeCells('A3:M3');
+    sheet.mergeCells('A3:N3');
     const kpiCell = sheet.getCell('A3');
     kpiCell.value = `Tổng bài nộp: ${rows.length}    |    Đã chốt điểm: ${daChotCount}    |    Chờ duyệt Video: ${choDuyetCount}    |    Điểm trung bình: ${avgScore}`;
     kpiCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E3A8A' } };
     kpiCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FF' } };
     kpiCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    for (let c = 1; c <= 13; c++) {
+    for (let c = 1; c <= 14; c++) {
       sheet.getRow(3).getCell(c).border = {
         top: { style: 'thin', color: { argb: 'FFC7D2FE' } },
         bottom: { style: 'thin', color: { argb: 'FFC7D2FE' } },
         left: c === 1 ? { style: 'thin', color: { argb: 'FFC7D2FE' } } : undefined,
-        right: c === 13 ? { style: 'thin', color: { argb: 'FFC7D2FE' } } : undefined
+        right: c === 14 ? { style: 'thin', color: { argb: 'FFC7D2FE' } } : undefined
       };
     }
     sheet.getRow(3).height = 24;
@@ -190,6 +191,7 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
       'Phân loại',
       'Điểm Code',
       'Kết quả Code',
+      'Điểm Video',
       'Duyệt Video',
       'Tổng điểm',
       'Trạng thái',
@@ -211,7 +213,7 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
         right: { style: 'thin', color: { argb: 'FF3730A3' } }
       };
     });
-    sheet.autoFilter = 'A5:M5';
+    sheet.autoFilter = 'A5:N5';
 
     const thinBorder = {
       top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
@@ -219,8 +221,8 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
       bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
       right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
     };
-    const centerCols = new Set([1, 2, 6, 7, 8, 9, 10, 11, 12]);
-    const wrapCols = new Set([3, 4, 5, 13]);
+    const centerCols = new Set([1, 2, 6, 7, 8, 9, 10, 11, 12, 13]);
+    const wrapCols = new Set([3, 4, 5, 14]);
 
     rows.forEach((row, index) => {
       const excelRow = sheet.getRow(6 + index);
@@ -229,6 +231,9 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
 
       const diemCodeVal = (row.DiemCode !== null && row.DiemCode !== undefined && !Number.isNaN(Number(row.DiemCode)))
         ? Number(row.DiemCode)
+        : '--';
+      const diemVideoVal = (row.DiemVideo !== null && row.DiemVideo !== undefined && !Number.isNaN(Number(row.DiemVideo)))
+        ? Number(row.DiemVideo)
         : '--';
       const tongDiemVal = (row.TongDiemRaw !== null && row.TongDiemRaw !== undefined && !Number.isNaN(Number(row.TongDiemRaw)))
         ? Number(row.TongDiemRaw)
@@ -243,6 +248,7 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
         row.LoaiBaiTap || '',
         diemCodeVal,
         row.KetQuaCode || 'Chưa chấm',
+        diemVideoVal,
         row.KetQuaVideo || 'Chưa duyệt',
         tongDiemVal,
         row.TrangThai || '',
@@ -260,17 +266,17 @@ router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
         cell.alignment = {
           horizontal: centerCols.has(colNum) ? 'center' : 'left',
           vertical: 'middle',
-          wrapText: wrapCols.has(colNum) || colNum === 11
+          wrapText: wrapCols.has(colNum) || colNum === 12
         };
 
-        if ((colNum === 7 || colNum === 10) && typeof val === 'number') {
+        if ((colNum === 7 || colNum === 9 || colNum === 11) && typeof val === 'number') {
           cell.numFmt = '0.00';
-          if (colNum === 10) {
+          if (colNum === 11) {
             cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF1E293B' } };
           }
         }
 
-        if (colNum === 8 || colNum === 9 || colNum === 11) {
+        if (colNum === 8 || colNum === 10 || colNum === 12) {
           const badge = getStatusBadgeStyle(val);
           if (badge) {
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: badge.fill } };

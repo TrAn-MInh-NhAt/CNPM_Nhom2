@@ -15,11 +15,11 @@ if (isTrustedConnection) {
 
 let pool = null;
 
-async function connectDB() {
-  if (pool) return pool;
+async function connectDB(overrideDbName = null) {
+  if (!overrideDbName && pool) return pool;
 
   const serverRaw = process.env.DB_SERVER || 'localhost';
-  const dbName = process.env.DB_NAME || 'STEM_RoboticDB';
+  const dbName = overrideDbName || process.env.DB_NAME || 'STEM_RoboticDB';
   const trustCert = process.env.DB_TRUST_CERT === 'true';
   const port = process.env.DB_PORT;
 
@@ -30,38 +30,40 @@ async function connectDB() {
       serverTarget = `${hostOnly},${port}`;
     }
 
-    const connStr = `Driver={ODBC Driver 17 for SQL Server};Server=${serverTarget};Database=${dbName};Trusted_Connection=yes;TrustServerCertificate=${trustCert ? 'yes' : 'no'};`;
+    const candidateServers = [...new Set([serverTarget, serverRaw].filter(Boolean))];
+    const candidateDrivers = [...new Set([
+      process.env.DB_ODBC_DRIVER,
+      'ODBC Driver 17 for SQL Server',
+      'ODBC Driver 18 for SQL Server',
+      'SQL Server Native Client 11.0',
+      'SQL Server'
+    ].filter(Boolean))];
 
-    try {
-      pool = await sql.connect({
-        connectionString: connStr,
-        options: {
-          trustServerCertificate: trustCert,
-          enableArithAbort: true
-        }
-      });
-      console.log(`[SQL Server] Connected successfully to ${dbName} via Windows Authentication (${serverTarget})`);
-      return pool;
-    } catch (err) {
-      if (serverTarget !== serverRaw) {
+    let lastErr = null;
+    for (const target of candidateServers) {
+      for (const driver of candidateDrivers) {
+        const trustSetting = trustCert ? 'yes' : 'no';
+        const connStr = `Driver={${driver}};Server=${target};Database=${dbName};Trusted_Connection=yes;TrustServerCertificate=${trustSetting};`;
+
         try {
-          const fallbackConnStr = `Driver={ODBC Driver 17 for SQL Server};Server=${serverRaw};Database=${dbName};Trusted_Connection=yes;TrustServerCertificate=${trustCert ? 'yes' : 'no'};`;
-          pool = await sql.connect({
-            connectionString: fallbackConnStr,
+          const newPool = await new sql.ConnectionPool({
+            connectionString: connStr,
             options: {
               trustServerCertificate: trustCert,
               enableArithAbort: true
             }
-          });
-          console.log(`[SQL Server] Connected successfully to ${dbName} via Windows Authentication (${serverRaw})`);
-          return pool;
-        } catch (fallbackErr) {
-          console.error('[SQL Server] Fallback Windows Auth connection failed:', fallbackErr.message || fallbackErr);
+          }).connect();
+          if (!overrideDbName) pool = newPool;
+          console.log(`[SQL Server] Connected successfully to ${dbName} via Windows Authentication (${target}, ${driver})`);
+          return newPool;
+        } catch (err) {
+          lastErr = err;
         }
       }
-      console.error('[SQL Server] Connection error (Windows Auth):', err.message || err);
-      throw err;
     }
+
+    console.error('[SQL Server] Connection error (Windows Auth):', lastErr ? (lastErr.message || lastErr) : 'Unknown error');
+    throw lastErr;
   } else {
     const config = {
       server: serverRaw,
@@ -75,9 +77,10 @@ async function connectDB() {
       }
     };
     try {
-      pool = await sql.connect(config);
+      const newPool = await new sql.ConnectionPool(config).connect();
+      if (!overrideDbName) pool = newPool;
       console.log(`[SQL Server] Connected successfully to ${dbName} via SQL Auth (${serverRaw})`);
-      return pool;
+      return newPool;
     } catch (err) {
       console.error('[SQL Server] Connection error (SQL Auth):', err.message || err);
       throw err;
