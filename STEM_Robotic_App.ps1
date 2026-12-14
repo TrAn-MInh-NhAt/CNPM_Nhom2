@@ -83,8 +83,20 @@ try {
     Write-Host "==========================================================" -ForegroundColor Cyan
     Write-Host "Thu muc goc: $scriptDir" -ForegroundColor DarkGray
 
-    # Kiem tra dieu kien tien quyet: neu thieu .env, node_modules hoac venv thi tu dong cai dat 1-Click
-    if ((-not (Test-Path "$scriptDir\.env")) -or (-not (Test-Path "$scriptDir\server\node_modules")) -or (-not (Test-Path "$scriptDir\judge_engine\venv\Scripts\python.exe"))) {
+    # Tu dong tao .env (SQLite nhung) neu chua co .env nhung da co data\stem_robotic.db
+    if ((-not (Test-Path "$scriptDir\.env")) -and (Test-Path "$scriptDir\data\stem_robotic.db")) {
+        $portableEnv = "PORT=3005`r`nDB_ENGINE=sqlite`r`nSESSION_SECRET=stem-robotic-portable-secret-2026`r`nJUDGE_API_URL=http://127.0.0.1:5000`r`n"
+        [System.IO.File]::WriteAllText("$scriptDir\.env", $portableEnv, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "[OK] Da tu dong tao tep .env (che do CSDL nhung SQLite)." -ForegroundColor Green
+    }
+
+    # Xac dinh runtime Node.js & Python (uu tien ban di dong trong runtime\)
+    $nodeExe = if (Test-Path "$scriptDir\runtime\node\node.exe") { "$scriptDir\runtime\node\node.exe" } else { "node" }
+    $hasPortablePython = (Test-Path "$scriptDir\runtime\python\python.exe") -or (Test-Path "$scriptDir\judge_engine\venv\Scripts\python.exe") -or (Test-Path "$scriptDir\venv\Scripts\python.exe")
+    $hasBuiltinJudge = Test-Path "$scriptDir\server\services\builtinJudge.js"
+
+    # Chi chay Cai_Dat_He_Thong.bat khi thuc su thieu .env, thieu node_modules, hoac khong co ca Python lan Built-in Judge
+    if ((-not (Test-Path "$scriptDir\.env")) -or (-not (Test-Path "$scriptDir\server\node_modules\express\package.json")) -or ((-not $hasPortablePython) -and (-not $hasBuiltinJudge))) {
         Write-Host "`n[*] Phat hien lan chay dau tien hoac thieu thu vien -> Tu dong chay Cai_Dat_He_Thong.bat..." -ForegroundColor Yellow
         & cmd.exe /c "`"$scriptDir\Cai_Dat_He_Thong.bat`" --no-pause"
         if ($LASTEXITCODE -ne 0) {
@@ -104,19 +116,24 @@ try {
     $webErrLog = "$env:TEMP\stem_web_err.log"
     Remove-Item $judgeErrLog, $webErrLog -Force -ErrorAction SilentlyContinue
 
-    # 1. Bật Judge Engine (Port 5000)
+    # 1. Bật Judge Engine (Port 5000) neu co san runtime Python hoac venv; neu khong server.js se tu bat Built-in Judge
     Write-Host "`n[1/3] Dang bat May cham Judge Engine (Port 5000)..." -ForegroundColor Gray
-    $pyExe = "python"
-    if (Test-Path "$scriptDir\venv\Scripts\python.exe") { 
+    $pyExe = $null
+    if (Test-Path "$scriptDir\runtime\python\python.exe") {
+        $pyExe = "$scriptDir\runtime\python\python.exe"
+    } elseif (Test-Path "$scriptDir\venv\Scripts\python.exe") { 
         $pyExe = "$scriptDir\venv\Scripts\python.exe" 
     } elseif (Test-Path "$scriptDir\judge_engine\venv\Scripts\python.exe") { 
         $pyExe = "$scriptDir\judge_engine\venv\Scripts\python.exe" 
     }
-    $script:judgeProc = Start-Process -FilePath $pyExe -ArgumentList "-m uvicorn main:app --host 0.0.0.0 --port 5000" -WorkingDirectory "$scriptDir\judge_engine" -RedirectStandardError $judgeErrLog -WindowStyle Hidden -PassThru
+    if ($pyExe -and (Test-Path "$scriptDir\judge_engine\main.py")) {
+        $script:judgeProc = Start-Process -FilePath $pyExe -ArgumentList "-m uvicorn main:app --host 0.0.0.0 --port 5000" -WorkingDirectory "$scriptDir\judge_engine" -RedirectStandardError $judgeErrLog -WindowStyle Hidden -PassThru
+    }
 
     # 2. Bật Web Server Node.js (Port 3005)
     Write-Host "[2/3] Dang bat Web Server Node.js (Port 3005)..." -ForegroundColor Gray
-    $script:webProc = Start-Process -FilePath "node" -ArgumentList "server.js" -WorkingDirectory "$scriptDir\server" -RedirectStandardError $webErrLog -WindowStyle Hidden -PassThru
+    $env:NODE_NO_WARNINGS = "1"
+    $script:webProc = Start-Process -FilePath $nodeExe -ArgumentList "server.js" -WorkingDirectory "$scriptDir\server" -RedirectStandardError $webErrLog -WindowStyle Hidden -PassThru
 
     # Cho toi da 15 giay de 2 cong 5000 & 3005 lang nghe thuc te
     $judgeReady = $false
