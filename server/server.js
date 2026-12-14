@@ -1,6 +1,7 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const session = require('express-session');
 const { connectDB, getPool } = require('./config/db');
@@ -45,7 +46,22 @@ app.use(session({
 }));
 
 // Static files
-app.get('/favicon.ico', (req, res) => res.status(204).end());
+app.get('/favicon.ico', (req, res) => {
+  const favPath = path.join(__dirname, '../public/favicon.ico');
+  if (fs.existsSync(favPath)) {
+    res.set('Cache-Control', 'no-cache');
+    return res.sendFile(favPath);
+  }
+  return res.status(204).end();
+});
+app.get('/manifest.json', (req, res) => {
+  const manifestPath = path.join(__dirname, '../public/manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    res.set('Cache-Control', 'no-cache');
+    return res.sendFile(manifestPath);
+  }
+  return res.status(404).end();
+});
 app.use('/public', express.static(path.join(__dirname, '../public')));
 app.use('/css', express.static(path.join(__dirname, '../public/css')));
 app.use('/js', express.static(path.join(__dirname, '../public/js')));
