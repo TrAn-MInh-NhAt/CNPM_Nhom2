@@ -917,7 +917,7 @@
       return firstValid ? parseInt(firstValid.value, 10) : null;
     }
 
-    function switchView(viewName) {
+    function switchView(viewName, opts = {}) {
       if (!studentViews[viewName]) viewName = 'lotrinh';
       const target = studentViews[viewName];
 
@@ -955,9 +955,14 @@
         }
       });
 
-      // 5. Cập nhật hash URL
-      if (history.replaceState) {
-        history.replaceState(null, null, '#' + viewName);
+      // 5. Cập nhật lịch sử trình duyệt (hỗ trợ nút Back giữa các mục thay vì thoát ra trang login)
+      if (!opts.fromHistory && history.pushState) {
+        const nextUrl = '/student#' + viewName;
+        if (opts.replace || !history.state || !history.state.view) {
+          history.replaceState({ view: viewName }, '', nextUrl);
+        } else if (window.location.hash !== '#' + viewName || window.location.search.includes('project=')) {
+          history.pushState({ view: viewName }, '', nextUrl);
+        }
       }
 
       // 6. Tải dữ liệu tương ứng nếu cần
@@ -2477,12 +2482,94 @@ int main() {
 
     let currentWsProjectData = null;
 
-    async function openProjectWorkspace(projectId) {
+    function applyProjectOpenCloseState(p) {
+      const btnSubmit = document.getElementById('btnWsSubmit');
+      const alertBox = document.getElementById('wsSubmitAlert');
+      const statusBadge = document.getElementById('wsStatusBadge');
+      const isClosed = p.TrangThai === 'Đã đóng' || (p.HanNop && new Date(p.HanNop) < new Date());
+
+      if (isClosed) {
+        if (statusBadge) {
+          statusBadge.className = 'badge badge-danger';
+          statusBadge.textContent = 'Đã đóng nhận bài';
+        }
+        if (btnSubmit) {
+          btnSubmit.disabled = true;
+          btnSubmit.style.opacity = '0.55';
+          btnSubmit.style.cursor = 'not-allowed';
+        }
+        if (alertBox) {
+          alertBox.className = 'alert alert-danger';
+          alertBox.style.display = 'block';
+          alertBox.textContent = 'Bài tập/dự án này đã được Giáo viên đóng hoặc đã hết hạn nộp. Bạn không thể nộp bài mới lúc này.';
+        }
+      } else {
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.style.opacity = '';
+          btnSubmit.style.cursor = '';
+        }
+        if (alertBox && alertBox.textContent && alertBox.textContent.includes('đã được Giáo viên đóng')) {
+          alertBox.style.display = 'none';
+        }
+      }
+      return isClosed;
+    }
+
+    async function syncCurrentWorkspaceStatus() {
+      if (!currentWsProjectData || !currentWsProjectData.MaDuAn) return;
+      const wsView = document.getElementById('view-project-workspace');
+      if (!wsView || !wsView.classList.contains('active')) return;
+      try {
+        const res = await fetch('/api/projects/' + currentWsProjectData.MaDuAn, {
+          headers: { 'x-user-id': currentStudentId }
+        });
+        const data = await res.json();
+        if (!data.success || !data.project) return;
+        const p = data.project;
+        currentWsProjectData = p;
+
+        const statusBadge = document.getElementById('wsStatusBadge');
+        const scoreText = document.getElementById('wsCurrentScore');
+        const statusText = document.getElementById('wsCurrentStatus');
+        const videoLimitMin = (p.ThoiGianNopVideoPhut && Number(p.ThoiGianNopVideoPhut) > 0) ? Number(p.ThoiGianNopVideoPhut) : 0;
+
+        if (p.latestSubmission) {
+          const sub = p.latestSubmission;
+          scoreText.textContent = (sub.TongDiem !== null ? sub.TongDiem : (sub.DiemCode !== null ? sub.DiemCode : '--')) + ' / 10đ';
+          statusText.textContent = sub.TrangThai || 'Đã nộp bài';
+          if (sub.TrangThai === 'Đã chốt điểm') {
+            statusBadge.className = 'badge badge-success';
+            statusBadge.textContent = `Đã Hoàn Thành (${sub.TongDiem || 10}/10đ)`;
+          } else if (sub.TrangThai === 'Chờ bổ sung Video') {
+            statusBadge.className = 'badge badge-warning';
+            statusBadge.textContent = 'Chờ bổ sung Video';
+            if (sub.HanNopVideo) showVideoSupplementBox('ws', sub.MaBaiNop, sub.HanNopVideo, videoLimitMin);
+          } else if (sub.TrangThai === 'Chờ duyệt Video') {
+            statusBadge.className = 'badge badge-warning';
+            statusBadge.textContent = 'Chờ Giáo Viên Duyệt Video';
+          } else {
+            statusBadge.className = 'badge badge-primary';
+            statusBadge.textContent = sub.TrangThai;
+          }
+        } else {
+          scoreText.textContent = '-- / 10đ';
+          statusText.textContent = 'Chưa nộp bài';
+          statusBadge.className = 'badge badge-primary';
+          statusBadge.textContent = 'Sẵn sàng nộp bài';
+        }
+        applyProjectOpenCloseState(p);
+      } catch (e) {
+        console.warn('Lỗi syncCurrentWorkspaceStatus:', e);
+      }
+    }
+
+    async function openProjectWorkspace(projectId, opts = {}) {
       if (!projectId) return;
       projectId = parseInt(projectId);
 
-      // Chuyển sang view Không gian bài tập
-      switchView('project-workspace');
+      // Chuyển sang view Không gian bài tập (không đẩy lịch sử thừa; pushState chuẩn ở dưới)
+      switchView('project-workspace', { fromHistory: true });
 
       document.getElementById('wsProjectTitle').textContent = 'Đang tải thông tin dự án...';
       document.getElementById('wsProjectRequirement').textContent = 'Đang nạp đề bài và câu hỏi kỹ thuật...';
@@ -2634,13 +2721,19 @@ int main() {
 
         // Tự động nạp sẵn Code mẫu đạt 100% để học sinh thử nghiệm máy chấm ngay
         loadWsSampleCode(true);
+        applyProjectOpenCloseState(p);
 
         // Cuộn mượt lên đầu trang
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
         // Cập nhật URL trình duyệt
-        if (window.history && window.history.pushState) {
-          window.history.pushState({ projectId: p.MaDuAn }, '', '/student?project=' + p.MaDuAn);
+        if (!opts.fromHistory && window.history && window.history.pushState) {
+          const nextUrl = '/student?project=' + p.MaDuAn + '#project-workspace';
+          if (opts.replace) {
+            window.history.replaceState({ view: 'project-workspace', projectId: p.MaDuAn }, '', nextUrl);
+          } else if (window.location.search !== '?project=' + p.MaDuAn) {
+            window.history.pushState({ view: 'project-workspace', projectId: p.MaDuAn }, '', nextUrl);
+          }
         }
 
       } catch (err) {
@@ -3257,19 +3350,29 @@ int main() {
     }
 
     // Đồng bộ view theo hash URL hoặc tham số ?view= (hỗ trợ back/forward trình duyệt và link trực tiếp)
-    function syncViewFromHash() {
+    function syncViewFromHash(evt) {
       const urlParams = new URLSearchParams(window.location.search);
+      const projectParam = urlParams.get('project');
       const queryView = urlParams.get('view') || urlParams.get('tab');
       const hash = (window.location.hash || '').replace('#', '');
-      const targetView = queryView || hash;
+      const stateView = (evt && evt.state && evt.state.view) ? evt.state.view : '';
+      const isInit = !evt;
+
+      if (projectParam && (!hash || hash === 'project-workspace' || hash === 'submission')) {
+        openProjectWorkspace(projectParam, isInit ? { replace: true } : { fromHistory: true });
+        return;
+      }
+
+      const targetView = queryView || hash || stateView;
       if (targetView && studentViews[targetView]) {
-        switchView(targetView);
+        switchView(targetView, isInit ? { replace: true } : { fromHistory: true });
       } else {
-        switchView('lotrinh');
+        switchView('lotrinh', isInit ? { replace: true } : { fromHistory: true });
       }
     }
 
     window.addEventListener('hashchange', syncViewFromHash);
+    window.addEventListener('popstate', syncViewFromHash);
 
     // Khởi chạy khi vào trang
     syncViewFromHash();
@@ -3277,6 +3380,36 @@ int main() {
     loadMySubmissions();
     performLookup();
     loadSystemBroadcasts();
+  </script>
+  <script src="/js/realtime-sync.js"></script>
+  <script>
+    if (typeof initRealtimeSync === 'function') {
+      initRealtimeSync((evt) => {
+        const type = evt && evt.type;
+        const payload = (evt && evt.payload) || {};
+        if (type === 'projects_updated') {
+          if (typeof loadLoTrinhAndProjects === 'function') loadLoTrinhAndProjects();
+          if (typeof syncCurrentWorkspaceStatus === 'function') syncCurrentWorkspaceStatus();
+        } else if (type === 'submissions_updated') {
+          if (typeof loadMySubmissions === 'function') loadMySubmissions();
+          if (typeof loadLoTrinhAndProjects === 'function') loadLoTrinhAndProjects();
+          if (typeof syncCurrentWorkspaceStatus === 'function') syncCurrentWorkspaceStatus();
+        } else if (type === 'materials_updated') {
+          if (typeof loadLoTrinhAndProjects === 'function') loadLoTrinhAndProjects();
+          if (typeof loadLibraryLectures === 'function') loadLibraryLectures();
+          if (typeof performLookup === 'function') performLookup();
+        } else if (type === 'exams_updated') {
+          if (typeof loadStudentExams === 'function') loadStudentExams();
+        } else if (type === 'announcements_updated') {
+          if (typeof loadSystemBroadcasts === 'function') loadSystemBroadcasts();
+        } else if (type === 'users_updated') {
+          if (payload.userId && Number(payload.userId) === Number(currentStudentId) && payload.locked) {
+            alert('Tài khoản của bạn vừa bị Quản trị viên tạm khóa (DF-07).');
+            window.location.replace('/logout');
+          }
+        }
+      });
+    }
   </script>
   <script src="/js/theme-engine.js"></script>
 </body>

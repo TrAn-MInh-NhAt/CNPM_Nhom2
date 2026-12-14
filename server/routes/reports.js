@@ -1,15 +1,11 @@
 const express = require('express');
 const router = express.Router();
+const ExcelJS = require('exceljs');
 const { getPool, sql } = require('../config/db');
 const { isTeacherOrAdmin } = require('../middleware/authMiddleware');
 
-// GET /api/reports/grades-csv - Xuất bảng điểm chi tiết dạng file .CSV (TKDL.01 & XBC.02)
-router.get('/grades-csv', isTeacherOrAdmin, async (req, res) => {
-  const { maDuAn, trangThai } = req.query;
-
-  try {
-    const pool = getPool();
-    let queryStr = `
+async function fetchGradesData(pool, maDuAn, trangThai) {
+  let queryStr = `
       SELECT 
         bn.MaBaiNop,
         nd.HoTen AS TenHocSinh,
@@ -19,6 +15,7 @@ router.get('/grades-csv', isTeacherOrAdmin, async (req, res) => {
         kq.DiemCode,
         ISNULL(kq.KetQuaCode, N'Chưa chấm') AS KetQuaCode,
         ISNULL(kq.KetQuaVideo, N'Chưa duyệt') AS KetQuaVideo,
+        kq.TongDiem AS TongDiemRaw,
         ISNULL(CAST(kq.TongDiem AS VARCHAR), N'--') AS TongDiem,
         bn.TrangThai,
         FORMAT(bn.ThoiGianNop, 'dd/MM/yyyy HH:mm:ss') AS ThoiGianNop,
@@ -31,59 +28,275 @@ router.get('/grades-csv', isTeacherOrAdmin, async (req, res) => {
       WHERE 1=1
     `;
 
-    const request = pool.request();
+  const request = pool.request();
 
-    if (maDuAn && maDuAn !== 'all') {
-      queryStr += ` AND bn.MaDuAn = @maDuAn`;
-      request.input('maDuAn', sql.Int, parseInt(maDuAn));
+  if (maDuAn && maDuAn !== 'all') {
+    queryStr += ` AND bn.MaDuAn = @maDuAn`;
+    request.input('maDuAn', sql.Int, parseInt(maDuAn, 10));
+  }
+
+  if (trangThai && trangThai !== 'all') {
+    if (trangThai === 'pass') {
+      queryStr += ` AND kq.TongDiem >= 5`;
+    } else if (trangThai === 'fail') {
+      queryStr += ` AND (kq.TongDiem < 5 OR kq.TongDiem IS NULL)`;
+    } else if (trangThai === 'excellent') {
+      queryStr += ` AND kq.TongDiem >= 9`;
+    } else if (trangThai === 'pending') {
+      queryStr += ` AND bn.TrangThai LIKE N'%Chờ duyệt%'`;
     }
+  }
 
-    if (trangThai && trangThai !== 'all') {
-      if (trangThai === 'pass') {
-        queryStr += ` AND kq.TongDiem >= 5`;
-      } else if (trangThai === 'fail') {
-        queryStr += ` AND (kq.TongDiem < 5 OR kq.TongDiem IS NULL)`;
-      } else if (trangThai === 'excellent') {
-        queryStr += ` AND kq.TongDiem >= 9`;
-      } else if (trangThai === 'pending') {
-        queryStr += ` AND bn.TrangThai LIKE N'%Chờ duyệt%'`;
-      }
+  queryStr += ` ORDER BY bn.MaBaiNop DESC`;
+  const result = await request.query(queryStr);
+  return result.recordset;
+}
+
+async function logReportExport(pool, req, count, maDuAn, trangThai, formatName) {
+  try {
+    const userId = req.session && req.session.user ? req.session.user.MaNguoiDung : 1;
+    const logReq = pool.request();
+    logReq.input('userId', sql.Int, userId);
+    logReq.input('tenBaoCao', sql.NVarChar, `Xuất file ${formatName} Bảng điểm STEM Robotic (${count} bài)`);
+    logReq.input('loaiBaoCao', sql.NVarChar, 'Điểm');
+    logReq.input('duLieuThongKe', sql.NVarChar, JSON.stringify({
+      soLuong: count,
+      filterDuAn: maDuAn || 'all',
+      filterTrangThai: trangThai || 'all',
+      thoiDiemXuat: new Date().toISOString()
+    }));
+    logReq.input('dinhDangTep', sql.VarChar, formatName);
+    await logReq.query(`
+      INSERT INTO BaoCaoThongKe (MaNguoiDung, TenBaoCao, LoaiBaoCao, DuLieuThongKe, DinhDangTep, TrangThai)
+      VALUES (@userId, @tenBaoCao, @loaiBaoCao, @duLieuThongKe, @dinhDangTep, N'Hoàn thành')
+    `);
+  } catch (logErr) {
+    console.warn(`Lỗi ghi log BaoCaoThongKe (${formatName}):`, logErr.message);
+  }
+}
+
+function getStatusBadgeStyle(text) {
+  const val = String(text || '');
+  if (val === 'Đạt' || val === 'Đã chốt điểm' || val === 'Đã duyệt') {
+    return { fill: 'FFDCFCE7', font: 'FF166534', bold: true };
+  }
+  if (val.includes('Chờ') || val === 'Đang làm bài') {
+    return { fill: 'FFFEF3C7', font: 'FF92400E', bold: true };
+  }
+  if (val.includes('Không đạt') || val.includes('Chưa đạt') || val.includes('Đã khóa')) {
+    return { fill: 'FFFEE2E2', font: 'FF991B1B', bold: true };
+  }
+  return null;
+}
+
+// GET /api/reports/grades-excel - Xuất bảng điểm định dạng đẹp (.XLSX) (TKDL.01 & XBC.02)
+router.get('/grades-excel', isTeacherOrAdmin, async (req, res) => {
+  const { maDuAn, trangThai } = req.query;
+
+  try {
+    const pool = getPool();
+    const rows = await fetchGradesData(pool, maDuAn, trangThai);
+    await logReportExport(pool, req, rows.length, maDuAn, trangThai, 'Excel');
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'STEM Robotic Edu - Nhóm 2 (23SPT)';
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Bảng Điểm STEM Robotic', {
+      views: [{ state: 'frozen', ySplit: 5 }],
+      pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+    });
+
+    const colWidths = [6, 10, 24, 30, 38, 18, 12, 14, 14, 12, 22, 20, 42];
+    colWidths.forEach((w, idx) => {
+      sheet.getColumn(idx + 1).width = w;
+    });
+
+    const nowStr = new Date().toLocaleString('vi-VN');
+    const daChotCount = rows.filter(r => r.TrangThai === 'Đã chốt điểm').length;
+    const choDuyetCount = rows.filter(r => r.TrangThai === 'Chờ duyệt Video').length;
+    const validScores = rows
+      .map(r => (r.TongDiemRaw !== null && r.TongDiemRaw !== undefined ? Number(r.TongDiemRaw) : (r.DiemCode !== null && r.DiemCode !== undefined ? Number(r.DiemCode) : null)))
+      .filter(v => v !== null && !Number.isNaN(v));
+    const avgScore = validScores.length > 0
+      ? (validScores.reduce((a, b) => a + b, 0) / validScores.length).toFixed(2)
+      : '--';
+
+    // Row 1: Title Banner
+    sheet.mergeCells('A1:M1');
+    const titleCell = sheet.getCell('A1');
+    titleCell.value = 'BẢNG TỔNG HỢP ĐIỂM THỰC HÀNH & THI TRỰC TUYẾN — STEM ROBOTIC EDU';
+    titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    sheet.getRow(1).height = 32;
+
+    // Row 2: Subtitle
+    sheet.mergeCells('A2:M2');
+    const subCell = sheet.getCell('A2');
+    subCell.value = `Học phần Công nghệ phần mềm (Nhóm 2 - 23SPT)  |  Thời điểm xuất: ${nowStr}  |  Tổng số bản ghi: ${rows.length}`;
+    subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF334155' } };
+    subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+    subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    sheet.getRow(2).height = 22;
+
+    // Row 3: Summary KPI strip
+    sheet.mergeCells('A3:M3');
+    const kpiCell = sheet.getCell('A3');
+    kpiCell.value = `Tổng bài nộp: ${rows.length}    |    Đã chốt điểm: ${daChotCount}    |    Chờ duyệt Video: ${choDuyetCount}    |    Điểm trung bình: ${avgScore}`;
+    kpiCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E3A8A' } };
+    kpiCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FF' } };
+    kpiCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    for (let c = 1; c <= 13; c++) {
+      sheet.getRow(3).getCell(c).border = {
+        top: { style: 'thin', color: { argb: 'FFC7D2FE' } },
+        bottom: { style: 'thin', color: { argb: 'FFC7D2FE' } },
+        left: c === 1 ? { style: 'thin', color: { argb: 'FFC7D2FE' } } : undefined,
+        right: c === 13 ? { style: 'thin', color: { argb: 'FFC7D2FE' } } : undefined
+      };
     }
+    sheet.getRow(3).height = 24;
 
-    queryStr += ` ORDER BY bn.MaBaiNop DESC`;
+    // Row 4: Spacer
+    sheet.getRow(4).height = 8;
 
-    const result = await request.query(queryStr);
+    // Row 5: Table Header
+    const headers = [
+      'STT',
+      'Mã bài',
+      'Họ và tên học sinh',
+      'Email',
+      'Tên bài tập / Dự án',
+      'Phân loại',
+      'Điểm Code',
+      'Kết quả Code',
+      'Duyệt Video',
+      'Tổng điểm',
+      'Trạng thái',
+      'Thời gian nộp',
+      'Nhận xét của Giáo viên'
+    ];
+    const headerRow = sheet.getRow(5);
+    headerRow.height = 28;
+    headers.forEach((h, idx) => {
+      const cell = headerRow.getCell(idx + 1);
+      cell.value = h;
+      cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF3730A3' } },
+        left: { style: 'thin', color: { argb: 'FF3730A3' } },
+        bottom: { style: 'medium', color: { argb: 'FF312E81' } },
+        right: { style: 'thin', color: { argb: 'FF3730A3' } }
+      };
+    });
+    sheet.autoFilter = 'A5:M5';
 
-    // Ghi log tự động vào bảng BaoCaoThongKe (XBC.02)
-    try {
-      const userId = req.session && req.session.user ? req.session.user.MaNguoiDung : 1;
-      const logReq = pool.request();
-      logReq.input('userId', sql.Int, userId);
-      logReq.input('tenBaoCao', sql.NVarChar, `Xuất file CSV Bảng điểm STEM Robotic (${result.recordset.length} bài)`);
-      logReq.input('loaiBaoCao', sql.NVarChar, 'Điểm');
-      logReq.input('duLieuThongKe', sql.NVarChar, JSON.stringify({
-        soLuong: result.recordset.length,
-        filterDuAn: maDuAn || 'all',
-        filterTrangThai: trangThai || 'all',
-        thoiDiemXuat: new Date().toISOString()
-      }));
-      logReq.input('dinhDangTep', sql.VarChar, 'CSV');
-      await logReq.query(`
-        INSERT INTO BaoCaoThongKe (MaNguoiDung, TenBaoCao, LoaiBaoCao, DuLieuThongKe, DinhDangTep, TrangThai)
-        VALUES (@userId, @tenBaoCao, @loaiBaoCao, @duLieuThongKe, @dinhDangTep, N'Hoàn thành')
-      `);
-    } catch (logErr) {
-      console.warn('Lỗi ghi log BaoCaoThongKe (CSV):', logErr.message);
-    }
+    const thinBorder = {
+      top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+    };
+    const centerCols = new Set([1, 2, 6, 7, 8, 9, 10, 11, 12]);
+    const wrapCols = new Set([3, 4, 5, 13]);
 
-    // Helper escape CSV cell
+    rows.forEach((row, index) => {
+      const excelRow = sheet.getRow(6 + index);
+      const isEven = index % 2 === 1;
+      const baseFill = isEven ? 'FFF8FAFC' : 'FFFFFFFF';
+
+      const diemCodeVal = (row.DiemCode !== null && row.DiemCode !== undefined && !Number.isNaN(Number(row.DiemCode)))
+        ? Number(row.DiemCode)
+        : '--';
+      const tongDiemVal = (row.TongDiemRaw !== null && row.TongDiemRaw !== undefined && !Number.isNaN(Number(row.TongDiemRaw)))
+        ? Number(row.TongDiemRaw)
+        : '--';
+
+      const values = [
+        index + 1,
+        `#${row.MaBaiNop}`,
+        row.TenHocSinh || '',
+        row.Email || '',
+        row.TenBaiTap || '',
+        row.LoaiBaiTap || '',
+        diemCodeVal,
+        row.KetQuaCode || 'Chưa chấm',
+        row.KetQuaVideo || 'Chưa duyệt',
+        tongDiemVal,
+        row.TrangThai || '',
+        row.ThoiGianNop || '',
+        row.NhanXet || ''
+      ];
+
+      values.forEach((val, cIdx) => {
+        const colNum = cIdx + 1;
+        const cell = excelRow.getCell(colNum);
+        cell.value = val;
+        cell.border = thinBorder;
+        cell.font = { name: 'Calibri', size: 10.5, color: { argb: 'FF0F172A' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseFill } };
+        cell.alignment = {
+          horizontal: centerCols.has(colNum) ? 'center' : 'left',
+          vertical: 'middle',
+          wrapText: wrapCols.has(colNum) || colNum === 11
+        };
+
+        if ((colNum === 7 || colNum === 10) && typeof val === 'number') {
+          cell.numFmt = '0.00';
+          if (colNum === 10) {
+            cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF1E293B' } };
+          }
+        }
+
+        if (colNum === 8 || colNum === 9 || colNum === 11) {
+          const badge = getStatusBadgeStyle(val);
+          if (badge) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: badge.fill } };
+            cell.font = { name: 'Calibri', size: 10.5, bold: badge.bold, color: { argb: badge.font } };
+          }
+        }
+      });
+
+      const lineEstimates = [
+        Math.ceil(String(row.TenHocSinh || '').length / 22),
+        Math.ceil(String(row.Email || '').length / 28),
+        Math.ceil(String(row.TenBaiTap || '').length / 35),
+        Math.ceil(String(row.NhanXet || '').length / 38)
+      ];
+      const maxLines = Math.max(1, ...lineEstimates);
+      excelRow.height = Math.max(22, maxLines * 16 + 8);
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const timestamp = new Date().toISOString().slice(0, 10);
+    const filename = `BangDiem_STEM_Robotic_${timestamp}.xlsx`;
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.status(200).send(Buffer.from(buffer));
+  } catch (err) {
+    console.error('Lỗi xuất Excel bảng điểm:', err.message);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi xuất báo cáo Excel' });
+  }
+});
+
+// GET /api/reports/grades-csv - Xuất bảng điểm chi tiết dạng file .CSV (TKDL.01 & XBC.02)
+router.get('/grades-csv', isTeacherOrAdmin, async (req, res) => {
+  const { maDuAn, trangThai } = req.query;
+
+  try {
+    const pool = getPool();
+    const rows = await fetchGradesData(pool, maDuAn, trangThai);
+    await logReportExport(pool, req, rows.length, maDuAn, trangThai, 'CSV');
+
     function escapeCSV(val) {
       if (val === null || val === undefined) return '""';
       const str = String(val);
       return `"${str.replace(/"/g, '""')}"`;
     }
 
-    // CSV Header (Theo bảng chuẩn TKDL.01)
     const headers = [
       'Mã bài nộp',
       'Họ và tên học sinh',
@@ -99,10 +312,10 @@ router.get('/grades-csv', isTeacherOrAdmin, async (req, res) => {
       'Nhận xét của Giáo viên'
     ];
 
-    let csvContent = '\uFEFF'; // UTF-8 BOM để Excel hiển thị tiếng Việt chuẩn không bị lỗi font
+    let csvContent = '\uFEFF';
     csvContent += headers.map(escapeCSV).join(',') + '\r\n';
 
-    result.recordset.forEach(row => {
+    rows.forEach(row => {
       const rowData = [
         row.MaBaiNop,
         row.TenHocSinh,

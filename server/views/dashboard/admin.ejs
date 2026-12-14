@@ -79,9 +79,9 @@
           </a>
         </li>
         <li class="sidebar-nav-item">
-          <a href="/api/reports/grades-csv" target="_blank" class="sidebar-nav-link">
+          <a href="/api/reports/grades-excel" target="_blank" class="sidebar-nav-link">
             <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Xuất bảng điểm (.CSV)</span>
+            <span>Xuất bảng điểm Excel (.XLSX)</span>
           </a>
         </li>
         <li class="sidebar-nav-item" style="margin-top: 14px;">
@@ -119,9 +119,9 @@
           </p>
         </div>
         <div style="display:flex; gap: 12px; flex-wrap: wrap;">
-          <a href="/api/reports/grades-csv" class="btn btn-secondary">
+          <a href="/api/reports/grades-excel" class="btn btn-secondary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Xuất bảng điểm (.CSV)
+            Xuất bảng điểm Excel (.XLSX)
           </a>
           <a href="/print-report" target="_blank" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -581,7 +581,7 @@
       'announcements': { elId: 'view-announcements', title: 'Thông Báo Hệ Thống Bảo Trì & Cập Nhật' }
     };
 
-    function switchAdminView(viewName) {
+    function switchAdminView(viewName, opts = {}) {
       if (!adminViews[viewName]) viewName = 'overview';
       const target = adminViews[viewName];
 
@@ -612,9 +612,14 @@
         }
       });
 
-      // 5. Cập nhật hash URL
-      if (history.replaceState) {
-        history.replaceState(null, null, '#' + viewName);
+      // 5. Cập nhật lịch sử trình duyệt (hỗ trợ nút Back giữa các mục thay vì thoát ra trang login)
+      if (!opts.fromHistory && history.pushState) {
+        const nextUrl = '/admin#' + viewName;
+        if (opts.replace || !history.state || !history.state.view) {
+          history.replaceState({ view: viewName }, '', nextUrl);
+        } else if (window.location.hash !== '#' + viewName) {
+          history.pushState({ view: viewName }, '', nextUrl);
+        }
       }
 
       // 6. Làm mới dữ liệu tương ứng
@@ -635,14 +640,19 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    function syncAdminViewFromHash() {
+    function syncAdminViewFromHash(evt) {
       const urlParams = new URLSearchParams(window.location.search);
       const viewParam = urlParams.get('view');
       const hash = (window.location.hash || '').replace('#', '');
-      const target = (viewParam && adminViews[viewParam]) ? viewParam : ((hash && adminViews[hash]) ? hash : 'overview');
-      switchAdminView(target);
+      const stateView = (evt && evt.state && evt.state.view) ? evt.state.view : '';
+      const target = (viewParam && adminViews[viewParam])
+        ? viewParam
+        : ((hash && adminViews[hash]) ? hash : ((stateView && adminViews[stateView]) ? stateView : 'overview'));
+      const isInit = !evt;
+      switchAdminView(target, isInit ? { replace: true } : { fromHistory: true });
     }
     window.addEventListener('hashchange', syncAdminViewFromHash);
+    window.addEventListener('popstate', syncAdminViewFromHash);
 
     async function loadAdminData() {
       try {
@@ -1344,6 +1354,28 @@
     loadPendingStudents();
     loadTickets();
     loadAnnouncements();
+  </script>
+  <script src="/js/realtime-sync.js"></script>
+  <script>
+    if (typeof initRealtimeSync === 'function') {
+      initRealtimeSync((evt) => {
+        const type = evt && evt.type;
+        if (type === 'users_updated') {
+          if (typeof loadAdminData === 'function') loadAdminData();
+          if (typeof loadPendingStudents === 'function') loadPendingStudents();
+        } else if (type === 'classes_updated') {
+          if (typeof loadClasses === 'function') loadClasses();
+          if (typeof loadTeachersDropdown === 'function') loadTeachersDropdown();
+        } else if (type === 'support_updated') {
+          if (typeof loadTickets === 'function') loadTickets();
+          if (typeof loadAdminData === 'function') loadAdminData();
+        } else if (type === 'announcements_updated') {
+          if (typeof loadAnnouncements === 'function') loadAnnouncements();
+        } else if (type === 'projects_updated' || type === 'submissions_updated' || type === 'materials_updated' || type === 'exams_updated') {
+          if (typeof loadAdminData === 'function') loadAdminData();
+        }
+      });
+    }
   </script>
   <script src="/js/theme-engine.js"></script>
 </body>

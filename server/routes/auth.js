@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
+const realtimeBus = require('../services/realtimeBus');
 
 // POST /api/auth/register - Đăng ký & Kích hoạt tài khoản Học sinh kèm xác thực Thẻ học sinh
 router.post('/register', async (req, res) => {
@@ -75,6 +76,8 @@ router.post('/register', async (req, res) => {
       .input('id', sql.Int, newUserId)
       .input('code', sql.VarChar, studentCode)
       .query('UPDATE NguoiDung SET MaDinhDanhHS = @code WHERE MaNguoiDung = @id');
+
+    realtimeBus.broadcast('users_updated', { userId: newUserId, action: 'register' });
 
     if (isAutoApproved) {
       return res.status(201).json({

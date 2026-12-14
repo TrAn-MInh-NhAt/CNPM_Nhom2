@@ -79,9 +79,9 @@
           </a>
         </li>
         <li class="sidebar-nav-item">
-          <a href="/api/reports/grades-csv" target="_blank" class="sidebar-nav-link">
+          <a href="/api/reports/grades-excel" target="_blank" class="sidebar-nav-link">
             <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Xuất bảng điểm (.CSV)</span>
+            <span>Xuất bảng điểm Excel (.XLSX)</span>
           </a>
         </li>
         <li class="sidebar-nav-item">
@@ -136,9 +136,9 @@
         </div>
         <div style="display:flex; gap: 12px; flex-wrap: wrap;">
 
-          <a href="/api/reports/grades-csv" class="btn btn-secondary">
+          <a href="/api/reports/grades-excel" class="btn btn-secondary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Xuất bảng điểm (.CSV)
+            Xuất bảng điểm Excel (.XLSX)
           </a>
           <a href="/print-report" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -574,9 +574,9 @@
             <p class="card-subtitle">Theo dõi tiến độ, điểm số, áp dụng bộ lọc nâng cao và xuất báo cáo kết quả đào tạo.</p>
           </div>
           <div style="display:flex; align-items:center; gap: 10px; flex-wrap: wrap;">
-            <a href="/api/reports/grades-csv" id="linkDynamicCsv" class="btn btn-secondary btn-sm" target="_blank">
+            <a href="/api/reports/grades-excel" id="linkDynamicCsv" class="btn btn-secondary btn-sm" target="_blank">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Xuất CSV (Theo lọc)
+              Xuất Excel (Theo lọc)
             </a>
             <a href="/print-report" id="linkDynamicPrint" class="btn btn-primary btn-sm" target="_blank" style="display: inline-flex; align-items: center; gap: 6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -1080,7 +1080,7 @@
       'examManager': { elId: 'view-examManager', title: 'Tổ Chức & Giám Sát Kỳ Thi Trực Tuyến (KTĐG.02)' }
     };
 
-    function switchTeacherView(viewName) {
+    function switchTeacherView(viewName, opts = {}) {
       if (!teacherViews[viewName]) viewName = 'pending';
       const target = teacherViews[viewName];
 
@@ -1111,9 +1111,14 @@
         }
       });
 
-      // 5. Cập nhật hash URL
-      if (history.replaceState) {
-        history.replaceState(null, null, '#' + viewName);
+      // 5. Cập nhật lịch sử trình duyệt (hỗ trợ nút Back giữa các mục thay vì thoát ra trang login)
+      if (!opts.fromHistory && history.pushState) {
+        const nextUrl = '/teacher#' + viewName;
+        if (opts.replace || !history.state || !history.state.view) {
+          history.replaceState({ view: viewName }, '', nextUrl);
+        } else if (window.location.hash !== '#' + viewName) {
+          history.pushState({ view: viewName }, '', nextUrl);
+        }
       }
 
       // 6. Làm mới dữ liệu nếu cần
@@ -1373,14 +1378,19 @@
       }
     });
 
-    function syncTeacherViewFromHash() {
+    function syncTeacherViewFromHash(evt) {
       const urlParams = new URLSearchParams(window.location.search);
       const viewParam = urlParams.get('view');
       const hash = (window.location.hash || '').replace('#', '');
-      const target = (viewParam && teacherViews[viewParam]) ? viewParam : ((hash && teacherViews[hash]) ? hash : 'pending');
-      switchTeacherView(target);
+      const stateView = (evt && evt.state && evt.state.view) ? evt.state.view : '';
+      const target = (viewParam && teacherViews[viewParam])
+        ? viewParam
+        : ((hash && teacherViews[hash]) ? hash : ((stateView && teacherViews[stateView]) ? stateView : 'pending'));
+      const isInit = !evt;
+      switchTeacherView(target, isInit ? { replace: true } : { fromHistory: true });
     }
     window.addEventListener('hashchange', syncTeacherViewFromHash);
+    window.addEventListener('popstate', syncTeacherViewFromHash);
 
     let currentSubmissions = [];
 
@@ -1475,7 +1485,7 @@
       const csvLink = document.getElementById('linkDynamicCsv');
       const printLink = document.getElementById('linkDynamicPrint');
       const queryParams = `?maDuAn=${encodeURIComponent(projVal)}&trangThai=${encodeURIComponent(statusVal)}`;
-      csvLink.href = `/api/reports/grades-csv${queryParams}`;
+      csvLink.href = `/api/reports/grades-excel${queryParams}`;
       printLink.href = `/print-report${queryParams}`;
 
       renderSubmissionsTable(filtered);
@@ -2620,6 +2630,33 @@
     loadMaterials();
     checkDF05QualityAlert();
     loadSystemBroadcasts();
+  </script>
+  <script src="/js/realtime-sync.js"></script>
+  <script>
+    if (typeof initRealtimeSync === 'function') {
+      initRealtimeSync((evt) => {
+        const type = evt && evt.type;
+        if (type === 'submissions_updated') {
+          if (typeof loadSubmissions === 'function') loadSubmissions();
+          const analyticsView = document.getElementById('view-analytics');
+          if (analyticsView && analyticsView.classList.contains('active') && typeof loadTeacherAnalytics === 'function') {
+            loadTeacherAnalytics();
+          }
+        } else if (type === 'projects_updated') {
+          if (typeof loadTeacherProjectsTable === 'function') loadTeacherProjectsTable();
+          if (typeof loadFormDropdowns === 'function') loadFormDropdowns();
+        } else if (type === 'materials_updated') {
+          if (typeof loadMaterials === 'function') loadMaterials();
+        } else if (type === 'exams_updated') {
+          if (typeof loadTeacherExams === 'function') loadTeacherExams();
+          if (typeof loadTeacherExamSubmissions === 'function') loadTeacherExamSubmissions();
+        } else if (type === 'users_updated') {
+          if (typeof loadClassRoster === 'function') loadClassRoster();
+        } else if (type === 'announcements_updated') {
+          if (typeof loadSystemBroadcasts === 'function') loadSystemBroadcasts();
+        }
+      });
+    }
   </script>
   <script src="/js/theme-engine.js"></script>
 </body>

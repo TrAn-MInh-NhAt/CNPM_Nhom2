@@ -4,6 +4,8 @@ const express = require('express');
 const path = require('path');
 const session = require('express-session');
 const { connectDB } = require('./config/db');
+const { isLoggedIn } = require('./middleware/authMiddleware');
+const realtimeBus = require('./services/realtimeBus');
 
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
@@ -46,6 +48,7 @@ app.use('/css', express.static(path.join(__dirname, '../public/css')));
 app.use('/js', express.static(path.join(__dirname, '../public/js')));
 
 // Routes
+app.get('/api/realtime/events', isLoggedIn, (req, res) => realtimeBus.attachClient(req, res));
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reports', reportsRoutes);

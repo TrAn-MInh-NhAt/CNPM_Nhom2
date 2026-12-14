@@ -6,6 +6,7 @@ const multer = require('multer');
 const axios = require('axios');
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, requireRole, isTeacherOrAdmin } = require('../middleware/authMiddleware');
+const realtimeBus = require('../services/realtimeBus');
 const {
   evaluateCodeSubmission,
   lamTron2ChuSo,
@@ -652,6 +653,8 @@ router.post('/submissions', requireRole('Học sinh'), upload.single('codeFile')
     const { datDieuKienCode, diemCode, ketQuaCode, logLoi, totalTimeMs, judgeResult, evalSummary } = ketQuaCham;
     const choBoSungVideo = trangThaiBaiNop === 'Chờ bổ sung Video';
 
+    realtimeBus.broadcast('submissions_updated', { maBaiNop, maDuAn, maNguoiDung, trangThai: trangThaiBaiNop });
+
     let thongBaoKetQua;
     if (choBoSungVideo) {
       thongBaoKetQua = `Mã nguồn đạt ${diemCode}/10.0 điểm (≥ ${DEFAULT_PASS_THRESHOLD.toFixed(1)}đ). Vui lòng nộp bổ sung Video minh chứng trong vòng ${gioiHanVideoPhut} phút (hạn cuối: ${hanNopVideo.toLocaleTimeString('vi-VN')}).`;
@@ -766,6 +769,8 @@ const handleSubmitVideoSupplement = async (req, res) => {
             TrangThai = N'Chờ duyệt Video'
         WHERE MaBaiNop = @id
       `);
+
+    realtimeBus.broadcast('submissions_updated', { maBaiNop, trangThai: 'Chờ duyệt Video' });
 
     return res.json({
       success: true,
@@ -927,6 +932,8 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
 
       unlockedProjects = nextProjectsRes.recordset;
     }
+
+    realtimeBus.broadcast('submissions_updated', { maBaiNop, maDuAn: sub.MaDuAn, maNguoiDung: sub.MaNguoiDung, trangThai: 'Đã chốt điểm' });
 
     return res.json({
       success: true,
@@ -1098,6 +1105,8 @@ router.post('/teacher/projects', isTeacherOrAdmin, async (req, res) => {
       }
     }
 
+    realtimeBus.broadcast('projects_updated', { maDuAn: newMaDuAn, trangThai: 'Đang mở' });
+
     return res.json({
       success: true,
       message: '✅ Đã giao dự án thực hành và khởi tạo bộ TestCase thành công (QLDA.01)!',
@@ -1145,6 +1154,8 @@ const handleToggleProjectStatus = async (req, res) => {
         OUTPUT INSERTED.MaDuAn, INSERTED.TenDuAn, INSERTED.TrangThai
         WHERE MaDuAn = @id
       `);
+
+    realtimeBus.broadcast('projects_updated', { maDuAn: upd.recordset[0].MaDuAn, trangThai: nextStatus });
 
     return res.json({
       success: true,
@@ -1256,6 +1267,8 @@ router.put('/teacher/projects/:id', isTeacherOrAdmin, async (req, res) => {
         }
       }
     }
+
+    realtimeBus.broadcast('projects_updated', { maDuAn: projectId, action: 'update' });
 
     return res.json({
       success: true,
@@ -1388,6 +1401,8 @@ router.post('/teacher/approve-student/:id', isTeacherOrAdmin, async (req, res) =
             TrangThaiXacThucThe = N'Đã xác thực (GVCN duyệt)'
         WHERE MaNguoiDung = @id
       `);
+
+    realtimeBus.broadcast('users_updated', { userId, action: 'approve' });
 
     return res.json({
       success: true,

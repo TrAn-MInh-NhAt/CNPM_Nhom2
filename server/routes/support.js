@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getPool, sql } = require('../config/db');
 const { isLoggedIn, isAdmin } = require('../middleware/authMiddleware');
+const realtimeBus = require('../services/realtimeBus');
 
 // ==============================================================================
 // 1. POST /api/support/report-issue - HTTB.01: Gửi phiếu báo cáo sự cố kỹ thuật
@@ -37,6 +38,7 @@ router.post('/report-issue', isLoggedIn, async (req, res) => {
       `);
 
     const newTicket = result.recordset[0];
+    realtimeBus.broadcast('support_updated', { ticketId: newTicket.MaHoTro, action: 'create' });
     return res.json({
       success: true,
       ticketId: newTicket.MaHoTro,
@@ -148,6 +150,7 @@ router.post('/admin/resolve-ticket/:id', isAdmin, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy phiếu sự cố tương ứng.' });
     }
 
+    realtimeBus.broadcast('support_updated', { ticketId: parseInt(id, 10), action: 'resolve' });
     return res.json({
       success: true,
       message: `Đã cập nhật trạng thái phiếu sự cố #${id} sang "Đã xử lý"!`
@@ -225,6 +228,7 @@ router.post('/admin/announcements', isAdmin, async (req, res) => {
       `);
 
     const newId = result.recordset[0].MaHoTro;
+    realtimeBus.broadcast('announcements_updated', { announcementId: newId, action: 'create' });
     return res.json({
       success: true,
       announcementId: newId,
@@ -261,6 +265,7 @@ router.post('/admin/announcements/:id/toggle', isAdmin, async (req, res) => {
       .input('newStatus', sql.NVarChar, newStatus)
       .query('UPDATE HoTroThongBao SET TrangThai = @newStatus WHERE MaHoTro = @id');
 
+    realtimeBus.broadcast('announcements_updated', { announcementId: parseInt(id, 10), newStatus });
     return res.json({
       success: true,
       newStatus,

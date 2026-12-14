@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { getPool, sql } = require('../config/db');
+const realtimeBus = require('../services/realtimeBus');
 
 // Middleware xác thực quyền Admin
 function requireAdmin(req, res, next) {
@@ -127,6 +128,7 @@ router.post('/users', requireAdmin, async (req, res) => {
         VALUES (@hoTen, @email, @matKhau, @vaiTro, @lop, N'Đang hoạt động', N'Đã duyệt')
       `);
 
+    realtimeBus.broadcast('users_updated', { userId: ins.recordset[0].MaNguoiDung, action: 'create' });
     return res.status(201).json({
       success: true,
       message: `Đã tạo tài khoản ${assignedRole} "${hoTen.trim()}" thành công!`,
@@ -169,6 +171,7 @@ router.post('/users/:id/toggle-lock', requireAdmin, async (req, res) => {
       .input('newStatus', sql.NVarChar, newStatus)
       .query(`UPDATE NguoiDung SET TrangThai = @newStatus WHERE MaNguoiDung = @id`);
 
+    realtimeBus.broadcast('users_updated', { userId, locked: isCurrentlyActive, newStatus });
     return res.json({
       success: true,
       message: isCurrentlyActive 
@@ -208,6 +211,7 @@ router.post('/users/:id/role', requireAdmin, async (req, res) => {
       .input('vaiTro', sql.NVarChar, vaiTro)
       .query('UPDATE NguoiDung SET VaiTro = @vaiTro WHERE MaNguoiDung = @id');
 
+    realtimeBus.broadcast('users_updated', { userId, vaiTro, action: 'role' });
     return res.json({
       success: true,
       message: `Đã cập nhật vai trò người dùng #${userId} thành "${vaiTro}" thành công!`,
@@ -299,6 +303,7 @@ router.post('/classes', requireAdmin, async (req, res) => {
         VALUES (@tenLop, @khoiLop, @nienKhoa, @maGiaoVienCN, @moTa)
       `);
 
+    realtimeBus.broadcast('classes_updated', { maLop: ins.recordset[0].MaLop, action: 'create' });
     return res.status(201).json({
       success: true,
       message: `Tạo lớp "${tenLop}" thành công!`,
@@ -335,6 +340,7 @@ router.put('/classes/:id', requireAdmin, async (req, res) => {
         WHERE MaLop = @maLop
       `);
 
+    realtimeBus.broadcast('classes_updated', { maLop, action: 'update' });
     return res.json({
       success: true,
       message: 'Cập nhật phân công lớp học thành công!'
@@ -391,6 +397,7 @@ router.post('/approve-student/:id', requireAdmin, async (req, res) => {
         WHERE MaNguoiDung = @id
       `);
 
+    realtimeBus.broadcast('users_updated', { userId, action: 'approve' });
     return res.json({
       success: true,
       message: `Đã phê duyệt tài khoản #${userId} thành công. Học sinh có thể đăng nhập vào lớp!`
@@ -421,6 +428,7 @@ router.post('/reject-student/:id', requireAdmin, async (req, res) => {
         WHERE MaNguoiDung = @id
       `);
 
+    realtimeBus.broadcast('users_updated', { userId, action: 'reject' });
     return res.json({
       success: true,
       message: `Đã từ chối duyệt tài khoản #${userId}.`
