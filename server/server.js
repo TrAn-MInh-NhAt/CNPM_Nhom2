@@ -146,6 +146,21 @@ async function ensureVideoDeadlineSchema(pool) {
       );
     END;
   `);
+
+  // Tự động cập nhật lại 2 liên kết YouTube bài giảng #3 (L298N) & #4 (PID) bị mất kết nối trên CSDL sẵn có
+  try {
+    const videoFixQueries = [
+      `UPDATE HocLieu SET DuongDanTep = N'https://www.youtube.com/watch?v=acL65_nhrlo' WHERE DuongDanTep LIKE N'%dyjo_9KaUEc%'`,
+      `UPDATE HocLieu SET DuongDanTep = N'https://www.youtube.com/watch?v=x9hyxHADM5k' WHERE DuongDanTep LIKE N'%0v7M3b0u0sM%'`,
+      `UPDATE BaiNop SET VideoVanHanh = N'https://www.youtube.com/watch?v=acL65_nhrlo' WHERE VideoVanHanh LIKE N'%dyjo_9KaUEc%'`,
+      `UPDATE BaiNop SET VideoVanHanh = N'https://www.youtube.com/watch?v=x9hyxHADM5k' WHERE VideoVanHanh LIKE N'%0v7M3b0u0sM%'`
+    ];
+    for (const q of videoFixQueries) {
+      await pool.request().query(q);
+    }
+  } catch (vidErr) {
+    console.warn('⚠️ [Auto-Fix YouTube] Không thể tự cập nhật link video cũ:', vidErr.message);
+  }
 }
 
 // Start server after DB connection

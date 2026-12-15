@@ -101,7 +101,7 @@ async function main() {
         TenHocLieu: 'Mạch cầu H L298N – Điều khiển động cơ DC',
         LoaiHocLieu: 'Linh kiện',
         NoiDung: 'L298N là IC cầu H điều khiển 2 động cơ DC độc lập. 4 chân điều khiển: IN1/IN2 (Motor A) và IN3/IN4 (Motor B). ENA/ENB nối PWM để điều chỉnh tốc độ. IN1=HIGH, IN2=LOW → quay xuôi; IN1=LOW, IN2=HIGH → quay ngược; IN1=IN2=LOW → dừng. Nguồn motor: 6–46V, dòng tối đa 2A/kênh.',
-        DuongDanTep: 'https://www.youtube.com/watch?v=dyjo_9KaUEc',
+        DuongDanTep: 'https://www.youtube.com/watch?v=acL65_nhrlo',
       },
       {
         id: 'HL04',
@@ -125,7 +125,7 @@ async function main() {
         TenHocLieu: 'Giải thuật PID – Điều khiển cân bằng Robot 2 bánh',
         LoaiHocLieu: 'Bài giảng',
         NoiDung: 'PID (Proportional–Integral–Derivative) là giải thuật điều khiển vòng kín. Công thức: Output = Kp×e + Ki×∫e×dt + Kd×(de/dt). Trong đó: e = Setpoint − Giá_trị_hiện_tại. Kp điều chỉnh độ nhanh phản hồi, Ki loại bỏ sai số tĩnh, Kd giảm dao động. Áp dụng cho robot 2 bánh cân bằng dùng MPU-6050.',
-        DuongDanTep: 'https://www.youtube.com/watch?v=0v7M3b0u0sM',
+        DuongDanTep: 'https://www.youtube.com/watch?v=x9hyxHADM5k',
       },
       {
         id: 'HL07',
