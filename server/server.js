@@ -102,6 +102,10 @@ async function ensureVideoDeadlineSchema(pool) {
       ALTER TABLE dbo.BaiNop ADD HanNopVideo DATETIME NULL;
     IF COL_LENGTH('dbo.KetQuaDiem', 'DiemVideo') IS NULL
       ALTER TABLE dbo.KetQuaDiem ADD DiemVideo DECIMAL(5,2) NULL;
+    IF COL_LENGTH('dbo.BaiThi', 'CauHoiTracNghiem') IS NULL
+      ALTER TABLE dbo.BaiThi ADD CauHoiTracNghiem NVARCHAR(MAX) NULL;
+    IF COL_LENGTH('dbo.BaiThi', 'BaiTapCodeJson') IS NULL
+      ALTER TABLE dbo.BaiThi ADD BaiTapCodeJson NVARCHAR(MAX) NULL;
 
     IF OBJECT_ID('dbo.NoiDungCongDong', 'U') IS NULL
     BEGIN

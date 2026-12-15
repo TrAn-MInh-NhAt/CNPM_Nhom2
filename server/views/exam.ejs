@@ -126,13 +126,24 @@
 
         <!-- Phần I: Trắc nghiệm Robotics (KTĐG.02) -->
         <div id="quizSection" style="margin-top: 24px; border-top: 1.5px dashed rgba(11, 15, 25, 0.12); padding-top: 20px;">
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--c-primary); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+          <h3 id="quizSectionHeading" style="font-size: 1.1rem; font-weight: 800; color: var(--c-primary); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            Phần I: Trắc Nghiệm Robotics &amp; Vi Điều Khiển (4.0 điểm)
+            Phần I: Bài Tập Trắc Nghiệm
           </h3>
           <div id="quizList" style="display: flex; flex-direction: column; gap: 16px;">
             <p class="text-muted" style="font-size: 0.88rem;">Đang tải bộ câu hỏi trắc nghiệm...</p>
           </div>
+        </div>
+
+        <!-- Phần II: Đề bài lập trình theo TestCase -->
+        <div id="codeProblemBox" style="display: none; margin-top: 24px; border-top: 1.5px dashed rgba(11, 15, 25, 0.12); padding-top: 20px;">
+          <h3 id="codeSectionHeading" style="font-size: 1.1rem; font-weight: 800; color: #047857; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Phần II: Bài Tập Lập Trình Theo TestCase
+          </h3>
+          <div id="codeProblemTitle" style="font-weight: 800; font-size: 0.98rem; color: var(--c-text-main); margin-bottom: 6px;"></div>
+          <div id="codeProblemPrompt" style="white-space: pre-wrap; font-size: 0.92rem; line-height: 1.65; color: var(--c-text-main); background: #F8FAFC; border: 1.5px solid rgba(4,120,87,0.18); border-radius: 12px; padding: 14px;"></div>
+          <div id="codeSampleCases" style="margin-top: 10px; font-size: 0.84rem; color: var(--c-text-dim);"></div>
         </div>
       </section>
 
@@ -145,7 +156,7 @@
               <span class="console-dot yellow"></span>
               <span class="console-dot green"></span>
             </div>
-            <span style="font-family: var(--f-mono); font-size: 0.84rem; color: #94A3B8; margin-left: 8px;">solution.py / solution.ino</span>
+            <span id="editorFileLabel" style="font-family: var(--f-mono); font-size: 0.84rem; color: #94A3B8; margin-left: 8px;">solution.py / solution.ino</span>
           </div>
           <span style="font-family: var(--f-mono); font-size: 0.75rem; color: #38BDF8; font-weight: 600;">STEM Judge Ready</span>
         </div>
@@ -155,7 +166,14 @@
 def doc_cam_bien_khoang_cach():
     # Code của bạn
     pass
-" spellcheck="false" style="border-radius: var(--radius-sm); min-height: 380px;"></textarea>
+" spellcheck="false" style="border-radius: var(--radius-sm); min-height: 360px;"></textarea>
+
+          <div id="examVideoLinkBox" style="margin-top: 16px; background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 12px 14px;">
+            <label for="examVideoUrl" style="display: block; font-size: 0.84rem; font-weight: 700; color: #E2E8F0; margin-bottom: 6px;">
+              Link Video vận hành thực tế (YouTube / Google Drive — tùy chọn)
+            </label>
+            <input type="url" id="examVideoUrl" class="form-control" placeholder="https://drive.google.com/file/d/... hoặc https://youtu.be/..." style="background: #0F172A; color: #F8FAFC; border-color: rgba(148, 163, 184, 0.35);">
+          </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 14px;">
             <span style="font-size: 0.82rem; color: #94A3B8; max-width: 320px;">
@@ -229,8 +247,9 @@ def doc_cam_bien_khoang_cach():
           }
         }
 
-        // Tải bộ câu hỏi trắc nghiệm (KTĐG.02)
-        await loadQuizQuestions();
+        // Nạp bộ câu hỏi trắc nghiệm & đề bài lập trình TestCase của chính kỳ thi này
+        renderQuizQuestions(Array.isArray(data.quizQuestions) ? data.quizQuestions : null, data.maxQuizScore);
+        renderCodeProblem(data.codeProblem || null, data.maxCodeScore);
 
         // Bắt đầu đồng hồ đếm ngược
         startCountdown(exam.ThoiLuong);
@@ -243,24 +262,75 @@ def doc_cam_bien_khoang_cach():
       }
     }
 
-    // Tải và hiển thị câu hỏi trắc nghiệm
-    async function loadQuizQuestions() {
+    function renderCodeProblem(cp, maxCodeScore) {
+      const box = document.getElementById('codeProblemBox');
+      const fileLabel = document.getElementById('editorFileLabel');
+      const videoBox = document.getElementById('examVideoLinkBox');
+      if (!box) return;
+      if (!cp) {
+        box.style.display = 'none';
+        if (videoBox) videoBox.style.display = 'none';
+        return;
+      }
+      box.style.display = 'block';
+      const pts = Number(maxCodeScore ?? cp.totalCodePoints ?? 0);
+      const langExt = cp.language === 'arduino' ? 'solution.ino' : (cp.language === 'cpp' ? 'solution.cpp' : 'solution.py');
+      if (fileLabel) fileLabel.textContent = `${langExt} · ${cp.testCaseCount || 0} TestCase (${pts.toFixed(1)}đ)`;
+
+      const heading = document.getElementById('codeSectionHeading');
+      if (heading) {
+        heading.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> Phần II: Bài Tập Lập Trình Theo TestCase (${pts.toFixed(1)} điểm)`;
+      }
+      document.getElementById('codeProblemTitle').textContent = cp.title || 'Bài tập lập trình thực hành';
+      document.getElementById('codeProblemPrompt').textContent = cp.prompt || 'Hoàn thành mã nguồn đáp ứng bộ TestCase kiểm thử tự động.';
+
+      const sampleEl = document.getElementById('codeSampleCases');
+      if (sampleEl && Array.isArray(cp.sampleTestCases) && cp.sampleTestCases.length > 0) {
+        const rows = cp.sampleTestCases.map((tc, i) => `<div>• <strong>Ví dụ #${i + 1}</strong>: Input = <code>${tc.input || '(trống)'}</code> → Output = <code>${tc.expected_output}</code> (${tc.weight}đ)</div>`).join('');
+        sampleEl.innerHTML = `<div style="margin-top:6px;"><strong>Ví dụ TestCase (${cp.testCaseCount} ca kiểm thử):</strong>${rows}</div>`;
+      }
+
+      if (videoBox) {
+        videoBox.style.display = cp.requireVideo ? 'block' : 'none';
+      }
+    }
+
+    // Hiển thị câu hỏi trắc nghiệm của kỳ thi
+    async function renderQuizQuestions(preloadedQuestions, maxQuizScore) {
+      const section = document.getElementById('quizSection');
+      const heading = document.getElementById('quizSectionHeading');
       const container = document.getElementById('quizList');
       try {
-        const res = await fetch('/api/exam/quiz-questions');
-        const data = await res.json();
-        if (!data.success || !data.questions) {
-          container.innerHTML = '<p class="text-muted" style="font-size:0.88rem;">Không có câu hỏi trắc nghiệm.</p>';
+        let questions = preloadedQuestions;
+        let maxPts = maxQuizScore;
+        if (!Array.isArray(questions)) {
+          const res = await fetch(`/api/exam/quiz-questions?examId=${encodeURIComponent(maBaiThi || '')}`);
+          const data = await res.json();
+          questions = data.success && Array.isArray(data.questions) ? data.questions : [];
+          maxPts = data.maxQuizScore;
+        }
+
+        if (!questions || questions.length === 0) {
+          if (section) section.style.display = 'none';
           return;
         }
 
+        if (section) section.style.display = 'block';
+        const sumPts = Number.isFinite(Number(maxPts))
+          ? Number(maxPts)
+          : questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
+        if (heading) {
+          heading.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg> Phần I: Bài Tập Trắc Nghiệm (${questions.length} câu · ${sumPts.toFixed(1)} điểm)`;
+        }
+
         container.innerHTML = '';
-        data.questions.forEach((q, idx) => {
+        questions.forEach((q, idx) => {
           const item = document.createElement('div');
           item.style.cssText = 'background: #F8FAFC; border: 1.5px solid rgba(11,15,25,0.06); border-radius: 12px; padding: 14px;';
           
           let optionsHtml = '';
-          for (const [key, val] of Object.entries(q.options)) {
+          for (const [key, val] of Object.entries(q.options || {})) {
+            if (!val) continue;
             optionsHtml += `
               <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; cursor:pointer; padding:4px 0; color:var(--c-text-main);">
                 <input type="radio" name="question_${q.id}" value="${key}" style="accent-color:var(--c-primary); cursor:pointer;">
@@ -269,9 +339,11 @@ def doc_cam_bien_khoang_cach():
             `;
           }
 
+          const qPts = Number(q.points) || 1.0;
           item.innerHTML = `
-            <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px; color:var(--c-text-main);">
-              Câu ${idx + 1}: ${q.question}
+            <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px; color:var(--c-text-main); display:flex; justify-content:space-between; gap:8px;">
+              <span>Câu ${idx + 1}: ${q.question}</span>
+              <span class="badge badge-primary" style="flex-shrink:0; font-size:0.74rem;">${qPts}đ</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:4px; margin-left:4px;">
               ${optionsHtml}
@@ -401,6 +473,7 @@ def doc_cam_bien_khoang_cach():
 
       // Tự động lưu và niêm phong bài làm hiện tại
       const codeContent = document.getElementById('codeEditor').value;
+      const videoUrl = (document.getElementById('examVideoUrl')?.value || '').trim();
       const quizAnswers = {};
       document.querySelectorAll('#quizList input[type="radio"]:checked').forEach(r => {
         quizAnswers[r.name.replace('question_', '')] = r.value;
@@ -409,7 +482,7 @@ def doc_cam_bien_khoang_cach():
       fetch('/api/exam/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maBaiNop, codeContent, quizAnswers, isAutoLock: true })
+        body: JSON.stringify({ maBaiNop, codeContent, quizAnswers, videoUrl, isAutoLock: true })
       }).catch(err => console.error('Lỗi tự động thu bài khi khóa:', err));
     }
 
@@ -428,6 +501,7 @@ def doc_cam_bien_khoang_cach():
       clearInterval(countdownInterval);
 
       const codeContent = document.getElementById('codeEditor').value;
+      const videoUrl = (document.getElementById('examVideoUrl')?.value || '').trim();
       const btn = document.getElementById('btnSubmitExam');
       if (btn) {
         btn.disabled = true;
@@ -444,7 +518,7 @@ def doc_cam_bien_khoang_cach():
         const res = await fetch('/api/exam/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ maBaiNop, codeContent, quizAnswers, isAutoLock: isAuto })
+          body: JSON.stringify({ maBaiNop, codeContent, quizAnswers, videoUrl, isAutoLock: isAuto })
         });
         const result = await res.json();
 
@@ -456,9 +530,11 @@ def doc_cam_bien_khoang_cach():
           }
 
           // Hiển thị Scorecard Modal chi tiết
-          document.getElementById('scorecardBadge').textContent = `${result.tongDiem.toFixed(1)} / 10.0`;
-          document.getElementById('scorecardQuiz').textContent = `${result.diemTracNghiem.toFixed(1)} / 4.0 điểm`;
-          document.getElementById('scorecardCode').textContent = `${result.diemCode.toFixed(1)} / 6.0 điểm (${result.ketQuaCode})`;
+          const maxQ = Number(result.maxQuizScore ?? 4.0);
+          const maxC = Number(result.maxCodeScore ?? 6.0);
+          document.getElementById('scorecardBadge').textContent = `${Number(result.tongDiem).toFixed(2)} / 10.0`;
+          document.getElementById('scorecardQuiz').textContent = `${Number(result.diemTracNghiem).toFixed(2)} / ${maxQ.toFixed(1)} điểm`;
+          document.getElementById('scorecardCode').textContent = `${Number(result.diemCode).toFixed(2)} / ${maxC.toFixed(1)} điểm (${result.ketQuaCode})`;
 
           const expContainer = document.getElementById('scorecardExplanation');
           expContainer.innerHTML = '';
@@ -466,10 +542,11 @@ def doc_cam_bien_khoang_cach():
             result.quizFeedback.forEach((q, idx) => {
               const box = document.createElement('div');
               const isOk = q.isCorrect;
+              const qPts = Number(q.points) || 1.0;
               box.style.cssText = `background: ${isOk ? 'rgba(4,120,87,0.06)' : 'rgba(220,38,38,0.06)'}; border: 1.5px solid ${isOk ? '#047857' : '#DC2626'}; border-radius: 10px; padding: 10px 14px;`;
               box.innerHTML = `
                 <div style="font-weight:700; color: ${isOk ? '#047857' : '#DC2626'}; margin-bottom: 4px;">
-                  Câu ${idx + 1}: ${isOk ? 'ĐÚNG (+1.0đ)' : 'SAI (0đ)'} — Thí sinh chọn: [${q.selected}] · Đáp án đúng: [${q.correct}]
+                  Câu ${idx + 1}: ${isOk ? `ĐÚNG (+${qPts}đ)` : 'SAI (0đ)'} — Thí sinh chọn: [${q.selected}] · Đáp án đúng: [${q.correct}]
                 </div>
                 <div style="color: var(--c-text-main); line-height: 1.5; font-size: 0.85rem;">
                   ${q.explanation}
@@ -477,6 +554,8 @@ def doc_cam_bien_khoang_cach():
               `;
               expContainer.appendChild(box);
             });
+          } else {
+            expContainer.innerHTML = '<p class="text-muted">Kỳ thi này không có câu hỏi trắc nghiệm.</p>';
           }
 
           document.getElementById('scorecardLog').textContent = result.logLoi || 'Máy chấm tự động hoàn tất.';

@@ -115,7 +115,9 @@ CREATE TABLE BaiThi (
     ThoiGianKetThuc DATETIME NOT NULL,
     ThoiLuong INT NOT NULL, -- Phút
     SoLanChuyenTab INT NOT NULL DEFAULT 3, -- [ĐÃ SỬA] Giới hạn tối đa cho phép toàn bài thi (DF-06)
-    TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Chưa mở'
+    TrangThai NVARCHAR(30) NOT NULL DEFAULT N'Chưa mở',
+    CauHoiTracNghiem NVARCHAR(MAX) NULL, -- JSON danh sách câu hỏi trắc nghiệm tùy chỉnh
+    BaiTapCodeJson NVARCHAR(MAX) NULL    -- JSON đề bài lập trình, bộ TestCase & tùy chọn nộp Video
 );
 
 -- 8. Bảng Bài nộp đa phương tiện (ENT-06)
