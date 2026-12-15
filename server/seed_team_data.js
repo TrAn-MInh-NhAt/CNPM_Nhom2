@@ -248,6 +248,7 @@ async function seed() {
 
       const reqUpd = pool.request()
         .input('subId', sql.Int, subId)
+        .input('uid', sql.Int, uid)
         .input('dCode', sql.Decimal(5,2), item.diemCode)
         .input('dVideo', sql.Decimal(5,2), item.diemVideo)
         .input('kqCode', sql.NVarChar, item.ketQuaCode)
@@ -258,6 +259,7 @@ async function seed() {
       if (hasDiemVideo) {
         await reqUpd.query(`
           UPDATE KetQuaDiem SET
+            MaNguoiDung = @uid,
             DiemCode = @dCode,
             DiemVideo = @dVideo,
             KetQuaCode = @kqCode,
@@ -271,6 +273,7 @@ async function seed() {
       } else {
         await reqUpd.query(`
           UPDATE KetQuaDiem SET
+            MaNguoiDung = @uid,
             DiemCode = @dCode,
             KetQuaCode = @kqCode,
             TongDiem = @tongDiem,
@@ -296,6 +299,7 @@ async function seed() {
 
       const reqIns = pool.request()
         .input('subId', sql.Int, subId)
+        .input('uid', sql.Int, uid)
         .input('dCode', sql.Decimal(5,2), item.diemCode)
         .input('dVideo', sql.Decimal(5,2), item.diemVideo)
         .input('kqCode', sql.NVarChar, item.ketQuaCode)
@@ -305,13 +309,13 @@ async function seed() {
 
       if (hasDiemVideo) {
         await reqIns.query(`
-          INSERT INTO KetQuaDiem (MaBaiNop, DiemCode, DiemVideo, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
-          VALUES (@subId, @dCode, @dVideo, @kqCode, @tongDiem, @kqVideo, @nhanXet, 42, CURRENT_TIMESTAMP)
+          INSERT INTO KetQuaDiem (MaBaiNop, MaNguoiDung, DiemCode, DiemVideo, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
+          VALUES (@subId, @uid, @dCode, @dVideo, @kqCode, @tongDiem, @kqVideo, @nhanXet, 42, CURRENT_TIMESTAMP)
         `);
       } else {
         await reqIns.query(`
-          INSERT INTO KetQuaDiem (MaBaiNop, DiemCode, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
-          VALUES (@subId, @dCode, @kqCode, @tongDiem, @kqVideo, @nhanXet, 42, CURRENT_TIMESTAMP)
+          INSERT INTO KetQuaDiem (MaBaiNop, MaNguoiDung, DiemCode, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
+          VALUES (@subId, @uid, @dCode, @kqCode, @tongDiem, @kqVideo, @nhanXet, 42, CURRENT_TIMESTAMP)
         `);
       }
     }

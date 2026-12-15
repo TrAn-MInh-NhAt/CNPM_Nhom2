@@ -558,14 +558,15 @@ async function luuKetQuaBaiNop(pool, payload) {
 
   await pool.request()
     .input('maBaiNop', sql.Int, maBaiNop)
+    .input('maNguoiDung', sql.Int, maNguoiDung)
     .input('maMayCham', sql.Int, maMayCham)
     .input('diemCode', sql.Decimal(5, 2), diemCode)
     .input('ketQuaCode', sql.NVarChar(30), ketQuaCode)
     .input('logLoi', sql.NVarChar(sql.MAX), logLoi)
     .input('thoiGianChay', sql.Int, totalTimeMs)
     .query(`
-      INSERT INTO KetQuaDiem (MaBaiNop, MaMayCham, DiemCode, KetQuaCode, LogLoi, ThoiGianChay_ms)
-      VALUES (@maBaiNop, @maMayCham, @diemCode, @ketQuaCode, @logLoi, @thoiGianChay)
+      INSERT INTO KetQuaDiem (MaBaiNop, MaNguoiDung, MaMayCham, DiemCode, KetQuaCode, LogLoi, ThoiGianChay_ms)
+      VALUES (@maBaiNop, @maNguoiDung, @maMayCham, @diemCode, @ketQuaCode, @logLoi, @thoiGianChay)
     `);
 
   return maBaiNop;
@@ -946,17 +947,17 @@ router.post('/teacher/grade', isTeacherOrAdmin, async (req, res) => {
       diemFinal = lamTron2ChuSo(Math.min(MAX_SCORE, Math.max(0.0, Number.isNaN(diemTho) ? 0.0 : diemTho)));
     }
 
-    // 2. Cập nhật KetQuaDiem (lưu cả DiemVideo và TongDiem trung bình cộng)
+    // 2. Cập nhật KetQuaDiem (giữ đúng MaNguoiDung là mã học sinh nộp bài, lưu DiemVideo và TongDiem trung bình cộng)
     await pool.request()
       .input('maBaiNop', sql.Int, maBaiNop)
-      .input('maGiaoVien', sql.Int, maGiaoVien)
+      .input('maHocSinh', sql.Int, sub.MaNguoiDung)
       .input('diemVideo', sql.Decimal(5, 2), diemVideoNum)
       .input('ketQuaVideo', sql.NVarChar(30), ketQuaVideo)
       .input('tongDiem', sql.Decimal(5, 2), diemFinal)
       .input('nhanXet', sql.NVarChar(sql.MAX), nhanXet || 'Đạt yêu cầu mô hình thực tế.')
       .query(`
         UPDATE KetQuaDiem
-        SET MaNguoiDung = @maGiaoVien,
+        SET MaNguoiDung = @maHocSinh,
             DiemVideo = @diemVideo,
             KetQuaVideo = @ketQuaVideo,
             TongDiem = @tongDiem,

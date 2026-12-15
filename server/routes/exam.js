@@ -1032,6 +1032,7 @@ ${logLoi}`;
     if (checkKq.recordset.length > 0) {
       await pool.request()
         .input('maBaiNop', sql.Int, maBaiNop)
+        .input('maNguoiDung', sql.Int, currentSub.MaNguoiDung)
         .input('diemCode', sql.Decimal(5, 2), diemCode)
         .input('ketQuaCode', sql.NVarChar(30), ketQuaCode)
         .input('logLoi', sql.NVarChar(sql.MAX), logLoi)
@@ -1040,7 +1041,8 @@ ${logLoi}`;
         .input('nhanXet', sql.NVarChar(sql.MAX), nhanXet)
         .query(`
           UPDATE KetQuaDiem
-          SET DiemCode = @diemCode,
+          SET MaNguoiDung = @maNguoiDung,
+              DiemCode = @diemCode,
               KetQuaCode = @ketQuaCode,
               LogLoi = @logLoi,
               ThoiGianChay_ms = @thoiGianChay,
@@ -1052,6 +1054,7 @@ ${logLoi}`;
     } else {
       await pool.request()
         .input('maBaiNop', sql.Int, maBaiNop)
+        .input('maNguoiDung', sql.Int, currentSub.MaNguoiDung)
         .input('diemCode', sql.Decimal(5, 2), diemCode)
         .input('ketQuaCode', sql.NVarChar(30), ketQuaCode)
         .input('logLoi', sql.NVarChar(sql.MAX), logLoi)
@@ -1059,8 +1062,8 @@ ${logLoi}`;
         .input('tongDiem', sql.Decimal(5, 2), tongDiem)
         .input('nhanXet', sql.NVarChar(sql.MAX), nhanXet)
         .query(`
-          INSERT INTO KetQuaDiem (MaBaiNop, MaMayCham, DiemCode, KetQuaCode, LogLoi, ThoiGianChay_ms, KetQuaVideo, TongDiem, NhanXet, NgayChotDiem)
-          VALUES (@maBaiNop, 1, @diemCode, @ketQuaCode, @logLoi, @thoiGianChay, N'Đạt', @tongDiem, @nhanXet, CURRENT_TIMESTAMP)
+          INSERT INTO KetQuaDiem (MaBaiNop, MaNguoiDung, MaMayCham, DiemCode, KetQuaCode, LogLoi, ThoiGianChay_ms, KetQuaVideo, TongDiem, NhanXet, NgayChotDiem)
+          VALUES (@maBaiNop, @maNguoiDung, 1, @diemCode, @ketQuaCode, @logLoi, @thoiGianChay, N'Đạt', @tongDiem, @nhanXet, CURRENT_TIMESTAMP)
         `);
     }
 

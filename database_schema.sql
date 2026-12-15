@@ -138,7 +138,7 @@ CREATE TABLE BaiNop (
 CREATE TABLE KetQuaDiem (
     MaKetQua INT IDENTITY(1,1) PRIMARY KEY,
     MaBaiNop INT NOT NULL UNIQUE FOREIGN KEY REFERENCES BaiNop(MaBaiNop),
-    MaNguoiDung INT NULL FOREIGN KEY REFERENCES NguoiDung(MaNguoiDung), -- Giáo viên duyệt video
+    MaNguoiDung INT NULL FOREIGN KEY REFERENCES NguoiDung(MaNguoiDung), -- Mã học sinh nộp bài (đồng bộ với BaiNop.MaNguoiDung)
     MaMayCham INT NULL FOREIGN KEY REFERENCES MayCham(MaMayCham),
     DiemCode DECIMAL(5,2) NULL,
     KetQuaCode NVARCHAR(30) NULL, -- Đạt hoặc Không đạt

@@ -161,6 +161,21 @@ async function ensureVideoDeadlineSchema(pool) {
   } catch (vidErr) {
     console.warn('⚠️ [Auto-Fix YouTube] Không thể tự cập nhật link video cũ:', vidErr.message);
   }
+
+  // Đồng bộ KetQuaDiem.MaNguoiDung = mã học sinh nộp bài (BaiNop.MaNguoiDung) cho toàn bộ bản ghi cũ
+  try {
+    await pool.request().query(`
+      UPDATE KetQuaDiem
+      SET MaNguoiDung = (SELECT bn.MaNguoiDung FROM BaiNop bn WHERE bn.MaBaiNop = KetQuaDiem.MaBaiNop)
+      WHERE EXISTS (
+        SELECT 1 FROM BaiNop bn
+        WHERE bn.MaBaiNop = KetQuaDiem.MaBaiNop
+          AND (KetQuaDiem.MaNguoiDung IS NULL OR KetQuaDiem.MaNguoiDung <> bn.MaNguoiDung)
+      )
+    `);
+  } catch (syncErr) {
+    console.warn('⚠️ [Auto-Sync KetQuaDiem] Không thể đồng bộ MaNguoiDung:', syncErr.message);
+  }
 }
 
 // Start server after DB connection

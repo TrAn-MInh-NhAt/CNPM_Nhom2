@@ -117,14 +117,15 @@ async function seedFame() {
 
     await pool.request()
       .input('subId', sql.Int, subId)
+      .input('uid', sql.Int, uid)
       .input('dCode', sql.Decimal(5,2), item.diemCode)
       .input('kqCode', sql.NVarChar, item.ketQuaCode)
       .input('tongDiem', sql.Decimal(5,2), item.tongDiem)
       .input('kqVideo', sql.NVarChar, item.ketQuaVideo)
       .input('nhanXet', sql.NVarChar, item.nhanXet)
       .query(`
-        INSERT INTO KetQuaDiem (MaBaiNop, DiemCode, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
-        VALUES (@subId, @dCode, @kqCode, @tongDiem, @kqVideo, @nhanXet, 38, CURRENT_TIMESTAMP)
+        INSERT INTO KetQuaDiem (MaBaiNop, MaNguoiDung, DiemCode, KetQuaCode, TongDiem, KetQuaVideo, NhanXet, ThoiGianChay_ms, NgayChotDiem)
+        VALUES (@subId, @uid, @dCode, @kqCode, @tongDiem, @kqVideo, @nhanXet, 38, CURRENT_TIMESTAMP)
       `);
 
     await pool.request()
