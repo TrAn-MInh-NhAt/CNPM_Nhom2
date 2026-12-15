@@ -290,9 +290,10 @@ function translateTSqlToSqlite(rawSql) {
   // Strip dbo. prefix
   s = s.replace(/\bdbo\./gi, '');
 
-  // Null / string / date built-ins
+  // Null / string / date built-ins (đồng bộ giờ địa phương như SQL Server GETDATE())
   s = s.replace(/\bISNULL\s*\(/gi, 'IFNULL(');
   s = s.replace(/\bSYSDATETIME\s*\(\s*\)/gi, 'GETDATE()');
+  s = s.replace(/(?<!\bDEFAULT\s+)\bCURRENT_TIMESTAMP\b/gi, 'GETDATE()');
   s = s.replace(
     /\bDATEADD\s*\(\s*(SECOND|MINUTE|HOUR|DAY|MONTH|YEAR)\s*,/gi,
     (_, unit) => `DATEADD_SQL('${unit.toUpperCase()}',`
@@ -346,7 +347,7 @@ function ensureAuxiliaryTables(db) {
       MaNhatKy INTEGER PRIMARY KEY AUTOINCREMENT,
       MaNguoiDung INTEGER NULL,
       HanhDong TEXT NOT NULL,
-      ThoiGian TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      ThoiGian TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
       DiaChiIP TEXT NULL,
       GhiChu TEXT NULL
     );
@@ -361,20 +362,20 @@ function ensureAuxiliaryTables(db) {
       SoLuotBinhChon INTEGER NOT NULL DEFAULT 0,
       LuotThich INTEGER NOT NULL DEFAULT 0,
       TrangThai TEXT NOT NULL DEFAULT 'Đã duyệt',
-      NgayDang TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      NgayDang TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
     CREATE TABLE IF NOT EXISTS BinhLuanThaoLuan (
       MaBinhLuan INTEGER PRIMARY KEY AUTOINCREMENT,
       MaThaoLuan INTEGER NOT NULL,
       MaNguoiDung INTEGER NOT NULL,
       NoiDung TEXT NOT NULL,
-      NgayTao TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      NgayTao TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
     CREATE TABLE IF NOT EXISTS BinhChon (
       MaBinhChon INTEGER PRIMARY KEY AUTOINCREMENT,
       MaNoiDung INTEGER NOT NULL,
       MaNguoiDung INTEGER NOT NULL,
-      ThoiDiemVote TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      ThoiDiemVote TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
       UNIQUE (MaNoiDung, MaNguoiDung)
     );
   `);

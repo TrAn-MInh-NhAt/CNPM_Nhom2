@@ -90,6 +90,7 @@ async function connectDB(overrideDbName = null) {
               options: {
                 trustServerCertificate: trustCert,
                 enableArithAbort: true,
+                useUTC: false,
               },
             }).connect();
             if (!overrideDbName) pool = newPool;
@@ -119,6 +120,7 @@ async function connectDB(overrideDbName = null) {
         options: {
           trustServerCertificate: trustCert,
           enableArithAbort: true,
+          useUTC: false,
         },
       };
       const newPool = await new sql.ConnectionPool(config).connect();
