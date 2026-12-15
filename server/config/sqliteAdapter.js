@@ -378,6 +378,19 @@ function ensureAuxiliaryTables(db) {
       UNIQUE (MaNoiDung, MaNguoiDung)
     );
   `);
+
+  try {
+    const baiThiCols = db.prepare('PRAGMA table_info("BaiThi")').all();
+    if (baiThiCols.length > 0) {
+      const colSet = new Set(baiThiCols.map((c) => String(c.name || '').toLowerCase()));
+      if (!colSet.has('cauhoitracnghiem')) {
+        db.exec('ALTER TABLE "BaiThi" ADD COLUMN "CauHoiTracNghiem" TEXT NULL;');
+      }
+      if (!colSet.has('baitapcodejson')) {
+        db.exec('ALTER TABLE "BaiThi" ADD COLUMN "BaiTapCodeJson" TEXT NULL;');
+      }
+    }
+  } catch (_) {}
 }
 
 function createSqlitePool(dbFilePath) {

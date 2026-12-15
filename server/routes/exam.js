@@ -50,6 +50,128 @@ const QUIZ_ANSWER_KEY = [
   }
 ];
 
+const DEFAULT_CODE_PROBLEM = {
+  title: 'Thuật toán đo khoảng cách HC-SR04 & Điều hướng né vật cản',
+  prompt: 'Viết chương trình nhận tín hiệu cảm biến khoảng cách (hoặc thời gian phản xạ echo µs) qua đầu vào chuẩn và xuất kết quả đo / lệnh điều hướng (FORWARD, TURN_LEFT).',
+  language: 'python',
+  requireVideo: false,
+  testCases: [
+    { id: 1, input: '1160', expected_output: '19.72', weight: 2.0, hint: 'Khoảng cách = (echo * 0.034) / 2' },
+    { id: 2, input: '10', expected_output: 'TURN_LEFT', weight: 2.0, hint: 'Khoảng cách <= 15cm thì rẽ trái' },
+    { id: 3, input: '30', expected_output: 'FORWARD', weight: 2.0, hint: 'Khoảng cách > 15cm thì đi thẳng' }
+  ]
+};
+
+function safeJsonParse(raw, fallback) {
+  if (!raw || typeof raw !== 'string') return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function sanitizeQuizInput(rawQuestions) {
+  if (!Array.isArray(rawQuestions)) return [];
+  const cleaned = [];
+  rawQuestions.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const question = String(item.question || item.noiDung || '').trim();
+    const opts = item.options || {};
+    const optA = String(opts.A ?? item.optionA ?? item.a ?? '').trim();
+    const optB = String(opts.B ?? item.optionB ?? item.b ?? '').trim();
+    const optC = String(opts.C ?? item.optionC ?? item.c ?? '').trim();
+    const optD = String(opts.D ?? item.optionD ?? item.d ?? '').trim();
+    if (!question || (!optA && !optB && !optC && !optD)) return;
+
+    const rawCorrect = String(item.correct || item.dapAnDung || 'A').trim().toUpperCase();
+    const correct = ['A', 'B', 'C', 'D'].includes(rawCorrect) ? rawCorrect : 'A';
+    const pts = Number(item.points ?? item.diem ?? 1.0);
+    const points = Number.isFinite(pts) && pts > 0 ? lamTron2ChuSo(pts) : 1.0;
+    const explanation = String(item.explanation || item.giaiThich || '').trim();
+
+    cleaned.push({
+      id: idx + 1,
+      question,
+      options: { A: optA, B: optB, C: optC, D: optD },
+      correct,
+      points,
+      explanation
+    });
+  });
+  return cleaned;
+}
+
+function sanitizeCodeProblemInput(rawCode) {
+  if (!rawCode || typeof rawCode !== 'object') return null;
+  const title = String(rawCode.title || rawCode.tieuDe || '').trim();
+  const prompt = String(rawCode.prompt || rawCode.deBai || '').trim();
+  const langRaw = String(rawCode.language || rawCode.ngonNgu || 'python').trim().toLowerCase();
+  const language = ['python', 'arduino', 'cpp'].includes(langRaw) ? langRaw : 'python';
+  const requireVideo = Boolean(rawCode.requireVideo || rawCode.yeuCauVideo);
+
+  const rawCases = Array.isArray(rawCode.testCases) ? rawCode.testCases : [];
+  const testCases = [];
+  rawCases.forEach((tc, idx) => {
+    if (!tc || typeof tc !== 'object') return;
+    const input = String(tc.input ?? tc.DuLieuDauVao ?? '');
+    const expected = String(tc.expected_output ?? tc.expectedOutput ?? tc.KetQuaDauRa ?? '').trim();
+    if (!expected) return;
+    const wRaw = Number(tc.weight ?? tc.TrongSoDiem ?? 1.0);
+    const weight = Number.isFinite(wRaw) && wRaw > 0 ? lamTron2ChuSo(wRaw) : 1.0;
+    const hint = String(tc.hint ?? tc.GoiYSuaLoi ?? '').trim();
+    testCases.push({
+      id: idx + 1,
+      input,
+      expected_output: expected,
+      weight,
+      hint
+    });
+  });
+
+  if (!title && !prompt && testCases.length === 0) return null;
+  return { title, prompt, language, requireVideo, testCases };
+}
+
+function resolveExamBlueprint(examRow) {
+  const hasCustomColumns = examRow && (
+    (examRow.CauHoiTracNghiem !== null && examRow.CauHoiTracNghiem !== undefined && String(examRow.CauHoiTracNghiem).trim() !== '') ||
+    (examRow.BaiTapCodeJson !== null && examRow.BaiTapCodeJson !== undefined && String(examRow.BaiTapCodeJson).trim() !== '')
+  );
+
+  if (!hasCustomColumns) {
+    const legacyQuiz = QUIZ_ANSWER_KEY.map((q) => ({ ...q, points: 1.0 }));
+    return {
+      isCustom: false,
+      quizQuestions: legacyQuiz,
+      codeProblem: DEFAULT_CODE_PROBLEM,
+      maxQuizScore: 4.0,
+      maxCodeScore: 6.0
+    };
+  }
+
+  const parsedQuiz = sanitizeQuizInput(safeJsonParse(examRow.CauHoiTracNghiem, []));
+  const parsedCode = sanitizeCodeProblemInput(safeJsonParse(examRow.BaiTapCodeJson, null));
+  const maxQuizScore = lamTron2ChuSo(parsedQuiz.reduce((sum, q) => sum + (Number(q.points) || 0), 0));
+  const maxCodeScore = parsedCode
+    ? lamTron2ChuSo(parsedCode.testCases.reduce((sum, tc) => sum + (Number(tc.weight) || 0), 0))
+    : 0;
+
+  return {
+    isCustom: true,
+    quizQuestions: parsedQuiz,
+    codeProblem: parsedCode,
+    maxQuizScore,
+    maxCodeScore
+  };
+}
+
+function getExtensionForLanguage(lang) {
+  if (lang === 'arduino') return '.ino';
+  if (lang === 'cpp') return '.cpp';
+  return '.py';
+}
+
 function getUserId(req) {
   if (req.session && req.session.user) {
     return req.session.user.MaNguoiDung;
@@ -71,13 +193,15 @@ router.get('/active', isLoggedIn, async (req, res) => {
       result = await pool.request()
         .input('id', sql.Int, requestedId)
         .query(`
-          SELECT MaBaiThi, MaNguoiDung, TenBaiThi, NoiDungDeThi, ThoiGianBatDau, ThoiGianKetThuc, ThoiLuong, SoLanChuyenTab, TrangThai
+          SELECT MaBaiThi, MaNguoiDung, TenBaiThi, NoiDungDeThi, ThoiGianBatDau, ThoiGianKetThuc,
+                 ThoiLuong, SoLanChuyenTab, TrangThai, CauHoiTracNghiem, BaiTapCodeJson
           FROM BaiThi
           WHERE MaBaiThi = @id
         `);
     } else {
       result = await pool.request().query(`
-        SELECT TOP 1 MaBaiThi, MaNguoiDung, TenBaiThi, NoiDungDeThi, ThoiGianBatDau, ThoiGianKetThuc, ThoiLuong, SoLanChuyenTab, TrangThai
+        SELECT TOP 1 MaBaiThi, MaNguoiDung, TenBaiThi, NoiDungDeThi, ThoiGianBatDau, ThoiGianKetThuc,
+                     ThoiLuong, SoLanChuyenTab, TrangThai, CauHoiTracNghiem, BaiTapCodeJson
         FROM BaiThi
         WHERE TrangThai = N'Đang mở'
         ORDER BY MaBaiThi DESC
@@ -117,10 +241,41 @@ router.get('/active', isLoggedIn, async (req, res) => {
       `);
 
     const currentSub = subRes.recordset[0] || null;
+    const blueprint = resolveExamBlueprint(exam);
+    const publicQuiz = blueprint.quizQuestions.map((q) => ({
+      id: q.id,
+      question: q.question,
+      options: q.options,
+      points: q.points
+    }));
+    const publicCodeProblem = blueprint.codeProblem
+      ? {
+          title: blueprint.codeProblem.title,
+          prompt: blueprint.codeProblem.prompt,
+          language: blueprint.codeProblem.language,
+          requireVideo: Boolean(blueprint.codeProblem.requireVideo),
+          testCaseCount: blueprint.codeProblem.testCases.length,
+          totalCodePoints: blueprint.maxCodeScore,
+          sampleTestCases: blueprint.codeProblem.testCases.slice(0, 2).map((tc) => ({
+            id: tc.id,
+            input: tc.input,
+            expected_output: tc.expected_output,
+            weight: tc.weight
+          }))
+        }
+      : null;
+
+    const safeExam = { ...exam };
+    delete safeExam.CauHoiTracNghiem;
+    delete safeExam.BaiTapCodeJson;
 
     return res.json({
       success: true,
-      exam,
+      exam: safeExam,
+      quizQuestions: publicQuiz,
+      codeProblem: publicCodeProblem,
+      maxQuizScore: blueprint.maxQuizScore,
+      maxCodeScore: blueprint.maxCodeScore,
       currentSubmission: currentSub
     });
   } catch (err) {
@@ -219,16 +374,27 @@ const handleTeacherGetExams = async (req, res) => {
     const pool = getPool();
     const result = await pool.request().query(`
       SELECT bt.MaBaiThi, bt.TenBaiThi, bt.NoiDungDeThi, bt.ThoiGianBatDau, bt.ThoiGianKetThuc,
-             bt.ThoiLuong, bt.SoLanChuyenTab, bt.TrangThai,
-             COUNT(bn.MaBaiNop) AS TongLuotThi,
-             SUM(CASE WHEN bn.SoLanChuyenTabHS > bt.SoLanChuyenTab OR bn.TrangThai LIKE N'%khóa%' THEN 1 ELSE 0 END) AS SoViPhamDF06
+             bt.ThoiLuong, bt.SoLanChuyenTab, bt.TrangThai, bt.CauHoiTracNghiem, bt.BaiTapCodeJson,
+             (SELECT COUNT(*) FROM BaiNop bn WHERE bn.MaBaiThi = bt.MaBaiThi) AS TongLuotThi,
+             (SELECT COUNT(*) FROM BaiNop bn WHERE bn.MaBaiThi = bt.MaBaiThi AND (bn.SoLanChuyenTabHS > bt.SoLanChuyenTab OR bn.TrangThai LIKE N'%khóa%')) AS SoViPhamDF06
       FROM BaiThi bt
-      LEFT JOIN BaiNop bn ON bt.MaBaiThi = bn.MaBaiThi
-      GROUP BY bt.MaBaiThi, bt.TenBaiThi, bt.NoiDungDeThi, bt.ThoiGianBatDau, bt.ThoiGianKetThuc,
-               bt.ThoiLuong, bt.SoLanChuyenTab, bt.TrangThai
       ORDER BY bt.MaBaiThi DESC
     `);
-    return res.json({ success: true, exams: result.recordset });
+    const exams = result.recordset.map((row) => {
+      const bp = resolveExamBlueprint(row);
+      const clean = { ...row };
+      delete clean.CauHoiTracNghiem;
+      delete clean.BaiTapCodeJson;
+      return {
+        ...clean,
+        soCauTracNghiem: bp.quizQuestions.length,
+        soTestCase: bp.codeProblem ? bp.codeProblem.testCases.length : 0,
+        diemTracNghiemToiDa: bp.maxQuizScore,
+        diemCodeToiDa: bp.maxCodeScore,
+        coYeuCauVideo: Boolean(bp.codeProblem && bp.codeProblem.requireVideo)
+      };
+    });
+    return res.json({ success: true, exams });
   } catch (err) {
     console.error('Lỗi lấy danh sách kỳ thi GV:', err);
     return res.status(500).json({ success: false, message: 'Lỗi server khi lấy danh sách kỳ thi' });
@@ -249,18 +415,52 @@ const handleTeacherCreateExam = async (req, res) => {
       thoiLuong, ThoiLuong,
       soLanChuyenTab, SoLanChuyenTab,
       trangThai, TrangThai,
-      maDuAn, MaDuAn
+      quizQuestions, cauHoiTracNghiem,
+      codeProblem, baiTapCode
     } = req.body || {};
 
     const titleVal = (tenBaiThi || TenBaiThi || '').trim();
+    const cleanedQuiz = sanitizeQuizInput(quizQuestions || cauHoiTracNghiem || []);
+    const cleanedCode = sanitizeCodeProblemInput(codeProblem || baiTapCode || null);
+
     let contentVal = (noiDungDeThi || NoiDungDeThi || '').trim();
-    const linkedProjectId = parseInt(maDuAn || MaDuAn, 10) || null;
-    if (linkedProjectId && contentVal && !contentVal.includes(`[Bài tập đính kèm #${linkedProjectId}]`)) {
-      contentVal = `[Bài tập đính kèm #${linkedProjectId}]\n${contentVal}`;
+    if (!contentVal) {
+      const parts = [];
+      if (cleanedQuiz.length > 0) {
+        const qPts = lamTron2ChuSo(cleanedQuiz.reduce((s, q) => s + q.points, 0));
+        parts.push(`Phần I - Trắc nghiệm: ${cleanedQuiz.length} câu hỏi (${qPts} điểm).`);
+      }
+      if (cleanedCode) {
+        const cPts = lamTron2ChuSo(cleanedCode.testCases.reduce((s, tc) => s + tc.weight, 0));
+        parts.push(`Phần II - Lập trình TestCase (${cleanedCode.title || 'Bài tập thực hành'}): ${cleanedCode.testCases.length} TestCase (${cPts} điểm).`);
+        if (cleanedCode.prompt) parts.push(cleanedCode.prompt);
+      }
+      contentVal = parts.join('\n');
     }
 
-    if (!titleVal || !contentVal) {
-      return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ Tên bài thi và Nội dung đề thi.' });
+    if (!titleVal) {
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập Tên kỳ thi.' });
+    }
+    if (!contentVal && cleanedQuiz.length === 0 && !cleanedCode) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng nhập nội dung đề thi hoặc thêm ít nhất 1 câu trắc nghiệm / bài tập lập trình TestCase.'
+      });
+    }
+    if (cleanedCode && cleanedCode.prompt && cleanedCode.testCases.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bài tập lập trình cần có ít nhất 1 TestCase hợp lệ (có Kết quả chuẩn và Điểm > 0).'
+      });
+    }
+
+    const totalQuizPts = lamTron2ChuSo(cleanedQuiz.reduce((s, q) => s + q.points, 0));
+    const totalCodePts = cleanedCode ? lamTron2ChuSo(cleanedCode.testCases.reduce((s, tc) => s + tc.weight, 0)) : 0;
+    if (totalQuizPts + totalCodePts > 10.01) {
+      return res.status(400).json({
+        success: false,
+        message: `Tổng điểm Trắc nghiệm (${totalQuizPts}đ) + Code TestCase (${totalCodePts}đ) = ${lamTron2ChuSo(totalQuizPts + totalCodePts)}đ đang vượt quá thang 10.0 điểm.`
+      });
     }
 
     const startRaw = thoiGianBatDau || ThoiGianBatDau;
@@ -277,6 +477,10 @@ const handleTeacherCreateExam = async (req, res) => {
     const rawStatus = trangThai || TrangThai;
     const statusVal = allowedStatuses.includes(rawStatus) ? rawStatus : 'Đang mở';
 
+    const hasCustomStructure = cleanedQuiz.length > 0 || Boolean(cleanedCode);
+    const quizJson = hasCustomStructure ? JSON.stringify(cleanedQuiz) : null;
+    const codeJson = hasCustomStructure && cleanedCode ? JSON.stringify(cleanedCode) : null;
+
     const ins = await pool.request()
       .input('maNguoiDung', sql.Int, maGiaoVien)
       .input('tenBaiThi', sql.NVarChar(200), titleVal)
@@ -286,19 +490,22 @@ const handleTeacherCreateExam = async (req, res) => {
       .input('thoiLuong', sql.Int, durationMin)
       .input('soLanChuyenTab', sql.Int, maxTabs)
       .input('trangThai', sql.NVarChar(30), statusVal)
+      .input('cauHoiTracNghiem', sql.NVarChar(sql.MAX), quizJson)
+      .input('baiTapCodeJson', sql.NVarChar(sql.MAX), codeJson)
       .query(`
-        INSERT INTO BaiThi (MaNguoiDung, TenBaiThi, NoiDungDeThi, ThoiGianBatDau, ThoiGianKetThuc, ThoiLuong, SoLanChuyenTab, TrangThai)
+        INSERT INTO BaiThi (MaNguoiDung, TenBaiThi, NoiDungDeThi, ThoiGianBatDau, ThoiGianKetThuc, ThoiLuong, SoLanChuyenTab, TrangThai, CauHoiTracNghiem, BaiTapCodeJson)
         OUTPUT INSERTED.*
-        VALUES (@maNguoiDung, @tenBaiThi, @noiDungDeThi, @thoiGianBatDau, @thoiGianKetThuc, @thoiLuong, @soLanChuyenTab, @trangThai)
+        VALUES (@maNguoiDung, @tenBaiThi, @noiDungDeThi, @thoiGianBatDau, @thoiGianKetThuc, @thoiLuong, @soLanChuyenTab, @trangThai, @cauHoiTracNghiem, @baiTapCodeJson)
       `);
 
     const created = ins.recordset[0];
     realtimeBus.broadcast('exams_updated', { maBaiThi: created.MaBaiThi, trangThai: created.TrangThai });
     return res.status(201).json({
       success: true,
-      message: `Đã tạo kỳ thi "${created.TenBaiThi}" (${created.TrangThai}) thành công!`,
+      message: `Đã tạo kỳ thi "${created.TenBaiThi}" (${cleanedQuiz.length} câu trắc nghiệm · ${cleanedCode ? cleanedCode.testCases.length : 0} TestCase) thành công!`,
       maBaiThi: created.MaBaiThi,
-      maDuAn: linkedProjectId,
+      soCauTracNghiem: cleanedQuiz.length,
+      soTestCase: cleanedCode ? cleanedCode.testCases.length : 0,
       exam: created
     });
   } catch (err) {
@@ -361,6 +568,7 @@ router.get('/teacher/submissions', isTeacherOrAdmin, async (req, res) => {
 
     const resSubs = await request.query(`
       SELECT bn.MaBaiNop, bn.MaBaiThi, bn.MaNguoiDung, bn.SoLanChuyenTabHS, bn.TrangThai AS TrangThaiBaiNop, bn.ThoiGianNop,
+             bn.VideoVanHanh,
              bt.TenBaiThi, bt.SoLanChuyenTab AS GioiHanChuyenTab,
              nd.HoTen, nd.Email, nd.Lop, nd.MaDinhDanhHS,
              kq.DiemCode, kq.TongDiem, kq.KetQuaCode, kq.NhanXet
@@ -527,13 +735,39 @@ router.post('/start', isLoggedIn, async (req, res) => {
 // =========================================================================
 // 2.1 GET /api/exam/quiz-questions - Lấy bộ câu hỏi trắc nghiệm phòng thi (KTĐG.02)
 // =========================================================================
-router.get('/quiz-questions', isLoggedIn, (req, res) => {
-  const publicQuestions = QUIZ_ANSWER_KEY.map(q => ({
-    id: q.id,
-    question: q.question,
-    options: q.options
-  }));
-  return res.json({ success: true, questions: publicQuestions });
+router.get('/quiz-questions', isLoggedIn, async (req, res) => {
+  try {
+    const examId = parseInt(req.query.examId || req.query.id, 10);
+    if (examId) {
+      const pool = getPool();
+      const exRes = await pool.request()
+        .input('id', sql.Int, examId)
+        .query(`SELECT CauHoiTracNghiem, BaiTapCodeJson FROM BaiThi WHERE MaBaiThi = @id`);
+      if (exRes.recordset.length > 0) {
+        const bp = resolveExamBlueprint(exRes.recordset[0]);
+        return res.json({
+          success: true,
+          maxQuizScore: bp.maxQuizScore,
+          questions: bp.quizQuestions.map((q) => ({
+            id: q.id,
+            question: q.question,
+            options: q.options,
+            points: q.points
+          }))
+        });
+      }
+    }
+    const publicQuestions = QUIZ_ANSWER_KEY.map((q) => ({
+      id: q.id,
+      question: q.question,
+      options: q.options,
+      points: 1.0
+    }));
+    return res.json({ success: true, maxQuizScore: 4.0, questions: publicQuestions });
+  } catch (err) {
+    console.error('Lỗi tải câu hỏi trắc nghiệm:', err);
+    return res.status(500).json({ success: false, message: 'Lỗi server khi tải câu hỏi trắc nghiệm' });
+  }
 });
 
 // =========================================================================
@@ -624,6 +858,7 @@ router.post('/submit', isLoggedIn, async (req, res) => {
     const maBaiNop = parseInt(req.body.maBaiNop, 10);
     const codeContent = req.body.codeContent || '';
     const quizAnswers = req.body.quizAnswers || req.body.answers || {};
+    const videoUrl = String(req.body.videoUrl || req.body.videoVanHanh || '').trim();
     const isAutoLock = Boolean(req.body.isAutoLock);
 
     if (!maBaiNop) {
@@ -635,7 +870,7 @@ router.post('/submit', isLoggedIn, async (req, res) => {
       .input('maBaiNop', sql.Int, maBaiNop)
       .query(`
         SELECT bn.TrangThai, bn.SoLanChuyenTabHS, bn.MaNguoiDung, bn.MaBaiThi,
-               bt.TrangThai AS TrangThaiKyThi, bt.TenBaiThi
+               bt.TrangThai AS TrangThaiKyThi, bt.TenBaiThi, bt.CauHoiTracNghiem, bt.BaiTapCodeJson
         FROM BaiNop bn
         LEFT JOIN BaiThi bt ON bn.MaBaiThi = bt.MaBaiThi
         WHERE bn.MaBaiNop = @maBaiNop
@@ -659,11 +894,17 @@ router.post('/submit', isLoggedIn, async (req, res) => {
       });
     }
 
-    // 1. Chấm điểm trắc nghiệm (4 câu × 1.0đ = tối đa 4.0 điểm)
+    const blueprint = resolveExamBlueprint(currentSub);
+    const activeQuiz = blueprint.quizQuestions;
+    const activeCode = blueprint.codeProblem;
+    const maxQuizScore = blueprint.maxQuizScore;
+    const maxCodeScore = blueprint.maxCodeScore;
+
+    // 1. Chấm điểm trắc nghiệm theo đúng bộ câu hỏi của kỳ thi
     let diemTracNghiem = 0.0;
     const quizFeedback = [];
 
-    QUIZ_ANSWER_KEY.forEach((q) => {
+    activeQuiz.forEach((q) => {
       let userAns = '';
       if (Array.isArray(quizAnswers)) {
         const found = quizAnswers.find(a => (a.id == q.id || a.questionId == q.id));
@@ -672,101 +913,112 @@ router.post('/submit', isLoggedIn, async (req, res) => {
         userAns = (quizAnswers[q.id] || quizAnswers['q' + q.id] || '').toUpperCase();
       }
 
+      const qPts = Number(q.points) || 1.0;
       const isCorrect = (userAns === q.correct);
-      if (isCorrect) diemTracNghiem += 1.0;
+      if (isCorrect) diemTracNghiem += qPts;
 
       quizFeedback.push({
         id: q.id,
         question: q.question,
         selected: userAns || 'Chưa trả lời',
         correct: q.correct,
+        points: qPts,
         isCorrect,
-        explanation: q.explanation
+        explanation: q.explanation || (isCorrect ? 'Đáp án chính xác.' : `Đáp án đúng là ${q.correct}.`)
       });
     });
+    diemTracNghiem = lamTron2ChuSo(diemTracNghiem);
 
-    // 2. Chấm điểm lập trình qua Judge Engine :5000 (3 Test Case × 2.0đ = tối đa 6.0 điểm)
+    // 2. Chấm điểm lập trình qua Judge Engine :5000 theo bộ TestCase của kỳ thi
     let diemCode = 0.0;
-    let ketQuaCode = 'Chưa đạt';
-    let logLoi = '';
-    let timeMs = 120;
+    let ketQuaCode = 'Đạt';
+    let logLoi = 'Kỳ thi này không có phần lập trình TestCase.';
+    let timeMs = 0;
 
-    const filename = `exam-sub-${maBaiNop}-${Date.now()}.py`;
+    const codeExt = getExtensionForLanguage(activeCode ? activeCode.language : 'python');
+    const filename = `exam-sub-${maBaiNop}-${Date.now()}${codeExt}`;
     const filePath = path.join(examUploadDir, filename);
     fs.writeFileSync(filePath, codeContent, 'utf8');
 
-    const judgeCases = [
-      { MaTestCase: 1, DuLieuDauVao: '1160', KetQuaDauRa: '19.72', TrongSoDiem: 2.0 },
-      { MaTestCase: 2, DuLieuDauVao: '10', KetQuaDauRa: 'TURN_LEFT', TrongSoDiem: 2.0 },
-      { MaTestCase: 3, DuLieuDauVao: '30', KetQuaDauRa: 'FORWARD', TrongSoDiem: 2.0 }
-    ];
+    if (activeCode && activeCode.testCases.length > 0) {
+      timeMs = 120;
+      const judgeCases = activeCode.testCases.map((tc, idx) => ({
+        MaTestCase: tc.id || idx + 1,
+        DuLieuDauVao: tc.input,
+        KetQuaDauRa: tc.expected_output,
+        TrongSoDiem: tc.weight,
+        GoiYSuaLoi: tc.hint || ''
+      }));
 
-    try {
-      const judgeResp = await axios.post('http://127.0.0.1:5000/api/judge-json', {
-        code: codeContent,
-        filename: 'exam_solution.py',
-        test_cases: judgeCases,
-        time_limit_ms: DEFAULT_TIME_LIMIT_MS
-      }, { timeout: 12000 });
+      try {
+        const judgeResp = await axios.post('http://127.0.0.1:5000/api/judge-json', {
+          code: codeContent,
+          filename: 'exam_solution' + codeExt,
+          test_cases: judgeCases,
+          time_limit_ms: DEFAULT_TIME_LIMIT_MS
+        }, { timeout: 12000 });
 
-      if (judgeResp.data) {
-        // Mỗi Test Case đạt được cộng trực tiếp 2.0đ (3 Test Case = tối đa 6.0đ)
-        diemCode = lamTron2ChuSo(Math.min(6.0, parseFloat(judgeResp.data.total_score) || 0.0));
-        logLoi = judgeResp.data.log || 'Máy chấm Python FastAPI hoàn thành kiểm thử.';
-        timeMs = judgeResp.data.total_time_ms || 120;
-      }
-    } catch (jErr) {
-      // Fallback: phân tích cú pháp & logic cơ bản nếu Judge Engine tạm thời chưa chạy
-      let codeScore = 0.0;
-      const logs = [];
-      if (codeContent.trim().length > 15) {
-        codeScore += 2.0;
-        logs.push('✓ Khởi tạo mã nguồn và cấu trúc hàm đo khoảng cách hợp lệ.');
-        if (codeContent.includes('0.034') || codeContent.includes('340') || codeContent.includes('1160') || codeContent.includes('echo') || codeContent.includes('pulse')) {
-          codeScore += 2.0;
-          logs.push('✓ Test Case 1 (HC-SR04): Thuật toán trễ xung âm và tính khoảng cách đúng công thức.');
+        if (judgeResp.data) {
+          let rawScore = parseFloat(judgeResp.data.total_score);
+          if (!Number.isFinite(rawScore)) {
+            rawScore = parseFloat(judgeResp.data.score);
+          }
+          if (!Number.isFinite(rawScore) && Array.isArray(judgeResp.data.results)) {
+            rawScore = judgeResp.data.results.reduce((acc, r, idx) => {
+              return acc + (r && r.passed ? (Number(judgeCases[idx]?.TrongSoDiem) || 0) : 0);
+            }, 0);
+          }
+          diemCode = lamTron2ChuSo(Math.min(maxCodeScore, Number.isFinite(rawScore) ? rawScore : 0.0));
+          logLoi = judgeResp.data.log || 'Máy chấm tự động hoàn thành kiểm thử TestCase.';
+          timeMs = judgeResp.data.total_time_ms || 120;
         }
-        if (codeContent.includes('15') || codeContent.includes('L298N') || codeContent.includes('motor') || codeContent.includes('TURN') || codeContent.includes('FORWARD')) {
-          codeScore += 2.0;
-          logs.push('✓ Test Case 2 (Cầu H L298N): Giải thuật né vật cản theo ngưỡng khoảng cách 15cm chính xác.');
+      } catch (jErr) {
+        // Fallback chỉ khi Judge Engine cổng 5000 chưa khởi động
+        let codeScore = 0.0;
+        const logs = ['⚠ Máy chấm cổng 5000 chưa phản hồi, áp dụng kiểm tra cú pháp dự phòng.'];
+        if (codeContent.trim().length > 15) {
+          codeScore = lamTron2ChuSo(Math.min(maxCodeScore, maxCodeScore * 0.5));
+          logs.push('✓ Thí sinh đã nộp mã nguồn hoàn chỉnh.');
+        } else {
+          logs.push('⚠ Thí sinh chưa hoàn thiện phần mã nguồn giải thuật.');
         }
-      } else {
-        logs.push('⚠ Thí sinh chưa hoàn thiện phần mã nguồn giải thuật.');
+        diemCode = codeScore;
+        logLoi = logs.join('\n');
       }
-      diemCode = lamTron2ChuSo(codeScore);
-      logLoi = logs.join('\n');
+
+      ketQuaCode = (diemCode >= maxCodeScore * 0.5 ? 'Đạt' : 'Không đạt');
     }
 
-    ketQuaCode = (diemCode >= 3.0 ? 'Đạt' : 'Không đạt');
-
-    // 3. Tổng hợp điểm bài thi: Trắc nghiệm (tối đa 4.0) + Lập trình (tối đa 6.0) = Tối đa 10.0
+    // 3. Tổng hợp điểm bài thi: Trắc nghiệm + Lập trình TestCase (tối đa 10.0đ)
     const tongDiem = lamTron2ChuSo(Math.min(10.0, diemTracNghiem + diemCode));
 
     const giaiThichDapAn = quizFeedback.map((q, idx) => {
-      const status = q.isCorrect ? 'ĐÚNG (+1.0đ)' : 'SAI (0đ)';
+      const status = q.isCorrect ? `ĐÚNG (+${q.points}đ)` : 'SAI (0đ)';
       return `Câu ${idx + 1} [${status}]: Thí sinh chọn [${q.selected}] - Đáp án đúng [${q.correct}].\nGiải thích: ${q.explanation}`;
     }).join('\n\n');
 
     const nhanXet = `[TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ KTĐG.02]
-• Điểm Trắc nghiệm Robotics: ${diemTracNghiem.toFixed(1)}/4.0 điểm
-• Điểm Lập trình Vi điều khiển: ${diemCode.toFixed(1)}/6.0 điểm (${ketQuaCode})
-• TỔNG ĐIỂM: ${tongDiem.toFixed(1)}/10.0 điểm
+• Điểm Trắc nghiệm: ${diemTracNghiem.toFixed(2)}/${maxQuizScore.toFixed(2)} điểm
+• Điểm Lập trình TestCase: ${diemCode.toFixed(2)}/${maxCodeScore.toFixed(2)} điểm (${ketQuaCode})${videoUrl ? `\n• Link Video vận hành thực tế: ${videoUrl}` : ''}
+• TỔNG ĐIỂM: ${tongDiem.toFixed(2)}/10.00 điểm
 --------------------------------------------------
 GIẢI THÍCH ĐÁP ÁN TRẮC NGHIỆM:
-${giaiThichDapAn}
+${giaiThichDapAn || '(Không có câu hỏi trắc nghiệm)'}
 
 LOG MÁY CHẤM CODE:
 ${logLoi}`;
 
-    // 4. Cập nhật bảng BaiNop (ENT-06)
+    // 4. Cập nhật bảng BaiNop (ENT-06) kèm VideoVanHanh nếu thí sinh có nộp link
     const newTrangThai = isAutoLock ? 'Đã khóa (DF-06)' : 'Đã chốt điểm';
     await pool.request()
       .input('maBaiNop', sql.Int, maBaiNop)
       .input('maNguon', sql.VarChar(255), 'uploads/exams/' + filename)
+      .input('videoVanHanh', sql.NVarChar(500), videoUrl || null)
       .input('trangThai', sql.NVarChar(30), newTrangThai)
       .query(`
         UPDATE BaiNop
         SET MaNguon = @maNguon,
+            VideoVanHanh = @videoVanHanh,
             TrangThai = @trangThai,
             ThoiGianNop = CURRENT_TIMESTAMP
         WHERE MaBaiNop = @maBaiNop
@@ -821,7 +1073,10 @@ ${logLoi}`;
       maBaiNop,
       tongDiem,
       diemTracNghiem,
+      maxQuizScore,
       diemCode,
+      maxCodeScore,
+      videoUrl,
       ketQuaCode,
       quizFeedback,
       giaiThichDapAn,

@@ -896,7 +896,7 @@
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
             <div class="form-group">
               <label class="form-label" for="examTenBaiThi">Tên kỳ thi *</label>
-              <input type="text" id="examTenBaiThi" class="form-control" placeholder="Ví dụ: Kiểm tra thực hành Arduino giữa kỳ" required>
+              <input type="text" id="examTenBaiThi" class="form-control" placeholder="Ví dụ: Kiểm tra giữa kỳ STEM Robotic" required>
             </div>
             <div class="form-group">
               <label class="form-label" for="examThoiLuong">Thời lượng (phút) *</label>
@@ -922,19 +922,92 @@
               <label class="form-label" for="examMaxTab">Giới hạn chuyển tab (DF-06)</label>
               <input type="number" id="examMaxTab" class="form-control" value="3" min="1" max="10">
             </div>
-            <div class="form-group">
-              <label class="form-label" for="examMaDuAn">Bài tập thực hành đính kèm (tùy chọn)</label>
-              <select id="examMaDuAn" class="form-control">
-                <option value="">-- Không đính kèm bài tập --</option>
-              </select>
+          </div>
+
+          <div class="form-group" style="margin-top: 10px;">
+            <label class="form-label" for="examNoiDungDeThi">Hướng dẫn chung &amp; Quy chế kỳ thi</label>
+            <textarea id="examNoiDungDeThi" class="form-control" rows="2" placeholder="Nhập ghi chú, hướng dẫn làm bài và quy chế phòng thi trực tuyến..."></textarea>
+          </div>
+
+          <!-- PHẦN I: THÊM BÀI TẬP TRẮC NGHIỆM -->
+          <div style="margin-top: 18px; padding: 18px; border: 2px solid rgba(90, 82, 255, 0.25); border-radius: var(--radius-card); background: rgba(90, 82, 255, 0.03);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: #3730A3; margin: 0;">Phần I: Bài Tập Trắc Nghiệm (Chấm Tự Động)</h3>
+                <p style="font-size: 0.82rem; color: var(--c-text-dim); margin: 3px 0 0;">Thêm câu hỏi trắc nghiệm 4 lựa chọn A/B/C/D, chọn đáp án đúng và điểm từng câu.</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span id="examQuizPointsSummary" class="badge badge-primary" style="font-size: 0.8rem;">0 câu · 0.0đ</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="loadSampleExamQuiz()">Nạp nhanh 4 câu mẫu</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="addExamQuizRow()">+ Thêm câu trắc nghiệm</button>
+              </div>
+            </div>
+            <div id="examQuizBuilderList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+          </div>
+
+          <!-- PHẦN II: THÊM BÀI TẬP LẬP TRÌNH THEO TESTCASE -->
+          <div style="margin-top: 18px; padding: 18px; border: 2px solid rgba(4, 120, 87, 0.25); border-radius: var(--radius-card); background: rgba(4, 120, 87, 0.03);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: #047857; margin: 0;">Phần II: Bài Tập Giải Thuật &amp; Tạo TestCase</h3>
+                <p style="font-size: 0.82rem; color: var(--c-text-dim); margin: 3px 0 0;">Giáo viên nhập đề bài lập trình và bộ TestCase chấm tự động (có thể kèm link Video vận hành thực tế).</p>
+              </div>
+              <span id="examCodePointsSummary" class="badge badge-success" style="font-size: 0.8rem;">0 TestCase · 0.0đ</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="examCodeTitle">Tên bài tập lập trình</label>
+                <input type="text" id="examCodeTitle" class="form-control" placeholder="Ví dụ: Điều hướng Robot tránh vật cản HC-SR04">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="examCodeLang">Ngôn ngữ chấm tự động</label>
+                <select id="examCodeLang" class="form-control">
+                  <option value="python">Python (.py)</option>
+                  <option value="arduino">Arduino (.ino)</option>
+                  <option value="cpp">C++ (.cpp)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0; display: flex; align-items: flex-end;">
+                <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFF; border: 1.5px solid rgba(11,15,25,0.12); border-radius: var(--radius-input); width: 100%; cursor: pointer; font-size: 0.86rem; font-weight: 600;">
+                  <input type="checkbox" id="examRequireVideo" checked style="width: 16px; height: 16px; accent-color: var(--c-primary);">
+                  <span>Cho phép nộp kèm Link Video vận hành</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label class="form-label" for="examCodePrompt">Nội dung đề bài lập trình &amp; định dạng Input/Output</label>
+              <textarea id="examCodePrompt" class="form-control" rows="3" placeholder="Mô tả yêu cầu thuật toán, dữ liệu đầu vào (Input), kết quả cần in ra (Output)..."></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+              <strong style="font-size: 0.88rem; color: var(--c-text-main);">Bộ Dữ Liệu Kiểm Thử Tự Động (TestCase)</strong>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addExamTestCaseRow()">+ Thêm TestCase</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" style="background: #FFF;">
+                <thead>
+                  <tr>
+                    <th style="width: 22%;">Dữ liệu đầu vào (Input)</th>
+                    <th style="width: 26%;">Kết quả chuẩn (Expected Output) *</th>
+                    <th style="width: 14%;">Điểm TC</th>
+                    <th>Gợi ý sửa lỗi (Hint)</th>
+                    <th style="width: 56px; text-align: center;">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="examTestCaseTableBody"></tbody>
+              </table>
             </div>
           </div>
-          <div class="form-group" style="margin-top: 10px;">
-            <label class="form-label" for="examNoiDungDeThi">Nội dung đề thi &amp; yêu cầu kỹ thuật *</label>
-            <textarea id="examNoiDungDeThi" class="form-control" rows="4" placeholder="Nhập yêu cầu bài thi lập trình cảm biến, điều khiển động cơ..." required></textarea>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding: 12px 16px; background: #F8FAFC; border: 1.5px dashed rgba(11,15,25,0.18); border-radius: 12px;">
+            <div id="examTotalScoreBadge" style="font-size: 0.9rem; font-weight: 700; color: var(--c-text-main);">
+              Tổng cơ cấu điểm kỳ thi: 0.0 / 10.0 điểm
+            </div>
+            <button type="submit" id="btnCreateExam" class="btn-playful btn-playful-primary">Tạo &amp; Lưu Kỳ Thi Trực Tuyến</button>
           </div>
-          <div id="teacherExamAlert" style="display:none; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; font-size: 0.9rem;"></div>
-          <button type="submit" id="btnCreateExam" class="btn-playful btn-playful-primary">Tạo &amp; Lưu Kỳ Thi Trực Tuyến</button>
+          <div id="teacherExamAlert" style="display:none; padding: 12px 16px; border-radius: 12px; margin-top: 14px; font-size: 0.9rem;"></div>
         </form>
       </section>
 
@@ -1445,6 +1518,198 @@
         startEl.value = fmt(now);
         endEl.value = fmt(new Date(now.getTime() + 2 * 3600 * 1000));
       }
+      initExamBuildersIfEmpty();
+    }
+
+    function escapeExamAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function initExamBuildersIfEmpty() {
+      const quizList = document.getElementById('examQuizBuilderList');
+      const tcBody = document.getElementById('examTestCaseTableBody');
+      if (quizList && quizList.children.length === 0) {
+        addExamQuizRow();
+      }
+      if (tcBody && tcBody.children.length === 0) {
+        addExamTestCaseRow({ input: '1160', expected_output: '19.72', weight: 2.0, hint: 'Khoảng cách = (echo * 0.034) / 2' });
+        addExamTestCaseRow({ input: '10', expected_output: 'TURN_LEFT', weight: 2.0, hint: 'Khoảng cách <= 15cm rẽ trái' });
+        addExamTestCaseRow({ input: '30', expected_output: 'FORWARD', weight: 2.0, hint: 'Khoảng cách > 15cm đi thẳng' });
+      }
+      updateExamScoreSummary();
+    }
+
+    function addExamQuizRow(preset = {}) {
+      const list = document.getElementById('examQuizBuilderList');
+      if (!list) return;
+      const idx = list.children.length + 1;
+      const card = document.createElement('div');
+      card.className = 'exam-quiz-row';
+      card.style.cssText = 'background: #FFFFFF; border: 1.5px solid rgba(11,15,25,0.12); border-radius: 14px; padding: 14px;';
+      const corr = (preset.correct || 'A').toUpperCase();
+      card.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
+          <strong class="exam-quiz-idx" style="font-size: 0.88rem; color: #3730A3;">Câu trắc nghiệm #${idx}</strong>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="font-size: 0.78rem; color: var(--c-text-dim); font-weight: 700;">Đáp án đúng:</label>
+            <select class="form-control exam-q-correct" style="width: 72px; padding: 4px 8px; font-size: 0.82rem; font-weight: 700;">
+              <option value="A" ${corr === 'A' ? 'selected' : ''}>A</option>
+              <option value="B" ${corr === 'B' ? 'selected' : ''}>B</option>
+              <option value="C" ${corr === 'C' ? 'selected' : ''}>C</option>
+              <option value="D" ${corr === 'D' ? 'selected' : ''}>D</option>
+            </select>
+            <label style="font-size: 0.78rem; color: var(--c-text-dim); font-weight: 700;">Điểm:</label>
+            <input type="number" step="0.25" min="0.25" max="10" class="form-control exam-q-points" value="${preset.points ?? 1.0}" oninput="updateExamScoreSummary()" style="width: 76px; padding: 4px 8px; font-size: 0.82rem;">
+            <button type="button" class="btn btn-secondary btn-sm" style="color: #DC2626; padding: 4px 10px;" onclick="removeExamQuizRow(this)" title="Xóa câu hỏi">&times;</button>
+          </div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <input type="text" class="form-control exam-q-text" value="${escapeExamAttr(preset.question || '')}" placeholder="Nhập nội dung câu hỏi trắc nghiệm STEM Robotic...">
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-bottom: 8px;">
+          <input type="text" class="form-control exam-q-optA" value="${escapeExamAttr(preset.options?.A || '')}" placeholder="Đáp án A">
+          <input type="text" class="form-control exam-q-optB" value="${escapeExamAttr(preset.options?.B || '')}" placeholder="Đáp án B">
+          <input type="text" class="form-control exam-q-optC" value="${escapeExamAttr(preset.options?.C || '')}" placeholder="Đáp án C">
+          <input type="text" class="form-control exam-q-optD" value="${escapeExamAttr(preset.options?.D || '')}" placeholder="Đáp án D">
+        </div>
+        <input type="text" class="form-control exam-q-exp" value="${escapeExamAttr(preset.explanation || '')}" placeholder="Giải thích đáp án (tùy chọn, hiển thị cho học sinh sau khi nộp bài)" style="font-size: 0.82rem;">
+      `;
+      list.appendChild(card);
+      renumberExamQuizRows();
+      updateExamScoreSummary();
+    }
+
+    function removeExamQuizRow(btn) {
+      const row = btn.closest('.exam-quiz-row');
+      if (row) row.remove();
+      renumberExamQuizRows();
+      updateExamScoreSummary();
+    }
+
+    function renumberExamQuizRows() {
+      document.querySelectorAll('#examQuizBuilderList .exam-quiz-row').forEach((row, i) => {
+        const lbl = row.querySelector('.exam-quiz-idx');
+        if (lbl) lbl.textContent = `Câu trắc nghiệm #${i + 1}`;
+      });
+    }
+
+    function loadSampleExamQuiz() {
+      const list = document.getElementById('examQuizBuilderList');
+      if (!list) return;
+      list.innerHTML = '';
+      const samples = [
+        {
+          question: 'Cảm biến siêu âm HC-SR04 phát sóng siêu âm ở tần số bao nhiêu?',
+          options: { A: '40 kHz', B: '20 kHz', C: '100 kHz', D: '1 kHz' },
+          correct: 'A', points: 1.0,
+          explanation: 'HC-SR04 sử dụng sóng siêu âm 40 kHz để đo thời gian phản xạ echo và suy ra khoảng cách.'
+        },
+        {
+          question: 'Chân Trigger của cảm biến HC-SR04 cần xung HIGH tối thiểu bao lâu để kích phát sóng?',
+          options: { A: '5 µs', B: '10 µs', C: '1 giây', D: 'Giữ mức LOW liên tục' },
+          correct: 'B', points: 1.0,
+          explanation: 'Cần cấp xung mức HIGH tối thiểu 10 microgiây (10 µs) vào chân Trigger.'
+        },
+        {
+          question: 'Trên mạch cầu H L298N, tín hiệu PWM cấp vào chân ENA/ENB có tác dụng gì?',
+          options: { A: 'Đảo chiều động cơ', B: 'Điều chỉnh tốc độ quay động cơ', C: 'Đo điện áp pin', D: 'Khởi động lại Arduino' },
+          correct: 'B', points: 1.0,
+          explanation: 'Điều chế độ rộng xung PWM vào ENA/ENB giúp thay đổi điện áp trung bình cấp cho động cơ DC.'
+        },
+        {
+          question: 'Khi dùng nguồn pin riêng 7.4V–12V cho L298N, chân nào bắt buộc nối chung với Arduino?',
+          options: { A: 'Chân 5V', B: 'Chân GND (Mass chung)', C: 'Chân AREF', D: 'Chân Reset' },
+          correct: 'B', points: 1.0,
+          explanation: 'Phải nối chung GND để tín hiệu logic giữa Arduino và L298N có cùng điện thế tham chiếu.'
+        }
+      ];
+      samples.forEach(s => addExamQuizRow(s));
+    }
+
+    function addExamTestCaseRow(preset = {}) {
+      const tbody = document.getElementById('examTestCaseTableBody');
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.className = 'exam-tc-row';
+      tr.innerHTML = `
+        <td><input type="text" class="form-control exam-tc-input" value="${escapeExamAttr(preset.input ?? '')}" placeholder="Ví dụ: 10"></td>
+        <td><input type="text" class="form-control exam-tc-expected" value="${escapeExamAttr(preset.expected_output ?? '')}" placeholder="Ví dụ: TURN_LEFT"></td>
+        <td><input type="number" step="0.25" min="0.25" max="10" class="form-control exam-tc-weight" value="${preset.weight ?? 2.0}" oninput="updateExamScoreSummary()"></td>
+        <td><input type="text" class="form-control exam-tc-hint" value="${escapeExamAttr(preset.hint ?? '')}" placeholder="Gợi ý khi học sinh chạy sai"></td>
+        <td style="text-align: center;"><button type="button" class="btn btn-secondary btn-sm" style="color: #DC2626;" onclick="removeExamTestCaseRow(this)">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+      updateExamScoreSummary();
+    }
+
+    function removeExamTestCaseRow(btn) {
+      const row = btn.closest('.exam-tc-row');
+      if (row) row.remove();
+      updateExamScoreSummary();
+    }
+
+    function collectExamQuizQuestions() {
+      const list = [];
+      document.querySelectorAll('#examQuizBuilderList .exam-quiz-row').forEach((row) => {
+        const question = (row.querySelector('.exam-q-text')?.value || '').trim();
+        const optA = (row.querySelector('.exam-q-optA')?.value || '').trim();
+        const optB = (row.querySelector('.exam-q-optB')?.value || '').trim();
+        const optC = (row.querySelector('.exam-q-optC')?.value || '').trim();
+        const optD = (row.querySelector('.exam-q-optD')?.value || '').trim();
+        const correct = (row.querySelector('.exam-q-correct')?.value || 'A').trim().toUpperCase();
+        const points = parseFloat(row.querySelector('.exam-q-points')?.value || '1');
+        const explanation = (row.querySelector('.exam-q-exp')?.value || '').trim();
+        if (question && (optA || optB || optC || optD)) {
+          list.push({
+            question,
+            options: { A: optA, B: optB, C: optC, D: optD },
+            correct,
+            points: Number.isFinite(points) && points > 0 ? points : 1.0,
+            explanation
+          });
+        }
+      });
+      return list;
+    }
+
+    function collectExamTestCases() {
+      const list = [];
+      document.querySelectorAll('#examTestCaseTableBody .exam-tc-row').forEach((row) => {
+        const input = row.querySelector('.exam-tc-input')?.value ?? '';
+        const expected = (row.querySelector('.exam-tc-expected')?.value || '').trim();
+        const weight = parseFloat(row.querySelector('.exam-tc-weight')?.value || '1');
+        const hint = (row.querySelector('.exam-tc-hint')?.value || '').trim();
+        if (expected) {
+          list.push({
+            input,
+            expected_output: expected,
+            weight: Number.isFinite(weight) && weight > 0 ? weight : 1.0,
+            hint
+          });
+        }
+      });
+      return list;
+    }
+
+    function updateExamScoreSummary() {
+      const qRows = document.querySelectorAll('#examQuizBuilderList .exam-quiz-row');
+      let qSum = 0;
+      qRows.forEach(r => { qSum += Math.max(0, parseFloat(r.querySelector('.exam-q-points')?.value || '0') || 0); });
+      const tcRows = document.querySelectorAll('#examTestCaseTableBody .exam-tc-row');
+      let tcSum = 0;
+      tcRows.forEach(r => { tcSum += Math.max(0, parseFloat(r.querySelector('.exam-tc-weight')?.value || '0') || 0); });
+
+      const qBadge = document.getElementById('examQuizPointsSummary');
+      if (qBadge) qBadge.textContent = `${qRows.length} câu · ${qSum.toFixed(1)}đ`;
+      const tcBadge = document.getElementById('examCodePointsSummary');
+      if (tcBadge) tcBadge.textContent = `${tcRows.length} TestCase · ${tcSum.toFixed(1)}đ`;
+
+      const total = qSum + tcSum;
+      const totalEl = document.getElementById('examTotalScoreBadge');
+      if (totalEl) {
+        const warn = total > 10.01 ? ' <span style="color:#DC2626;">(Vượt quá 10đ!)</span>' : '';
+        totalEl.innerHTML = `Tổng cơ cấu điểm: Trắc nghiệm <strong>${qSum.toFixed(1)}đ</strong> + Code TestCase <strong>${tcSum.toFixed(1)}đ</strong> = <strong style="color:${total > 10.01 ? '#DC2626' : '#047857'};">${total.toFixed(1)} / 10.0 điểm</strong>${warn}`;
+      }
     }
 
     async function loadTeacherExams() {
@@ -1461,10 +1726,11 @@
           const badgeCls = ex.TrangThai === 'Đang mở' ? 'badge-success' : (ex.TrangThai === 'Chưa mở' ? 'badge-warning' : 'badge-locked');
           const startStr = ex.ThoiGianBatDau ? new Date(ex.ThoiGianBatDau).toLocaleString('vi-VN') : '--';
           const endStr = ex.ThoiGianKetThuc ? new Date(ex.ThoiGianKetThuc).toLocaleString('vi-VN') : '--';
+          const structureMeta = `${ex.soCauTracNghiem ?? 0} câu TN (${ex.diemTracNghiemToiDa ?? 0}đ) · ${ex.soTestCase ?? 0} TestCase (${ex.diemCodeToiDa ?? 0}đ)${ex.coYeuCauVideo ? ' · Kèm Link Video' : ''}`;
           return `
             <tr>
               <td><strong>#${ex.MaBaiThi}</strong></td>
-              <td><strong>${ex.TenBaiThi}</strong></td>
+              <td><strong>${ex.TenBaiThi}</strong><br><small class="text-muted">${structureMeta}</small></td>
               <td style="font-size: 0.82rem;">${startStr} → ${endStr}<br><span class="text-muted">Thời lượng: ${ex.ThoiLuong} phút</span></td>
               <td>${ex.TongLuotThi || 0} lượt · <strong style="color:${(ex.SoViPhamDF06 || 0) > 0 ? '#DC2626' : '#047857'};">${ex.SoViPhamDF06 || 0} vi phạm</strong></td>
               <td><span class="badge ${badgeCls}">${ex.TrangThai}</span></td>
@@ -1513,9 +1779,12 @@
           const warnHtml = s.isViolationDF06
             ? `<span class="badge badge-danger">VI PHẠM DF-06 (${s.SoLanChuyenTabHS || 0}/${s.GioiHanChuyenTab || 3})</span>`
             : `<span class="badge badge-success">${s.SoLanChuyenTabHS || 0}/${s.GioiHanChuyenTab || 3} lần</span>`;
+          const videoLinkHtml = s.VideoVanHanh
+            ? `<br><a href="${s.VideoVanHanh}" target="_blank" rel="noopener" style="font-size: 0.78rem; color: var(--c-primary); font-weight: 700;">▶ Xem Link Video</a>`
+            : '';
           const scoreText = (s.TongDiem !== null && s.TongDiem !== undefined)
-            ? `<strong>${s.TongDiem}/10</strong> <span class="text-muted">(Code: ${s.DiemCode ?? '--'}/6)</span>`
-            : '--';
+            ? `<strong>${s.TongDiem}/10</strong> <span class="text-muted">(Code: ${s.DiemCode ?? '--'}đ)</span>${videoLinkHtml}`
+            : (`--${videoLinkHtml}`);
           const statusCls = s.isViolationDF06
             ? 'badge-danger'
             : (s.TrangThaiBaiNop === 'Cho phép thi lại' ? 'badge-warning' : 'badge-primary');
@@ -1571,6 +1840,16 @@
           const btn = document.getElementById('btnCreateExam');
           btn.disabled = true;
           try {
+            const quizQuestions = collectExamQuizQuestions();
+            const testCases = collectExamTestCases();
+            const codeTitle = (document.getElementById('examCodeTitle')?.value || '').trim();
+            const codePrompt = (document.getElementById('examCodePrompt')?.value || '').trim();
+            const codeLang = document.getElementById('examCodeLang')?.value || 'python';
+            const requireVideo = Boolean(document.getElementById('examRequireVideo')?.checked);
+            const codeProblem = (codeTitle || codePrompt || testCases.length > 0)
+              ? { title: codeTitle, prompt: codePrompt, language: codeLang, requireVideo, testCases }
+              : null;
+
             const res = await fetch('/api/exams', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1582,7 +1861,8 @@
                 thoiLuong: parseInt(document.getElementById('examThoiLuong').value, 10) || 45,
                 soLanChuyenTab: parseInt(document.getElementById('examMaxTab').value, 10) || 3,
                 trangThai: document.getElementById('examTrangThai').value,
-                maDuAn: document.getElementById('examMaDuAn')?.value || null
+                quizQuestions,
+                codeProblem
               })
             });
             const data = await res.json();
@@ -1592,6 +1872,8 @@
               alertBox.style.color = '#047857';
               alertBox.textContent = data.message;
               examForm.reset();
+              document.getElementById('examQuizBuilderList').innerHTML = '';
+              document.getElementById('examTestCaseTableBody').innerHTML = '';
               initExamDateDefaults();
               loadTeacherExams();
             } else {
@@ -1929,14 +2211,10 @@
         if (daData.success) {
           const tqSelect = document.getElementById('maDuAnTienQuyet');
           const editProjSelect = document.getElementById('selectEditProject');
-          const examProjSelect = document.getElementById('examMaDuAn');
 
           tqSelect.innerHTML = '<option value="">-- Không có (Mở khóa mặc định) --</option>';
           if (editProjSelect) {
             editProjSelect.innerHTML = '<option value="">-- Chọn dự án cần sửa TestCase --</option>';
-          }
-          if (examProjSelect) {
-            examProjSelect.innerHTML = '<option value="">-- Không đính kèm bài tập --</option>';
           }
 
           daData.projects.forEach(da => {
@@ -1950,12 +2228,6 @@
               opt2.value = da.MaDuAn;
               opt2.textContent = `${da.TenDuAn} (${da.CapDo})`;
               editProjSelect.appendChild(opt2);
-            }
-            if (examProjSelect) {
-              const opt3 = document.createElement('option');
-              opt3.value = da.MaDuAn;
-              opt3.textContent = `[#${da.MaDuAn}] ${da.TenDuAn} (${da.TrangThai || 'Đang mở'})`;
-              examProjSelect.appendChild(opt3);
             }
           });
         }
